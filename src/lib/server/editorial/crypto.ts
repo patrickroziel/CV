@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-export const sha256 = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
+export const sha256 = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
 export const opaque = () => randomBytes(32).toString("base64url");
 
 function key() {
@@ -26,4 +26,15 @@ export function unseal<T>(value: unknown, context: string): T {
   cipher.setAAD(Buffer.from(context));
   cipher.setAuthTag(Buffer.from(envelope.tag, "base64"));
   return JSON.parse(Buffer.concat([cipher.update(Buffer.from(envelope.ciphertext, "base64")), cipher.final()]).toString("utf8")) as T;
+}
+export function sealBytes(value: Uint8Array, context: string) {
+  const iv=randomBytes(12), cipher=createCipheriv("aes-256-gcm",key(),iv);
+  cipher.setAAD(Buffer.from(context));
+  const body=Buffer.concat([cipher.update(value),cipher.final()]);
+  return {body,iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};
+}
+export function unsealBytes(body: Uint8Array, context: string, iv: string, tag: string) {
+  const cipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(iv,"base64"));
+  cipher.setAAD(Buffer.from(context));cipher.setAuthTag(Buffer.from(tag,"base64"));
+  return Buffer.concat([cipher.update(body),cipher.final()]);
 }

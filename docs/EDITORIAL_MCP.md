@@ -1,6 +1,6 @@
 # Connecteur éditorial — préparation et exploitation
 
-État : branche de préproduction. **Ne pas activer en production avant le test OAuth dans le compte ChatGPT du propriétaire et la réception du texte intégral validé du chapitre 1.** Aucune modification éditoriale du site public n'est incluse dans cette branche.
+État : le code compatible a été déployé et les deux documents actifs de production ont été chiffrés après une sauvegarde initiale vérifiée, puis une seconde sauvegarde à la coupure. La projection publique est identique et aucun texte, UUID ou média existant n'a été modifié. **Le connecteur reste désactivé jusqu'au test OAuth dans le compte ChatGPT du propriétaire.** Le chapitre 1 attend toujours sa version intégrale validée.
 
 ## Architecture et périmètre
 
@@ -20,6 +20,9 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | `editorial_prepare_restore` | Plan de restauration d'une seule publication |
 | `editorial_prepare_upload` | Envoi direct PUT d'un nouveau fichier R2, URL valable 5 minutes |
 | `editorial_complete_upload` | Validation du fichier et obtention de son URL publique |
+| `editorial_import_file` | Import privé d'une pièce jointe de la conversation, avec `openai/fileParams` |
+
+Les imports de production passent par `editorial_import_file`. Le serveur reçoit une URL de téléchargement temporaire fournie par ChatGPT, contrôle son origine, refuse les redirections vers d'autres hôtes, limite la taille à 100 Mo et chiffre le fichier avant de l'écrire sur R2. L'URL du site ne sert le fichier que si une publication publique le référence, ou si le propriétaire est authentifié. Un brouillon ou un corps WIP ne rend pas ses pièces jointes publiques. Les couvertures volontairement affichées dans un teaser restent publiques. Les réponses de fichiers sont `no-store` et les vidéos supportent les plages d'octets. L'ancien envoi direct vers le bucket est refusé en production ; il reste réservé aux tests isolés. Aucune clé de chiffrement n'est transmise à ChatGPT ou au navigateur.
 
 ## Correspondance avec les champs existants
 
@@ -59,7 +62,7 @@ Le HTML existant des paragraphes, intertitres, gras, italique, listes, espacemen
 
 ### Point de sécurité constaté sur l'installation actuelle
 
-Le document de contenu brut de l'installation existante répond en HTTP 200 sur le domaine public des médias. Le filtrage de l'API seule ne protège donc pas les brouillons stockés en clair. Avant activation, chiffrer le document actif avec cette version, puis vérifier que la réponse R2 brute ne contient que l'enveloppe chiffrée et que les brouillons restent absents de l'API et des pages publiques. Les anciennes copies éventuellement mises en cache doivent également être invalidées. Aucun chemin privé ni contenu de brouillon n'a besoin d'être publié pour documenter ce constat.
+Le filtrage de l'API seule ne protège pas les brouillons si le document brut reste lisible sur un domaine de médias. Cette exposition a été corrigée pour le contenu et les réactions : les réponses brutes ne contiennent désormais que l'enveloppe AES-GCM, tandis que l'API publique conserve sa projection filtrée. La vérification a porté sur les URL directes sans authentification et sur l'égalité des données publiques avant/après. Lors de cette intervention, 18 publications étaient marquées publiées, sans brouillon ni WIP ; leurs filtres de confidentialité sont également testés avec des cas fictifs isolés.
 
 ## Configuration
 
@@ -74,7 +77,7 @@ Variables serveur uniquement ; jamais de préfixe `NEXT_PUBLIC_` :
 | `R2_STORE_PREFIX` | `patrick-roziel/stores` | `patrick-roziel/sandbox/<nom-unique>` obligatoire |
 | `EDITORIAL_OAUTH_REDIRECT_URIS` | Tableau JSON d'URI exactes affichées par ChatGPT | URI exacte de la connexion de test |
 
-Le back-office doit aussi posséder `BACKOFFICE_SLUG`, `BACKOFFICE_BASE_URL`, `BACKOFFICE_SESSION_SECRET`, `GITHUB_OAUTH_CLIENT_ID` et `GITHUB_OAUTH_CLIENT_SECRET` selon `BACKOFFICE_CLOUD.md`. Ces variables n'étaient pas présentes dans l'inventaire Vercel consulté. La création d'une application OAuth GitHub et le consentement du propriétaire restent nécessaires si aucune application existante n'est réutilisable. Le scope GitHub `repo` n'est pas demandé.
+Le back-office doit aussi posséder `BACKOFFICE_SLUG`, `BACKOFFICE_BASE_URL`, `BACKOFFICE_SESSION_SECRET`, `GITHUB_OAUTH_CLIENT_ID` et `GITHUB_OAUTH_CLIENT_SECRET` selon `BACKOFFICE_CLOUD.md`. Les trois premières ont été préparées en production ; la création de l'application OAuth GitHub et le consentement du propriétaire restent nécessaires pour fournir les deux dernières. Le scope GitHub `repo` n'est pas demandé.
 
 Le callback GitHub doit correspondre exactement à `BACKOFFICE_BASE_URL/api/backoffice/callback`. L'adresse de retour MCP est une autre adresse : recopier celle affichée dans l'interface de connexion ChatGPT dans l'allowlist éditoriale. Aucune wildcard ni redirection vers un domaine tiers n'est autorisée. La découverte annonce un client public (`token_endpoint_auth_method: none`) avec PKCE S256 et enregistrement dynamique plafonné à 20 clients par jour.
 

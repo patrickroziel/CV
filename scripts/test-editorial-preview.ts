@@ -9,6 +9,7 @@ import type { Principal } from "../src/lib/server/editorial/config";
 import type { StoredContent } from "../src/lib/server/portfolio-db";
 import type { PortfolioData } from "../src/lib/types";
 import { prepareUpload, completeUpload } from "../src/lib/server/editorial/media";
+import { storePrivateAsset, readPrivateAsset, readPrivateAssetBytes } from "../src/lib/server/editorial/private-assets";
 
 async function main() {
   const prefix=process.env.R2_STORE_PREFIX??"";
@@ -60,6 +61,14 @@ async function main() {
     assert.ok(media.url.includes(`${prefix}/media/`));
     const overwrite=await fetch(upload.uploadUrl,{method:"PUT",headers:upload.headers,body:image,signal:AbortSignal.timeout(15000)});
     assert.equal(overwrite.status,412,"existing media cannot be overwritten");
+    const imported=await storePrivateAsset(owner,{bytes:image,name:"private-test.png",mime:"image/png",fileId:"isolated-private-image-v1"});
+    const privateAsset=await readPrivateAsset(imported.assetId);assert.ok(privateAsset);
+    const rawAsset=await r2Client(conf).send(new GetObjectCommand({Bucket:conf.bucket,Key:privateAsset.key}));
+    assert.notDeepEqual(await rawAsset.Body!.transformToByteArray(),image);
+    assert.deepEqual(await readPrivateAssetBytes(privateAsset),image);
+    const duplicate=await storePrivateAsset(owner,{bytes:image,name:"private-test.png",mime:"image/png",fileId:"isolated-private-image-v1"});
+    assert.equal(duplicate.replayed,true);assert.equal(duplicate.assetId,imported.assetId);
+    console.log(JSON.stringify({privateAssetTest:true,id:imported.assetId,filename:"private-test.png",encrypted:true,bytesVerified:true,idempotent:true}));
   }finally{if(previous===undefined)delete process.env.EDITORIAL_WRITES_ENABLED;else process.env.EDITORIAL_WRITES_ENABLED=previous;}
   console.log("Isolated R2 check passed: encrypted backup, exact text, idempotent retry, targeted restore, immutable signed media upload, all original publications unchanged.");
 }
