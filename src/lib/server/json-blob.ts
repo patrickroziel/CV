@@ -1,10 +1,11 @@
 import "server-only";
 
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { seal, unseal } from "@/lib/server/editorial/crypto";
 
 const chains = new Map<string, Promise<unknown>>();
 
-function r2Config() {
+export function r2Config() {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? "";
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim() ?? "";
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim() ?? "";
@@ -17,7 +18,7 @@ export function blobReady() {
   return r2Config() !== null;
 }
 
-function r2Client(config: NonNullable<ReturnType<typeof r2Config>>) {
+export function r2Client(config: NonNullable<ReturnType<typeof r2Config>>) {
   return new S3Client({
     region: "auto",
     endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
@@ -27,7 +28,9 @@ function r2Client(config: NonNullable<ReturnType<typeof r2Config>>) {
 
 function r2Key(name: string) {
   const safe = name.replace(/[^a-z0-9_-]/gi, "");
-  return `patrick-roziel/stores/${safe || "portfolio"}.json`;
+  const prefix = process.env.R2_STORE_PREFIX ?? "patrick-roziel/stores";
+  if (!/^patrick-roziel\/(?:stores|sandbox\/[a-zA-Z0-9_-]+)$/.test(prefix)) throw new Error("Espace R2 invalide.");
+  return `${prefix}/${safe || "portfolio"}.json`;
 }
 
 export function enqueue<T>(key: string, job: () => Promise<T>): Promise<T> {
@@ -46,7 +49,10 @@ function missingObject(error: unknown) {
   return name === "NoSuchKey" || name === "NotFound" || code === 404;
 }
 
-export async function readJsonBlob<T>(name: string): Promise<T | null> {
+export class BlobConflictError extends Error { constructor() { super("Le contenu a changé. Relire la dernière version avant de sauvegarder."); } }
+export type VersionedBlob<T> = { value: T; etag: string };
+
+export async function readJsonBlobVersioned<T>(name: string): Promise<VersionedBlob<T> | null> {
   const config = r2Config();
   if (!config) return null;
   try {
@@ -56,21 +62,37 @@ export async function readJsonBlob<T>(name: string): Promise<T | null> {
     }));
     const text = await result.Body?.transformToString();
     if (!text) return null;
-    return JSON.parse(text) as T;
+    if (!result.ETag) throw new Error("Version R2 manquante.");
+    return { value: unseal<T>(JSON.parse(text), r2Key(name)), etag: result.ETag };
   } catch (error) {
     if (missingObject(error)) return null;
     throw error;
   }
 }
 
-export async function writeJsonBlob(name: string, value: unknown) {
+export async function readJsonBlob<T>(name: string): Promise<T | null> {
+  return (await readJsonBlobVersioned<T>(name))?.value ?? null;
+}
+
+export async function writeJsonBlob(name: string, value: unknown, condition?: { etag: string | null }) {
   const config = r2Config();
   if (!config) throw new Error("Cloudflare R2 n’est pas configuré.");
-  await r2Client(config).send(new PutObjectCommand({
+  // Editorial secrets/backups are encrypted even when the media bucket is public.
+  // Existing portfolio documents remain readable; the next save encrypts them.
+  // The media domain is public. Every JSON store, including pending comments
+  // and reaction identifiers, must therefore be encrypted once configured.
+  const protect = name.startsWith("editorial-") || Boolean(process.env.EDITORIAL_CRYPTO_KEY);
+  const body = JSON.stringify(protect ? seal(value, r2Key(name)) : value);
+  try { await r2Client(config).send(new PutObjectCommand({
     Bucket: config.bucket,
     Key: r2Key(name),
-    Body: JSON.stringify(value),
+    Body: body,
     ContentType: "application/json",
     CacheControl: "no-store",
-  }));
+    ...(condition ? condition.etag ? { IfMatch: condition.etag } : { IfNoneMatch: "*" } : {}),
+  })); } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if (status === 412 || status === 409) throw new BlobConflictError();
+    throw error;
+  }
 }

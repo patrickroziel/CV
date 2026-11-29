@@ -4,12 +4,12 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { normalizeGhostPages } from "@/lib/ghost-pages";
 import { normalizeLightNotes } from "@/lib/lights";
 import { concealHiddenPost } from "@/lib/post-publication";
-import { readJsonBlob, writeJsonBlob } from "@/lib/server/json-blob";
+import { BlobConflictError, readJsonBlob, readJsonBlobVersioned, writeJsonBlob } from "@/lib/server/json-blob";
 import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
 import type { PortfolioData } from "@/lib/types";
 
 type Snapshot = { data: PortfolioData | null; revision: number; savedAt: number; writeSeq: number };
-type StoredContent = { revision: number; savedAt?: number; writeSeq?: number; data: PortfolioData };
+export type StoredContent = { revision: number; savedAt?: number; writeSeq?: number; data: PortfolioData; editorialReceipts?: Record<string, { requestHash: string; postId: string; version: string; backupId: string; revision: number }> };
 export type PortfolioSource = "r2" | "snapshot";
 export type LoadedPortfolio = { data: PortfolioData; revision: number; writeSeq: number; storage: PortfolioSource };
 
@@ -27,13 +27,7 @@ async function readContent(): Promise<Snapshot | null> {
   };
 }
 
-async function writeContent(data: PortfolioData, revision: number, savedAt: number, writeSeq: number) {
-  const current = await readContent().catch(() => null);
-  if (current && writeSeq < current.writeSeq) return;
-  await writeJsonBlob(CONTENT_KEY, { revision, savedAt, writeSeq, data } satisfies StoredContent);
-}
-
-function invalidatePublicPortfolio() {
+export function invalidatePublicPortfolio() {
   try {
     revalidateTag(PUBLIC_CACHE_TAG, { expire: 0 });
     revalidatePath("/api/portfolio");
@@ -94,15 +88,15 @@ function safeRevision(value: number) {
 
 export async function savePortfolio(data: PortfolioData, expectedRevision: number, writeSeq = 0): Promise<{ revision: number; writeSeq: number; stale: boolean }> {
   const requestedSeq = Number.isSafeInteger(writeSeq) && writeSeq > 0 ? writeSeq : 0;
-  const current = await readContent().catch(() => null);
-  const knownSeq = current?.writeSeq ?? 0;
-  if (requestedSeq > 0 && requestedSeq < knownSeq) {
-    return { revision: safeRevision(current?.revision ?? expectedRevision) || 1, writeSeq: knownSeq, stale: true };
-  }
+  // All writers share the same R2 compare-and-swap, including the back office.
+  // Never replace the live document with the fallback snapshot after a read error.
+  const current = await readJsonBlobVersioned<StoredContent>(CONTENT_KEY);
+  if (current && current.value.revision !== expectedRevision) throw new BlobConflictError();
+  const knownSeq = current?.value.writeSeq ?? 0;
   const nextSeq = Math.max(requestedSeq, knownSeq + 1);
-  const nextRevision = safeRevision(current?.revision ?? expectedRevision) + 1;
+  const nextRevision = safeRevision(current?.value.revision ?? expectedRevision) + 1;
   const savedAt = Date.now();
-  await writeContent(data, nextRevision, savedAt, nextSeq);
+  await writeJsonBlob(CONTENT_KEY, { ...current?.value, revision: nextRevision, savedAt, writeSeq: nextSeq, data } satisfies StoredContent, { etag: current?.etag ?? null });
   invalidatePublicPortfolio();
   return { revision: nextRevision, writeSeq: nextSeq, stale: false };
 }

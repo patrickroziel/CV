@@ -1,0 +1,138 @@
+import { z } from "zod";
+import sanitizeHtml from "sanitize-html";
+import { parseDocument } from "htmlparser2";
+import type { PortfolioData, SocialPost, Translatable } from "@/lib/types";
+import { getL } from "@/lib/i18n-content";
+import { AIR_CATEGORIES, NOTES_CATEGORIES, coercePostCategory } from "@/lib/post-taxonomy";
+import { EditorialError } from "./config";
+import { stableJson, versionOf } from "./fingerprint";
+export { stableJson, versionOf, contentHash } from "./fingerprint";
+
+const localized = z.union([z.string().max(600_000), z.object({ fr: z.string().max(600_000).optional(), en: z.string().max(600_000).optional(), pl: z.string().max(600_000).optional(), es: z.string().max(600_000).optional() }).strict()]);
+const url = z.string().url().max(2048).refine((v) => { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password; }, "URL HTTPS requise");
+const mediaId = z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/);
+const embed = z.object({ type: z.enum(["youtube", "vimeo", "x", "image", "video"]), url }).strict();
+const carouselItem = z.object({ id: mediaId, type: z.enum(["image", "youtube", "x", "file"]), url, caption: localized.optional() }).strict();
+const inline = z.union([
+  embed.extend({ id: mediaId }).strict(),
+  z.object({ id: mediaId, type: z.literal("carousel"), title: z.string().max(160), items: z.array(carouselItem).min(1).max(24) }).strict(),
+  z.object({ id: mediaId, type: z.literal("text"), title: z.string().max(160), body: z.string().max(40_000), format: z.literal("rich").optional() }).strict(),
+]);
+export const changesSchema = z.object({
+  title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
+  category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
+  episode: z.string().max(40).nullable().optional(), chapterOrder: z.number().int().min(0).max(10000).nullable().optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  bookCoverUrl: url.nullable().optional(), bookCoverName: z.string().max(255).nullable().optional(), coverSource: z.enum(["wip", "web", "cloudflare"]).nullable().optional(),
+  featuredEmbed: embed.nullable().optional(), youtubeUrl: url.nullable().optional(), inlineMedia: z.array(inline).max(50).optional(),
+  fileUrl: url.nullable().optional(), fileKind: z.enum(["pdf", "image"]).nullable().optional(), fileName: z.string().max(255).nullable().optional(),
+  bookPdfUrl: url.nullable().optional(), bookPdfName: z.string().max(255).nullable().optional(),
+}).strict();
+export const prepareSchema = z.object({
+  operation: z.enum(["create", "update"]),
+  id: z.string().uuid().describe("ID existant pour update ; UUID stable choisi une seule fois pour create."),
+  expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
+  section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
+  status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
+  changes: changesSchema,
+}).strict();
+export type PrepareInput = z.infer<typeof prepareSchema>;
+export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
+export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
+export const pathOf = (post: SocialPost) => `/${post.universe === "air" ? "air" : "notes"}/${post.id}`;
+const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
+
+/** Refuse unsafe/unsupported markup instead of silently changing validated text. */
+export function validateRichText(html: string) {
+  const safe = sanitizeHtml(html, {
+    allowedTags: ["p", "br", "div", "span", "h2", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "blockquote"],
+    allowedAttributes: { "*": ["class", "style", "data-rich-lh", "data-rich-color"], h2: ["id", "class"], a: ["href", "target", "rel", "class"] },
+    allowedClasses: { "*": ["rich-lh", "air-part-title", /^rich-spacing-(compact|normal|airy)$/, /^rich-lh-\d+(-\d+)?$/] },
+    allowedStyles: { "*": {
+      "font-weight": [/^(?:normal|bold|[1-9]00)$/], "font-style": [/^(?:normal|italic)$/], "text-align": [/^(?:left|right|center|justify)$/],
+      "text-decoration": [/^underline$/], "line-height": [/^(?:1(?:\.\d{1,2})?|2(?:\.[0-4]\d?|\.5)?)$/],
+      "color": [/^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|rgb\([\d\s,.%]+\))$/], "font-size": [/^\d{1,2}(?:\.\d{1,2})?(?:px|rem|em)$/],
+    } },
+    allowedSchemes: ["https", "mailto"], allowProtocolRelative: false, enforceHtmlBoundary: true,
+  });
+  // Compare parsed structure and exact text, tolerating only HTML serialization
+  // and CSS declaration whitespace. Persist the ORIGINAL bytes, never `safe`.
+  type HtmlNode={type:string;name?:string;data?:string;attribs?:Record<string,string>;children?:HtmlNode[]};
+  const tree=(node:HtmlNode):unknown=>({type:node.type,name:node.name,data:node.data,attrs:Object.fromEntries(Object.entries(node.attribs??{}).map(([key,value])=>[key,key==="style"?value.split(";").map((s)=>s.trim()).filter(Boolean).map((s)=>s.replace(/\s*:\s*/,":")).sort().join(";"):value])),children:node.children?.map(tree)});
+  if (stableJson(tree(parseDocument(safe))) !== stableJson(tree(parseDocument(html)))) throw new EditorialError("html_requires_review", "HTML dangereux ou non pris en charge. Utiliser les paragraphes, intertitres h2, gras/italique, listes et liens HTTPS du site. Aucun texte n’a été modifié.");
+}
+const normalize = (s: string) => s.normalize("NFKC").toLocaleLowerCase("fr").replace(/[’']/g, "'").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function identity(post: SocialPost) { return normalize(`${getL(post.title)} ${getL(post.subtitle)}`); }
+
+function mediaUrls(post: SocialPost): string[] {
+  return [post.bookCoverUrl, post.bookPdfUrl, post.fileUrl, post.youtubeUrl, post.featuredEmbed?.url,
+    ...(post.inlineMedia ?? []).flatMap((m) => m.type === "text" ? [] : m.type === "carousel" ? m.items.map((i) => i.url) : [m.url]),
+  ].filter((v): v is string => Boolean(v));
+}
+function validateNewMedia(next: SocialPost, before: SocialPost | null) {
+  const old = new Set(before ? mediaUrls(before) : []);
+  for (const value of mediaUrls(next).filter((u) => !old.has(u))) {
+    const u = new URL(value);
+    const host = u.hostname.toLowerCase();
+    const mediaOrigin = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : "https://media.patrickroziel.com";
+    const allowed = ["youtube.com", "www.youtube.com", "youtu.be", "www.youtube-nocookie.com", "vimeo.com", "www.vimeo.com", "player.vimeo.com", "x.com", "www.x.com", "twitter.com", "res.cloudinary.com"];
+    if (u.origin !== mediaOrigin && !allowed.includes(host)) throw new EditorialError("media_source", "Importer ce média dans R2 avant de l’intégrer.");
+    if (u.username || u.password) throw new EditorialError("media_source", "URL de média invalide.");
+  }
+  // Omission never removes a media item. Replacements require a separate explicit editorial task.
+  for (const item of before?.inlineMedia ?? []) {
+    const kept = next.inlineMedia?.find((m) => m.id === item.id);
+    if (!kept || stableJson(kept) !== stableJson(item)) throw new EditorialError("media_preservation", `Conserver le média existant ${item.id}. Ajouter les nouveaux médias sans remplacer les anciens.`);
+  }
+  const ids = new Set<string>();
+  for (const media of next.inlineMedia ?? []) {
+    if (ids.has(media.id)) throw new EditorialError("media_duplicate", "Identifiant de média répété.");
+    ids.add(media.id);
+  }
+  for (const [locale, text] of Object.entries(typeof next.description === "string" ? { fr: next.description } : next.description)) {
+    const previous = typeof before?.description === "string" ? before.description : before?.description?.[locale as "fr"] ?? "";
+    for (const marker of previous.match(/\[\[MEDIA:[a-zA-Z0-9_-]{8,80}\]\]/g) ?? []) {
+      if (!text.includes(marker)) throw new EditorialError("media_marker_missing", `Le texte doit conserver le marqueur ${marker} pour préserver l’intégration existante.`);
+    }
+    for (const [,id] of text.matchAll(/\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]/g)) {
+      if (!ids.has(id)) throw new EditorialError("unknown_media", `Média absent : ${id}.`);
+    }
+  }
+}
+
+export function buildPost(data: PortfolioData, input: PrepareInput): { before: SocialPost | null; after: SocialPost } {
+  const matches = data.socialPosts.filter((p) => p.id === input.id);
+  if (matches.length > 1) throw new EditorialError("duplicate_id", "Plusieurs publications portent cet identifiant. Intervention requise.", 409);
+  const before = matches[0] ?? null;
+  if (input.operation === "create" && before) throw new EditorialError("already_exists", `Publication existante : ${before.id}. Utiliser update.`, 409);
+  if (input.operation === "update" && !before) throw new EditorialError("not_found", "Publication introuvable. Aucune création automatique.", 404);
+  if (before && (!input.expectedVersion || input.expectedVersion !== versionOf(before))) throw new EditorialError("version_conflict", "Publication modifiée depuis sa lecture. Relire editorial_get.", 409);
+  if (before && input.section && input.section !== sectionOf(before)) throw new EditorialError("url_immutable", "La rubrique ne peut pas changer : conserver l’URL existante.");
+  if (!before && (!input.section || !input.changes.title || !input.changes.description)) throw new EditorialError("incomplete", "Une création exige section, title et description.");
+  for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const)
+    if (input.changes[field] !== undefined) for (const text of values(input.changes[field])) validateRichText(text);
+  for (const item of input.changes.inlineMedia ?? []) if (item.type === "text" && item.format === "rich") validateRichText(item.body);
+  const base: SocialPost = before ?? { id: input.id, universe: input.section === "scope" ? "air" : "notes", title: "", description: "", date: new Date().toISOString().slice(0,10), youtubeUrl: null, fileUrl: null, fileKind: null, fileName: null, tags: [], visible: false, order: Math.min(0, ...data.socialPosts.map((p) => p.order)) - 1 };
+  const after = { ...base, ...input.changes } as SocialPost;
+  // A locale patch updates only supplied locales. Other translations remain byte-for-byte intact.
+  for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const) {
+    const value = input.changes[field];
+    if (value !== undefined) after[field] = typeof value === "string" ? { ...(typeof base[field] === "string" ? {} : base[field]), fr: value } : { ...(typeof base[field] === "string" ? { fr: base[field] } : base[field]), ...value };
+  }
+  const categories: readonly string[] = after.universe === "air" ? AIR_CATEGORIES : NOTES_CATEGORIES;
+  after.category ??= coercePostCategory(after);
+  if (!categories.includes(after.category)) throw new EditorialError("category", "Catégorie incompatible avec cette rubrique.");
+  if (input.status) { after.visible = input.status !== "draft"; after.contentHidden = input.status === "wip"; }
+  if (!getL(after.title).trim()) throw new EditorialError("title", "Titre requis.");
+  if (statusOf(after) === "published" && !getL(after.description).trim()) throw new EditorialError("body", "Texte requis pour une publication intégrale.");
+  const bodyIdentity=(post:SocialPost)=>normalize(sanitizeHtml(getL(post.description),{allowedTags:[],allowedAttributes:{}}));
+  const afterBody=bodyIdentity(after);
+  const duplicate = data.socialPosts.find((p) => p.id !== after.id && sectionOf(p) === sectionOf(after) && (
+    identity(p) === identity(after) ||
+    (afterBody && bodyIdentity(p)===afterBody) ||
+    (p.category==="Livre" && after.category==="Livre" && getL(p.subtitle).trim() && normalize(getL(p.subtitle))===normalize(getL(after.title)))
+  ));
+  if (duplicate) throw new EditorialError("duplicate_publication", `Publication déjà présente : ${duplicate.id}. Aucune duplication.`, 409);
+  validateNewMedia(after, before);
+  return { before, after };
+}

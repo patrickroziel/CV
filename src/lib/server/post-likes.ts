@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { listPublicLightIds, listPublicPosts } from "@/lib/server/notes-sharing";
-import { blobReady, enqueue, readJsonBlob, writeJsonBlob } from "@/lib/server/json-blob";
+import { BlobConflictError, blobReady, enqueue, readJsonBlob, readJsonBlobVersioned, writeJsonBlob } from "@/lib/server/json-blob";
 
 export const likeCookie = "pr_post_reaction";
 const VALID_ID = /^[a-zA-Z0-9_-]{1,120}$/;
@@ -34,11 +34,10 @@ async function readFile() {
 async function updateFile(change: (current: ReactionsFile) => ReactionsFile | null) {
   return enqueue(STORE, async () => {
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      const current = await readFile();
+      const snapshot = await readJsonBlobVersioned<ReactionsFile>(STORE);
+      const current = snapshot?.value ?? emptyFile();
       const next = change(current);
       if (!next) return current;
-      const again = await readFile();
-      if (again.revision !== current.revision) continue;
       next.revision = current.revision + 1;
       if (next.likes.length > 8000) next.likes = next.likes.slice(-8000);
       if (next.comments.length > 2000) {
@@ -47,8 +46,13 @@ async function updateFile(change: (current: ReactionsFile) => ReactionsFile | nu
         next.comments = [...rest, ...pending].slice(-2000);
       }
       next.recent = next.recent.filter((entry) => entry.at > Date.now() - 24 * 60 * 60 * 1000).slice(-400);
-      await writeJsonBlob(STORE, next);
-      return next;
+      try {
+        await writeJsonBlob(STORE, next, { etag: snapshot?.etag ?? null });
+        return next;
+      } catch (error) {
+        if (error instanceof BlobConflictError) continue;
+        throw error;
+      }
     }
     throw new Error("Trop de messages en même temps.");
   });

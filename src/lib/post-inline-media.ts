@@ -1,6 +1,7 @@
 import type { InlinePostMedia } from "@/lib/types";
 import { normalizeFeaturedEmbed } from "@/lib/featured-embed";
 import type { MediaItem, MediaItemType } from "@/lib/types";
+import { isR2Url } from "@/lib/blob-upload";
 
 /** In-band markers survive rich-text sanitization and JSON export/import. */
 export function mediaMarker(id: string) { return `[[MEDIA:${id}]]`; }
@@ -26,7 +27,7 @@ export function normalizeInlineCarouselItems(value: unknown): MediaItem[] {
         const host = parsed.hostname.toLowerCase();
         if (parsed.protocol === "https:" && !parsed.username && !parsed.password &&
             (host.endsWith(".public.blob.vercel-storage.com") ||
-              host === "res.cloudinary.com")) {
+              host === "res.cloudinary.com" || isR2Url(item.url))) {
           url = parsed.toString();
         }
       } catch { /* invalid URL */ }

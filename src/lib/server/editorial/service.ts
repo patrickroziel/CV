@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto";
+import type { SocialPost } from "@/lib/types";
+import type { StoredContent } from "@/lib/server/portfolio-db";
+import { EditorialError, requireScope, type Principal } from "./config";
+import { sha256 } from "./crypto";
+import { buildPost, contentHash, pathOf, prepareSchema, stableJson, statusOf, versionOf, type PrepareInput } from "./model";
+
+export type Versioned<T> = { value: T; etag: string };
+export interface EditorialStore {
+  read<T>(key: string): Promise<Versioned<T> | null>;
+  write(key: string, value: unknown, etag: string | null): Promise<void>;
+}
+export type Plan = { id: string; clientId: string; expiresAt: number; input: PrepareInput; beforeVersion: string | null; after: SocialPost; contentSha256: string; restoreBackupId?: string };
+export type Backup = { id: string; postId: string; before: SocialPost | null; afterVersion: string; createdAt: string; snapshot: StoredContent };
+export type Receipt = { requestHash: string; postId: string; version: string; backupId: string; revision: number };
+
+export class EditorialService {
+  constructor(private store: EditorialStore, private canWrite: () => void = () => undefined, private invalidate: () => void = () => undefined) {}
+  async current() {
+    const current = await this.store.read<StoredContent>("portfolio");
+    if (!current || !Number.isSafeInteger(current.value.revision) || !Array.isArray(current.value.data?.socialPosts))
+      throw new EditorialError("storage_unavailable", "Document R2 actuel indisponible. Le snapshot de secours ne sera jamais utilisé pour écrire.", 503);
+    return current;
+  }
+  async prepare(principal: Principal, raw: PrepareInput) {
+    requireScope(principal, "editorial:write"); this.canWrite();
+    const input = prepareSchema.parse(raw);
+    const current = await this.current();
+    const { before, after } = buildPost(current.value.data, input);
+    if (after.visible || before?.visible) requireScope(principal, "editorial:publish");
+    const id = randomUUID();
+    const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now() + 60*60*1000, input, beforeVersion: before ? versionOf(before) : null, after, contentSha256: contentHash(after) };
+    await this.store.write(`editorial-plan-${id}`, plan, null);
+    return { planId: id, expiresAt: new Date(plan.expiresAt).toISOString(), id: after.id, path: pathOf(after), status: statusOf(after), beforeVersion: plan.beforeVersion, afterVersion: versionOf(after), contentSha256: plan.contentSha256, changedFields: Object.keys(after).filter((k) => stableJson(after[k as keyof SocialPost]) !== stableJson(before?.[k as keyof SocialPost])), mediaPreserved: true };
+  }
+  async commit(principal: Principal, args: { planId: string; contentSha256: string; requestId: string }) {
+    requireScope(principal, "editorial:write"); this.canWrite();
+    const requestKey = sha256(`${principal.clientId}:${args.requestId}`);
+    const requestHash = sha256(stableJson(args));
+    let current = await this.current();
+    const previous = current.value.editorialReceipts?.[requestKey];
+    if (previous) {
+      if (previous.requestHash !== requestHash) throw new EditorialError("idempotency_conflict", "requestId déjà utilisé pour une autre demande.", 409);
+      const stored=current.value.data.socialPosts.find((p)=>p.id===previous.postId);
+      return { ...previous, replayed: true, storageVerified:Boolean(stored && versionOf(stored)===previous.version) };
+    }
+    const plan = (await this.store.read<Plan>(`editorial-plan-${args.planId}`))?.value;
+    if (!plan || plan.expiresAt < Date.now() || plan.clientId !== principal.clientId) throw new EditorialError("plan_expired", "Plan absent, expiré ou appartenant à une autre connexion.", 409);
+    if (args.contentSha256 !== plan.contentSha256) throw new EditorialError("text_integrity", "L’empreinte du texte validé ne correspond pas au plan.", 409);
+    if (plan.restoreBackupId) requireScope(principal, "editorial:restore");
+    let before: SocialPost | null, after: SocialPost;
+    if (plan.restoreBackupId) {
+      before = current.value.data.socialPosts.find((p) => p.id === plan.after.id) ?? null;
+      if (!before || versionOf(before) !== plan.beforeVersion) throw new EditorialError("version_conflict", "Version modifiée depuis la préparation de la restauration.", 409);
+      after = plan.after;
+    } else ({ before, after } = buildPost(current.value.data, plan.input));
+    if (versionOf(after) !== versionOf(plan.after)) throw new EditorialError("plan_conflict", "Le résultat a changé depuis la préparation.", 409);
+    if (after.visible || before?.visible) requireScope(principal, "editorial:publish");
+    const backupId = randomUUID();
+    const backup: Backup = { id: backupId, postId: after.id, before, afterVersion: versionOf(after), createdAt: new Date().toISOString(), snapshot: current.value };
+    // The durable, immutable, encrypted backup must succeed BEFORE the live CAS.
+    await this.store.write(`editorial-backup-${backupId}`, backup, null);
+    const receipt: Receipt = { requestHash, postId: after.id, version: versionOf(after), backupId, revision: current.value.revision + 1 };
+    const next: StoredContent = { ...current.value, revision: receipt.revision, savedAt: Date.now(), writeSeq: (current.value.writeSeq ?? 0) + 1,
+      data: { ...current.value.data, socialPosts: before ? current.value.data.socialPosts.map((p) => p.id === after.id ? after : p) : [...current.value.data.socialPosts, after] },
+      editorialReceipts: { ...current.value.editorialReceipts, [requestKey]: receipt },
+    };
+    await this.store.write("portfolio", next, current.etag);
+    this.invalidate();
+    current = await this.current();
+    const stored = current.value.data.socialPosts.find((p) => p.id === after.id);
+    return { ...receipt, replayed: false, storageVerified: Boolean(stored && versionOf(stored) === receipt.version) };
+  }
+  async prepareRestore(principal: Principal, args: { backupId: string; expectedVersion: string }) {
+    requireScope(principal, "editorial:restore"); requireScope(principal, "editorial:write"); this.canWrite();
+    const backup = (await this.store.read<Backup>(`editorial-backup-${args.backupId}`))?.value;
+    if (!backup?.before) throw new EditorialError("restore_unavailable", "Sauvegarde absente, ou publication créée sans version antérieure. Pour une nouvelle publication, repasser en brouillon.", 404);
+    const current = await this.current();
+    const post = current.value.data.socialPosts.find((p) => p.id === backup.postId);
+    if (!post || versionOf(post) !== args.expectedVersion) throw new EditorialError("version_conflict", "Relire la publication avant de la restaurer.", 409);
+    if (post.visible || backup.before.visible) requireScope(principal, "editorial:publish");
+    const id = randomUUID();
+    const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now()+60*60*1000, input: { operation:"update", id:post.id, expectedVersion: args.expectedVersion, changes:{} }, beforeVersion: args.expectedVersion, after: backup.before, contentSha256: contentHash(backup.before), restoreBackupId: backup.id };
+    await this.store.write(`editorial-plan-${id}`, plan, null);
+    return { planId:id, contentSha256:plan.contentSha256, id:post.id, path:pathOf(post), restoredVersion:versionOf(backup.before), changedFields:"Publication ciblée uniquement ; interactions et autres contenus conservés." };
+  }
+}

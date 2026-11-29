@@ -3,6 +3,7 @@ import { getPublicNote, getNoteSharePhoto, getNoteShareText, listPublicPosts, NO
 import { shareImageUrl } from "@/lib/server/share-locale";
 import { AirArticle } from "@/components/air/AirArticle";
 import { ArticleJsonLd } from "@/components/seo/JsonLd";
+import { versionOf } from "@/lib/server/editorial/fingerprint";
 
 export const runtime = "nodejs";
 export const revalidate = 300;
@@ -20,6 +21,7 @@ export async function generateMetadata({
   const image = shareImageUrl(id, null);
   const imageType = getNoteSharePhoto(post) ? "image/jpeg" : "image/png";
   return {
+    other: { "pr-editorial-version": versionOf(post) },
     title: `${titleForSearch(french.title)} — Scope · Patrick Roziel`,
     description: french.description,
     alternates: { canonical: url },
