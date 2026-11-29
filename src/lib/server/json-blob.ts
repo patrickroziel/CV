@@ -79,7 +79,9 @@ export async function writeJsonBlob(name: string, value: unknown, condition?: { 
   if (!config) throw new Error("Cloudflare R2 n’est pas configuré.");
   // Editorial secrets/backups are encrypted even when the media bucket is public.
   // Existing portfolio documents remain readable; the next save encrypts them.
-  const protect = name.startsWith("editorial-") || (name === "portfolio" && Boolean(process.env.EDITORIAL_CRYPTO_KEY));
+  // The media domain is public. Every JSON store, including pending comments
+  // and reaction identifiers, must therefore be encrypted once configured.
+  const protect = name.startsWith("editorial-") || Boolean(process.env.EDITORIAL_CRYPTO_KEY);
   const body = JSON.stringify(protect ? seal(value, r2Key(name)) : value);
   try { await r2Client(config).send(new PutObjectCommand({
     Bucket: config.bucket,
