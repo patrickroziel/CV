@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { PortfolioData } from "@/lib/types";
 import { isBackofficeAdmin, validateOrigin } from "@/lib/server/backoffice-auth";
 import { loadPortfolio, savePortfolio } from "@/lib/server/portfolio-db";
+import { BlobConflictError } from "@/lib/server/json-blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,7 @@ export async function PUT(request: Request) {
     const saved = await savePortfolio(data, revision, incomingSeq);
     return NextResponse.json({ revision: saved.revision, writeSeq: saved.writeSeq, stale: saved.stale }, { headers });
   } catch (error) {
+    if (error instanceof BlobConflictError) return NextResponse.json({ error: error.message }, { status: 409, headers });
     const message = error instanceof Error ? error.message : "Sauvegarde impossible.";
     console.error("portfolio save error", message);
     return NextResponse.json({ error: message }, { status: 503, headers });

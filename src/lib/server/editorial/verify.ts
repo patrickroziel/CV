@@ -1,0 +1,44 @@
+import "server-only";
+import type { SocialPost } from "@/lib/types";
+import { concealHiddenPost } from "@/lib/post-publication";
+import { editorialService } from "./adapter";
+import { editorialBase, EditorialError, requireScope, type Principal } from "./config";
+import { pathOf, stableJson, statusOf, versionOf } from "./model";
+import { parseDocument } from "htmlparser2";
+
+export async function verifyPublication(principal:Principal,args:{id:string;expectedVersion:string}){
+  requireScope(principal,"editorial:read");
+  const stored=await editorialService.current();
+  const post=stored.value.data.socialPosts.find((p)=>p.id===args.id);
+  if(!post)throw new EditorialError("not_found","Publication introuvable.",404);
+  const storageVerified=versionOf(post)===args.expectedVersion;
+  const base=editorialBase();
+  const fetchOptions={cache:"no-store" as const,redirect:"error" as const,signal:AbortSignal.timeout(8000)};
+  // Only our fixed site origin is fetched; article content can never choose a URL.
+  let publicVerified=false,pageVerified=false;
+  try{
+    const response=await fetch(`${base}/api/portfolio?editorial_verify=${Date.now()}`,fetchOptions);
+    if(response.ok){
+      const result=await response.json() as {data?:{socialPosts?:SocialPost[]}};
+      const publicPosts=result.data?.socialPosts;
+      if(Array.isArray(publicPosts)){
+        const matches=publicPosts.filter((p)=>p.id===args.id);
+        publicVerified=post.visible===false?matches.length===0:matches.length===1 && stableJson(matches[0])===stableJson(concealHiddenPost(post));
+      }
+    }
+    const page=await fetch(`${base}${pathOf(post)}?editorial_verify=${Date.now()}`,fetchOptions);
+    const html=await page.text();
+    type Node={type:string;name?:string;attribs?:Record<string,string>;children?:Node[]};
+    const versions:string[]=[];
+    const walk=(node:Node)=>{if(node.name==="meta"&&node.attribs?.name==="pr-editorial-version")versions.push(node.attribs.content??"");node.children?.forEach(walk);};
+    walk(parseDocument(html));
+    pageVerified=page.ok && (post.visible===false ? versions.length===0 : versions.length===1 && versions[0]===versionOf(concealHiddenPost(post)));
+  }catch{/* Report pending/failed verification without reverting concurrent edits. */}
+  const mediaOrigin=process.env.R2_PUBLIC_URL?new URL(process.env.R2_PUBLIC_URL).origin:null;
+  const urls=[post.bookCoverUrl,post.bookPdfUrl,post.fileUrl,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));
+  const hosted=[...new Set(urls)].filter((u)=>{try{return new URL(u).origin===mediaOrigin;}catch{return false;}});
+  const media:{url:string;accessible:boolean}[]=[];
+  for(let i=0;i<hosted.length;i+=8)media.push(...await Promise.all(hosted.slice(i,i+8).map(async(url)=>{try{const response=await fetch(url,{...fetchOptions,method:"HEAD"});return {url,accessible:response.ok};}catch{return {url,accessible:false};}})));
+  const verified=storageVerified&&publicVerified&&pageVerified&&media.every((m)=>m.accessible);
+  return {id:post.id,url:`${base}${pathOf(post)}`,status:statusOf(post),storageVerified,publicVerified,pageVerified,media,externalEmbeds:"Les références externes sont conservées ; la lecture vidéo externe ne peut pas être garantie par un test HTTP.",verified,result:verified?"verified":"verification_pending_or_failed",instruction:verified?"Résultat vérifié.":"Ne pas annoncer une publication vérifiée. Relancer editorial_verify ; ne pas recréer le contenu."};
+}

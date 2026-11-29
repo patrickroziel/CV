@@ -39,7 +39,11 @@ export async function GET(request: NextRequest) {
     if (user.id !== 307225840 || user.login?.toLowerCase() !== "patrickroziel")
       return NextResponse.json({ error: "Compte administrateur non autorisé" }, { status: 403 });
 
-    const response = NextResponse.redirect(new URL(privatePath(), request.url));
+    const editorialRequest = request.cookies.get("pr_editorial_return")?.value;
+    const destination = editorialRequest && /^[A-Za-z0-9_-]{43}$/.test(editorialRequest)
+      ? `/api/editorial/oauth/authorize?request=${encodeURIComponent(editorialRequest)}` : privatePath();
+    const response = NextResponse.redirect(new URL(destination, process.env.BACKOFFICE_BASE_URL));
+    response.cookies.set("pr_editorial_return", "", { path: "/api/backoffice", maxAge: 0 });
     response.headers.set("Cache-Control", "no-store");
     response.cookies.set(OAUTH_STATE_COOKIE, "", { path: "/api/backoffice", maxAge: 0 });
     setSessionCookie(response, user.id);

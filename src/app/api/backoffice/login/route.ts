@@ -12,6 +12,10 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("allow_signup", "false");
   // No repo scope: the OAuth login verifies identity, never accesses private repositories.
   const response = NextResponse.redirect(url);
+  const editorialRequest = request.nextUrl.searchParams.get("editorial_request");
+  if (editorialRequest && /^[A-Za-z0-9_-]{43}$/.test(editorialRequest)) {
+    response.cookies.set("pr_editorial_return", editorialRequest, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/backoffice", maxAge: 600 });
+  }
   response.headers.set("Cache-Control", "no-store");
   response.cookies.set(OAUTH_STATE_COOKIE, state, {
     httpOnly: true, secure: process.env.NODE_ENV === "production",

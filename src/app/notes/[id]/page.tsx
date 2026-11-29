@@ -10,6 +10,7 @@ import {
   titleForSearch,
 } from "@/lib/server/notes-sharing";
 import { shareImageUrl } from "@/lib/server/share-locale";
+import { versionOf } from "@/lib/server/editorial/fingerprint";
 
 // A saved edit has to be visible on the next refresh.
 // Query strings are ignored on purpose: reading them made every article dynamic
@@ -42,6 +43,7 @@ export async function generateMetadata({ params }: NoteParams): Promise<Metadata
 
   return {
     metadataBase: new URL(NOTES_ORIGIN),
+    other: { "pr-editorial-version": versionOf(post) },
     title: `${titleForSearch(french.title)} — Patrick Roziel`,
     description: french.description,
     alternates: { canonical: url },
