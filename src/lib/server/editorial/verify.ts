@@ -5,6 +5,7 @@ import { editorialService } from "./adapter";
 import { editorialBase, EditorialError, requireScope, type Principal } from "./config";
 import { pathOf, stableJson, statusOf, versionOf } from "./model";
 import { parseDocument } from "htmlparser2";
+import { coercePostCategory } from "@/lib/post-taxonomy";
 
 export async function verifyPublication(principal:Principal,args:{id:string;expectedVersion:string}){
   requireScope(principal,"editorial:read");
@@ -32,7 +33,8 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
     const versions:string[]=[];
     const walk=(node:Node)=>{if(node.name==="meta"&&node.attribs?.name==="pr-editorial-version")versions.push(node.attribs.content??"");node.children?.forEach(walk);};
     walk(parseDocument(html));
-    pageVerified=page.ok && (post.visible===false ? versions.length===0 : versions.length===1 && versions[0]===versionOf(concealHiddenPost(post)));
+    const rendered=concealHiddenPost({...post,category:coercePostCategory(post)});
+    pageVerified=page.ok && (post.visible===false ? versions.length===0 : versions.length===1 && versions[0]===versionOf(rendered));
   }catch{/* Report pending/failed verification without reverting concurrent edits. */}
   const mediaOrigin=process.env.R2_PUBLIC_URL?new URL(process.env.R2_PUBLIC_URL).origin:null;
   const urls=[post.bookCoverUrl,post.bookPdfUrl,post.fileUrl,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));

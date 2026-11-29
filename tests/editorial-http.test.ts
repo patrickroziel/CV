@@ -4,6 +4,11 @@ import { randomBytes } from "node:crypto";
 import { POST, GET as mcpGet } from "../src/app/api/editorial/mcp/route";
 import { GET as metadata } from "../src/app/.well-known/oauth-protected-resource/route";
 import { GET as issuer } from "../src/app/.well-known/oauth-authorization-server/route";
+import { verifyPublication } from "../src/lib/server/editorial/verify";
+import { editorialService } from "../src/lib/server/editorial/adapter";
+import { versionOf } from "../src/lib/server/editorial/fingerprint";
+import { concealHiddenPost } from "../src/lib/post-publication";
+import type { PortfolioData, SocialPost } from "../src/lib/types";
 
 before(()=>{process.env.EDITORIAL_MCP_ENABLED="true";process.env.EDITORIAL_WRITES_ENABLED="false";process.env.EDITORIAL_CRYPTO_KEY=randomBytes(32).toString("base64");process.env.EDITORIAL_BASE_URL="https://editorial-preview.example";process.env.VERCEL_ENV="preview";process.env.R2_STORE_PREFIX="patrick-roziel/sandbox/http-test";});
 const request=(message:unknown,headers:Record<string,string>={})=>new Request("https://editorial-preview.example/api/editorial/mcp",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json, text/event-stream",...headers},body:JSON.stringify(message)});
@@ -30,4 +35,18 @@ test("MCP rejects foreign origins, batches, invalid JSON, oversized bodies and f
 });
 test("protected resource, issuer, PKCE and resource audience agree",async()=>{
   const resource=await metadata().json();const authorization=await issuer().json();assert.equal(resource.resource,"https://editorial-preview.example/api/editorial/mcp");assert.deepEqual(resource.authorization_servers,[authorization.issuer]);assert.deepEqual(authorization.code_challenge_methods_supported,["S256"]);assert.deepEqual(authorization.token_endpoint_auth_methods_supported,["none"]);assert.ok(authorization.scopes_supported.includes("offline_access"));
+});
+test("publication verification detects a stale rendered page and stale public content",async(t)=>{
+  const post:SocialPost={id:"d92aa3da-429e-4ac8-a7b8-75313eb53ef1",title:"Titre vérifié",description:"<p>Texte exact à vérifier.</p>",universe:"notes",category:"Essais",date:"2026-11-29",visible:true,order:0,tags:[],youtubeUrl:null,fileUrl:null,fileKind:null,fileName:null};
+  t.mock.method(editorialService,"current",async()=>({etag:"1",value:{revision:1,data:{socialPosts:[post]} as PortfolioData}}));
+  let publicPost=concealHiddenPost(post);let pageVersion=versionOf(publicPost);
+  t.mock.method(globalThis,"fetch",async(input:string|URL|Request)=>{
+    const url=new URL(String(input));assert.equal(url.origin,"https://editorial-preview.example");
+    return url.pathname==="/api/portfolio"?Response.json({data:{socialPosts:[publicPost]}}):new Response(`<html><meta name="pr-editorial-version" content="${pageVersion}"></html>`);
+  });
+  const principal={subject:"307225840" as const,clientId:"test",scopes:["editorial:read"]};
+  const args={id:post.id,expectedVersion:versionOf(post)};
+  assert.equal((await verifyPublication(principal,args)).verified,true);
+  pageVersion="0".repeat(64);const stalePage=await verifyPublication(principal,args);assert.equal(stalePage.storageVerified,true);assert.equal(stalePage.pageVerified,false);assert.equal(stalePage.verified,false);
+  pageVersion=versionOf(post);publicPost={...post,description:"<p>Ancien texte en cache.</p>"};assert.equal((await verifyPublication(principal,args)).verified,false);
 });

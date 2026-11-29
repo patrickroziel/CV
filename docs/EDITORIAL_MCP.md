@@ -95,7 +95,9 @@ Le test de stockage réel s'exécute **uniquement dans Vercel Preview**, après 
 node --conditions=react-server --import tsx scripts/test-editorial-preview.ts
 ```
 
-Ce test initialise un nouvel espace avec la seule réponse déjà publique de `/api/portfolio`, crée un brouillon fictif, le passe en WIP, contrôle une relance idempotente, lit la sauvegarde brute chiffrée, restaure le brouillon et compare toutes les vraies publications avec leurs copies initiales. Il ne copie aucun brouillon privé, aucune réaction, aucun jeton et aucune clé. La modification du contenu réel de production n'est jamais un test de configuration.
+Ce test initialise un nouvel espace avec la seule réponse déjà publique de `/api/portfolio`, crée un brouillon fictif, le passe en WIP, contrôle une relance idempotente, lit la sauvegarde brute chiffrée, restaure le brouillon et compare toutes les vraies publications avec leurs copies initiales. Il teste aussi un envoi de fichier signé et le refus 412 d'un remplacement de ce fichier. L'autorisation d'envoi est activée uniquement dans le processus du test ; elle reste désactivée sur l'API déployée. Il ne copie aucun brouillon privé, aucune réaction, aucun jeton et aucune clé. La modification du contenu réel de production n'est jamais un test de configuration.
+
+L'audit npm des dépendances de production signale 6 entrées déjà présentes sur `main` (5 high, 1 moderate), dans la chaîne OpenNext/Cloudflare, glob/minimatch et undici. L'ajout du MCP n'ajoute aucune nouvelle entrée à cet audit. Leur résolution doit faire l'objet d'une mise à jour distincte, avec validation du chemin Cloudflare existant ; ce travail ne remplace pas silencieusement la pile d'hébergement.
 
 Vérifier aussi à distance : initialisation et liste d'outils anonymes ; refus 401 des lectures et écritures privées sans OAuth ; refus d'un faux jeton et d'une origine tierce ; découverte de l'émetteur et de la ressource. La protection d'accès Vercel des Previews peut empêcher ChatGPT de scanner une URL : une URL protégée ne prouve pas une incompatibilité MCP. Ne pas désactiver cette protection sans décision explicite.
 

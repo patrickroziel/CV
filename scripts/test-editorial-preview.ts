@@ -8,6 +8,7 @@ import { versionOf } from "../src/lib/server/editorial/model";
 import type { Principal } from "../src/lib/server/editorial/config";
 import type { StoredContent } from "../src/lib/server/portfolio-db";
 import type { PortfolioData } from "../src/lib/types";
+import { prepareUpload, completeUpload } from "../src/lib/server/editorial/media";
 
 async function main() {
   const prefix=process.env.R2_STORE_PREFIX??"";
@@ -25,7 +26,7 @@ async function main() {
     current=await readJsonBlobVersioned<StoredContent>("portfolio");
   }
   const service=new EditorialService({read:readJsonBlobVersioned,write:(key,value,etag)=>writeJsonBlob(key,value,{etag})});
-  const owner:Principal={subject:"307225840",clientId:"isolated-build-test",scopes:["editorial:read","editorial:write","editorial:publish","editorial:restore"]};
+  const owner:Principal={subject:"307225840",clientId:"isolated-build-test",scopes:["editorial:read","editorial:write","editorial:publish","editorial:restore","editorial:media"]};
   const id="6beea5f1-4e29-4d51-9dfe-b6965cc5ed77";
   let post=current!.value.data.socialPosts.find((p)=>p.id===id);
   if(!post){
@@ -46,6 +47,24 @@ async function main() {
   assert.deepEqual(final.data.socialPosts.find((p)=>p.id===id),initial);
   // All real publications are compared with their original values, byte for byte.
   assert.deepEqual(final.data.socialPosts.filter((p)=>p.id!==id),current!.value.data.socialPosts.filter((p)=>p.id!==id));
-  console.log("Isolated R2 check passed: encrypted backup, exact text, idempotent retry, targeted restore, all original publications unchanged.");
+  // Enable media writes only inside this isolated test process. The deployed
+  // Preview API retains EDITORIAL_WRITES_ENABLED=false in Vercel configuration.
+  const previous=process.env.EDITORIAL_WRITES_ENABLED;
+  process.env.EDITORIAL_WRITES_ENABLED="true";
+  try{
+    const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=","base64");
+    const upload=await prepareUpload(owner,{name:"isolated-test.png",contentType:"image/png",size:image.length});
+    const sent=await fetch(upload.uploadUrl,{method:"PUT",headers:upload.headers,body:image,signal:AbortSignal.timeout(15000)});
+    assert.ok(sent.ok,"signed upload must succeed");
+    const media=await completeUpload(owner,upload.assetId);assert.equal(media.verified,true);
+    assert.ok(media.url.includes(`${prefix}/media/`));
+    const overwrite=await fetch(upload.uploadUrl,{method:"PUT",headers:upload.headers,body:image,signal:AbortSignal.timeout(15000)});
+    assert.equal(overwrite.status,412,"existing media cannot be overwritten");
+  }finally{if(previous===undefined)delete process.env.EDITORIAL_WRITES_ENABLED;else process.env.EDITORIAL_WRITES_ENABLED=previous;}
+  console.log("Isolated R2 check passed: encrypted backup, exact text, idempotent retry, targeted restore, immutable signed media upload, all original publications unchanged.");
 }
-main().catch(()=>{console.error("Isolated R2 check failed. No production store was targeted; inspect configuration without printing secrets.");process.exitCode=1;});
+main().catch((error:unknown)=>{
+  const e=error as {name?:string;actual?:unknown;$metadata?:{httpStatusCode?:number}};
+  console.error("Isolated R2 check failed. No production store was targeted.",JSON.stringify({error:e.name,status:e.$metadata?.httpStatusCode,actual:typeof e.actual==="number"?e.actual:undefined}));
+  process.exitCode=1;
+});
