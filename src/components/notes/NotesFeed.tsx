@@ -237,8 +237,8 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
                       ) : null}
                     </span>
                     <span className="flex min-h-0 min-w-0 flex-1 flex-col">
-                      <span className="line-clamp-2 break-words text-xs font-semibold leading-4 text-white sm:text-sm sm:leading-5">{title}</span>
-                      {subtitle ? <span className="mt-1 line-clamp-2 break-words text-[10px] leading-4 text-zinc-400 sm:line-clamp-3 sm:text-xs sm:leading-5">{subtitle}</span> : null}
+                      <span className="entry-title entry-title--card entry-title--plain line-clamp-2 break-words !text-sm sm:!text-base">{title}</span>
+                      {subtitle ? <span className="entry-subtitle entry-subtitle--mini line-clamp-2 break-words">{subtitle}</span> : null}
                     </span>
                   </Link>
                 );

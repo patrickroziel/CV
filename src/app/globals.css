@@ -1746,15 +1746,19 @@ a.air-part-float:hover {
 }
 .reading-title-main {
   color: #fff;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 .reading-title-sub {
-  margin-top: 0.08rem;
-  color: rgba(255, 255, 255, 0.74);
-  font-size: 0.68rem;
-  line-height: 1.25;
+  margin-top: 0.22rem;
+  padding-left: 0.42rem;
+  border-left: 2px solid #e7d3ae;
+  color: #f3e6cf;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.3;
 }
 .reading-title > * {
   pointer-events: auto;
@@ -2054,7 +2058,8 @@ h2.air-part-title,
     margin-top: 1.8rem;
     font-size: 1.12rem;
   }
-  .article-lead { font-size: 1.125rem; }
+  .article-lead,
+  .entry-subtitle { font-size: 1.08rem; }
 }
 
 .rich-bio-editor blockquote.rich-link-card,
@@ -3032,6 +3037,82 @@ html[data-universe="portfolio"] .work-rail .work-hero-card::after {
   }
 }
 
+
+.entry-title {
+  margin: 0;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  line-height: 1.12;
+  font-size: 1.45rem;
+  text-wrap: pretty;
+}
+.entry-subtitle {
+  margin: 0.7rem 0 0;
+  padding-left: 0.72rem;
+  border-left: 2px solid #e7d3ae;
+  color: #f3e6cf;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.45;
+  max-width: 40rem;
+}
+.entry-title--card {
+  font-size: 1.22rem;
+  line-height: 1.14;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.55);
+}
+.entry-subtitle--card {
+  margin-top: 0.42rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: #f6edd8;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+.entry-title--plain,
+.entry-subtitle--plain {
+  text-shadow: none;
+}
+.entry-subtitle--mini {
+  margin-top: 0.28rem;
+  padding-left: 0.42rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+.entry-preview {
+  position: relative;
+}
+.entry-cover-copy {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2.6rem 1rem 0.95rem;
+  background: linear-gradient(to top, rgba(4, 10, 16, 0.94) 0%, rgba(4, 10, 16, 0.62) 52%, transparent 100%);
+}
+.entry-preview .air-cover-series {
+  top: 0.75rem;
+  bottom: auto;
+  left: 0.75rem;
+}
+@media (min-width: 640px) {
+  .entry-title { font-size: 1.85rem; }
+  .entry-subtitle { font-size: 1.08rem; }
+  .entry-title--card { font-size: 1.5rem; }
+  .entry-subtitle--card { font-size: 1.02rem; }
+  .entry-cover-copy { padding: 3.2rem 1.35rem 1.15rem; }
+}
+@media (min-width: 1024px) {
+  .entry-title { font-size: 2.15rem; }
+  .entry-subtitle { font-size: 1.16rem; }
+  .entry-title--card { font-size: 1.7rem; }
+  .entry-subtitle--card { font-size: 1.05rem; }
+  .entry-cover-copy { padding: 3.6rem 1.6rem 1.3rem; }
+}
 
 /* Tips / Ko-fi — version unifiée : une seule pastille, séparateur fin et icône à droite. */
 .support-bar {

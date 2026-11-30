@@ -89,11 +89,11 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
             {teaser ? <><span aria-hidden>·</span><span>{TEASER_LABEL}</span></> : null}
           </div>
 
-          <h1 id={`note-title-${post.id}`} className="mt-4 max-w-full break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
+          <h1 id={`note-title-${post.id}`} className="entry-title mt-4 max-w-full break-words">
             {title}
           </h1>
           {subtitle ? (
-            <p className="mt-3 max-w-2xl break-words text-sm leading-6 text-white/70 sm:text-base sm:leading-7">
+            <p className="entry-subtitle break-words">
               {subtitle}
             </p>
           ) : null}

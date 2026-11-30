@@ -17,7 +17,7 @@ export function PostCover({
   className?: string;
 }) {
   const frame = cn(
-    "relative aspect-[16/8] w-full overflow-hidden bg-black/30 sm:aspect-[16/7]",
+    "relative aspect-[3/2] w-full overflow-hidden bg-black/30 sm:aspect-[16/9] lg:aspect-[16/7]",
     className,
   );
   if (isWipCover(post)) {

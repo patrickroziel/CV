@@ -114,10 +114,10 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
                   </span>
                 )}
               </div>
-              <h3 className="break-words text-lg font-semibold tracking-tight text-zinc-50 sm:text-xl">
-                <Link href={`/notes/${post.id}`} className="hover:text-cyan-100">{title}</Link>
+              <h3 className="entry-title entry-title--card entry-title--plain break-words">
+                <Link href={`/notes/${post.id}`} className="hover:text-[#f3e6cf]">{title}</Link>
               </h3>
-              {post.subtitle && <p className="mt-1 break-words text-sm leading-6 text-zinc-400">{l(post.subtitle)}</p>}
+              {post.subtitle && <p className="entry-subtitle entry-subtitle--card entry-subtitle--plain break-words">{l(post.subtitle)}</p>}
             </div>
             {editMode && <div className="flex shrink-0 items-center gap-1">
               <Button type="button" variant="ghost" size="icon" className={cn("h-8 w-8", post.pinned ? "text-cyan-100" : "text-zinc-400")} title={post.pinned ? "Retirer l'épingle" : "Épingler"} onClick={() => {

@@ -28,7 +28,7 @@ function ArticleCover({ sources, seriesLabel }: { sources: string[]; seriesLabel
   const src = sources[index];
   return (
     <div className="overflow-hidden rounded-t-[1.35rem]">
-      <div className="relative aspect-[16/8] sm:aspect-[16/7]">
+      <div className="relative aspect-[3/2] sm:aspect-[16/9] lg:aspect-[16/7]">
         {isHeldMediaUrl(src) ? (
           <WorkInProgress className="absolute inset-0" />
         ) : (
@@ -93,8 +93,8 @@ function AirReadHead({
   return (
     <>
       <div className="px-5 pt-6 sm:px-10">
-        <h1 id={`${bodyId}-title`} className="break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl">{title}</h1>
-        {lead ? <p className="article-lead break-words">{lead}</p> : null}
+        <h1 id={`${bodyId}-title`} className="entry-title break-words">{title}</h1>
+        {lead ? <p className="entry-subtitle break-words">{lead}</p> : null}
       </div>
       <div className="air-read-head">
         <ReadingTitle anchorId={`${bodyId}-title`} title={title} subtitle={lead} targetId={bodyId} />
@@ -152,7 +152,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
     <article className={`air-article air-surface mt-3 overflow-visible rounded-[1.35rem] border backdrop-blur-2xl${post.id === FORCE_WHITE_ARTICLE ? " article-force-white" : ""}`}>
       {post.coverSource === "wip" ? (
         <div className="overflow-hidden rounded-t-[1.35rem]">
-          <div className="relative aspect-[16/8] sm:aspect-[16/7]">
+          <div className="relative aspect-[3/2] sm:aspect-[16/9] lg:aspect-[16/7]">
             <WorkInProgress className="blob-wip--fill" />
             {seriesLabel ? (
               <div className="air-cover-series">

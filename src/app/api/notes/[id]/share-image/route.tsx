@@ -70,7 +70,7 @@ export async function GET(
     ? stripHtml(getL(post.articleSubtitle, "fr")).replace(/\s+/g, " ").trim().slice(0, 180)
     : "";
   const lead = leadRaw ? (await translateShareText(leadRaw, " ", lang)).title : "";
-  const second = (post.universe === "air" ? [lead, episode] : [subtitle, episode]).filter(Boolean).filter((line, index, all) => all.indexOf(line) === index).join(" — ");
+  const second = post.universe === "air" ? lead : subtitle;
   let photoSrc: string | null = null;
   const photo = getNoteSharePhoto(post);
   if (photo) {
@@ -78,7 +78,7 @@ export async function GET(
     if (jpeg) photoSrc = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   }
 
-  const rendered = await renderShareImage({ title, subtitle: second, width, height, photo: photoSrc });
+  const rendered = await renderShareImage({ title, subtitle: second, kicker: episode, width, height, photo: photoSrc });
   const png = Buffer.from(await rendered.arrayBuffer());
   const jpeg = await sharp(png).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
   return new Response(jpeg, {

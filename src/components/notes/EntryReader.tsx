@@ -47,8 +47,8 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
       </div>
       <div className="min-w-0 px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7 md:px-10 md:pb-10">
         <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{category} · {formatDate(post.date)}{teaser ? ` · ${TEASER_LABEL}` : ""}</p>
-        <h1 id={`note-title-${post.id}`} className="mt-4 break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl">{title}</h1>
-        {post.subtitle && <p className="mt-3 max-w-2xl break-words text-sm leading-7 text-white/70 sm:text-base">{l(post.subtitle)}</p>}
+        <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{title}</h1>
+        {post.subtitle && <p className="entry-subtitle break-words">{l(post.subtitle)}</p>}
         {!teaser && <NotesFloatingStack postId={post.id} title={title} subtitle={post.subtitle ? l(post.subtitle) : ""} allParts />}
         <div id={`note-body-${post.id}`} className="mt-6 min-w-0 space-y-6">
         {teaser ? <p className="text-sm leading-7 text-zinc-400">{TEASER_PUBLIC_LINE}</p> : <>

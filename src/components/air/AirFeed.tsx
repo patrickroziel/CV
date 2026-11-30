@@ -215,10 +215,11 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
             const photo = post.coverSource === "wip" ? null : getNoteSharePhoto(post);
             return (
               <Link key={post.id} href={`/air/${post.id}`} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.06] p-2">
-                <span className="relative h-16 overflow-hidden rounded-xl bg-black/30">
+                <span className="relative h-20 overflow-hidden rounded-xl bg-black/30 sm:h-24">
                   {photo && !isHeldMediaUrl(photo) ? <img src={displayImageUrl(photo, 320)} alt="" className="h-full w-full object-cover" /> : null}
                 </span>
-                <span className="line-clamp-2 text-xs font-semibold leading-4 text-white">{title}</span>
+                <span className="entry-title entry-title--card entry-title--plain line-clamp-2 !text-[0.82rem]">{title}</span>
+                {post.articleSubtitle ? <span className="entry-subtitle entry-subtitle--mini line-clamp-2">{l(post.articleSubtitle).trim()}</span> : null}
               </Link>
             );
           })}
@@ -240,7 +241,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
         return <Fragment key={post.id}>
         <article className="air-surface overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors">
           <Link href={`/air/${post.id}`} className="group block">
-            <div className="relative aspect-[16/8] overflow-hidden bg-gradient-to-br from-sky-900/20 to-sky-700/10 sm:aspect-[16/7]">
+            <div className="entry-preview relative aspect-[3/2] overflow-hidden bg-gradient-to-br from-sky-900/20 to-sky-700/10 sm:aspect-[16/9] lg:aspect-[16/7]">
               {post.coverSource === "wip" ? (
                 <WorkInProgress className="blob-wip--fill" />
               ) : photo ? (
@@ -251,14 +252,14 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
                   <AirSeriesLine label={seriesLabel} />
                 </div>
               ) : null}
+              <div className="entry-cover-copy">
+                <p className="text-[10px] uppercase tracking-[.2em] text-white/70">{post.date}</p>
+                <h3 className="entry-title entry-title--card mt-1 line-clamp-3">{title}</h3>
+                {lead ? <p className="entry-subtitle entry-subtitle--card line-clamp-2">{lead}</p> : null}
+              </div>
             </div>
           </Link>
-          <div className="p-5 sm:p-6">
-            <Link href={`/air/${post.id}`} className="block">
-              <p className="text-[10px] uppercase tracking-[.2em] text-white/50">{post.date}</p>
-              <h3 className="mt-3 break-words text-lg font-semibold tracking-tight text-white sm:text-xl">{title}</h3>
-              {lead ? <p className="mt-1 break-words text-sm leading-6 text-white/70">{lead}</p> : null}
-            </Link>
+          <div className="p-4 sm:p-6">
             <AirCardParts postId={post.id} parts={parts} />
             <Link href={`/air/${post.id}`} className="block">
               {excerpt ? <p className="mt-3 line-clamp-4 break-words text-sm leading-6 text-white/75">{excerpt}</p> : null}
