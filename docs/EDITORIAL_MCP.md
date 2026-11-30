@@ -136,3 +136,15 @@ Publication ciblée : `/notes/bd82da90-a940-4a0b-ae6e-9203b124b6fd`. Le titre en
 Lire la publication actuelle avec `editorial_get`. Ne fournir dans `changes` que le texte validé à remplacer, ainsi que les seules métadonnées explicitement demandées. Conserver la couverture, les références de médias et notamment le marqueur `[[MEDIA:media_56da7c4b9730468f98aea2803bc76bff]]` de la vidéo d'Alicia Keys. Les likes et commentaires restent rattachés au même UUID.
 
 **La dernière version intégrale validée de la conversation « Publier article » / projet Website n'a pas été retrouvée. Demander ce texte au propriétaire avant toute modification du chapitre.** Ni la version publique actuelle, ni un résumé de mémoire, ni une reconstruction ne constituent une autorisation de la remplacer. Après réception et mise en production autorisée : préparer, vérifier l'empreinte du texte, enregistrer, puis exiger une vérification publique réussie. Conserver le reçu et l'identifiant de sauvegarde pour une restauration éventuelle.
+
+## Safari owner onboarding
+
+`/api/editorial/setup/github` prepares the official GitHub App Manifest flow.
+The private GitHub App requests no repository permissions. The callback consumes
+an expiring, browser-bound state with CAS, validates the immutable owner ID,
+and saves only the OAuth client credentials in the encrypted R2 store. It never
+retains or displays the generated PEM/webhook secret. Existing environment-based
+OAuth credentials remain supported. GitHub login uses PKCE S256. After identity
+verification, the owner sees the ChatGPT MCP URL and installation instructions.
+Actual ChatGPT account availability must be validated by completing installation
+and invoking an authenticated tool in an ordinary ChatGPT conversation.
