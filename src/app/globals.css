@@ -1987,6 +1987,10 @@ a.air-part-float:hover {
   color: inherit;
 }
 h2.air-part-title,
+.air-article-body h2,
+.notes-force-white h2,
+.rich-html h2,
+.book-reading-text h2,
 .rich-bio-editor h2.air-part-title {
   display: block;
   width: fit-content;
@@ -2034,6 +2038,10 @@ h2.air-part-title,
 }
 @media (min-width: 640px) {
   h2.air-part-title,
+  .air-article-body h2,
+  .notes-force-white h2,
+  .rich-html h2,
+  .book-reading-text h2,
   .rich-bio-editor h2.air-part-title {
     margin-top: 2.5rem;
     font-size: 1.2rem;

@@ -3,7 +3,7 @@ export type ArticlePartDraft = {
   body: string;
 };
 
-const PART_HEADING = /<h2\b[^>]*\bair-part-title\b[^>]*>([\s\S]*?)<\/h2>/gi;
+const PART_HEADING = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
 
 function textOf(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -15,6 +15,23 @@ function escapeHtml(value: string) {
     if (char === "<") return "\u0026lt;";
     if (char === ">") return "\u0026gt;";
     return "\u0026quot;";
+  });
+}
+
+/** Give every part heading the same class, without rewriting the stored article. */
+export function stampPartHeadings(html: string, idFor: (index: number) => string) {
+  let index = 0;
+  return html.replace(/<h2\b([^>]*)>/gi, (_full, attrs: string) => {
+    const id = idFor(index);
+    index += 1;
+    let next = attrs;
+    if (!/\bair-part-title\b/i.test(next)) {
+      if (/\bclass\s*=\s*"([^"]*)"/i.test(next)) next = next.replace(/\bclass\s*=\s*"([^"]*)"/i, (_match, classes: string) => `class="${classes} air-part-title"`);
+      else if (/\bclass\s*=\s*'([^']*)'/i.test(next)) next = next.replace(/\bclass\s*=\s*'([^']*)'/i, (_match, classes: string) => `class='${classes} air-part-title'`);
+      else next += ' class="air-part-title"';
+    }
+    if (/\sid\s*=/i.test(next)) return `<h2${next}>`;
+    return `<h2 id="${id}"${next}>`;
   });
 }
 

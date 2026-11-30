@@ -21,7 +21,7 @@ import type { SocialPost } from "@/lib/types";
 
 function partTitles(html: string) {
   const titles: { label: string; index: number }[] = [];
-  const pattern = /<h2\b[^>]*\bair-part-title\b[^>]*>([\s\S]*?)<\/h2>/gi;
+  const pattern = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
   let index = 0;
   for (const match of html.matchAll(pattern)) {
     const text = stripHtml(match[1] ?? "").replace(/\s+/g, " ").trim();
@@ -32,7 +32,7 @@ function partTitles(html: string) {
 }
 
 function previewText(html: string) {
-  const prose = html.replace(/<h2\b[^>]*\bair-part-title\b[^>]*>[\s\S]*?<\/h2>/gi, " ");
+  const prose = html.replace(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi, " ");
   const text = stripHtml(prose)
     .replace(/\[\[MEDIA:[a-zA-Z0-9_-]{8,80}\]\]/g, " ")
     .replace(/\s+/g, " ")

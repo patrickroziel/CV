@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { stampPartHeadings } from "@/lib/article-parts";
 
 type Part = { id: string; label: string; n: number };
 
@@ -10,18 +11,12 @@ export function notePartAnchor(postId: string, index: number) {
 }
 
 export function stampNotePartAnchors(html: string, postId: string) {
-  let index = 0;
-  return html.replace(/<h2\b([^>]*\bair-part-title\b[^>]*)>/gi, (_full, attrs: string) => {
-    const id = notePartAnchor(postId, index);
-    index += 1;
-    if (/\sid\s*=/i.test(attrs)) return `<h2${attrs}>`;
-    return `<h2 id="${id}"${attrs}>`;
-  });
+  return stampPartHeadings(html, (index) => notePartAnchor(postId, index));
 }
 
 export function notePartTitles(html: string) {
   const titles: { label: string; index: number }[] = [];
-  const pattern = /<h2\b[^>]*\bair-part-title\b[^>]*>([\s\S]*?)<\/h2>/gi;
+  const pattern = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
   let index = 0;
   for (const match of html.matchAll(pattern)) {
     const text = (match[1] ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -40,7 +35,7 @@ export function ArticlePartNav({ targetId, tone = "air", allParts = false }: { t
   useEffect(() => {
     const root = document.getElementById(targetId);
     if (!root) return;
-    const heads = Array.from(root.querySelectorAll<HTMLElement>("h2.air-part-title"));
+    const heads = Array.from(root.querySelectorAll<HTMLElement>("h2"));
     heads.forEach((el, index) => {
       if (!el.id) el.id = `part-${index}-${targetId}`;
     });

@@ -37,7 +37,7 @@ const replacementSchema = z.object({
   title: z.string().nullable(),
   body: z.string().nullable().describe("Texte HTML de l’encadré si type vaut text, sinon null."),
 }).strict();
-const inlineIdList = z.array(z.string()).nullable().optional();
+const inlineIdList = z.array(z.string()).optional();
 export const changesSchema = z.object({
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
@@ -45,8 +45,8 @@ export const changesSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   bookCoverUrl: url.nullable().optional(), bookCoverName: z.string().max(255).nullable().optional(), coverSource: z.enum(["wip", "web", "cloudflare"]).nullable().optional(),
   featuredEmbed: embed.nullable().optional(), youtubeUrl: url.nullable().optional(), inlineMedia: z.array(inline).max(50).optional(),
-  removeInlineMedia: inlineIdList.describe("Identifiants à supprimer. Le serveur retire aussi leurs marqueurs."),
-  replaceInlineMedia: z.array(z.string()).nullable().optional().describe("Identifiants autorisés à changer dans inlineMedia."),
+  removeInlineMedia: inlineIdList.describe("Tableau d’identifiants à supprimer. Le serveur retire aussi leurs marqueurs. Omettre le champ s’il n’y a rien à supprimer."),
+  replaceInlineMedia: z.array(z.string()).optional().describe("Identifiants autorisés à changer dans inlineMedia."),
   fileUrl: url.nullable().optional(), fileKind: z.enum(["pdf", "image"]).nullable().optional(), fileName: z.string().max(255).nullable().optional(),
   bookPdfUrl: url.nullable().optional(), bookPdfName: z.string().max(255).nullable().optional(),
 }).strict();
@@ -56,19 +56,24 @@ export const prepareSchema = z.object({
   expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
   section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
   status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
-  removeInlineMedia: z.array(z.string()).nullable().optional().describe("Identifiants à supprimer, ou null. Le serveur retire ces médias et leurs marqueurs sans toucher au reste."),
-  replaceInlineMedia: z.array(replacementSchema).nullable().optional().describe("Remplacements, ou null. Le même identifiant et le même marqueur sont conservés ; l’ancien encadré ne reste pas."),
+  removeInlineMedia: z.array(z.string()).optional().describe("Tableau d’identifiants à supprimer. Le serveur retire aussi leurs marqueurs."),
+  replaceInlineMedia: z.array(replacementSchema).optional().describe("Remplacements. Le même identifiant et le même marqueur sont conservés."),
   changes: changesSchema,
 }).strict();
 export const mcpPrepareSchema = prepareSchema.extend({
-  removeInlineMedia: z.array(z.string()).nullable().describe("Identifiants à supprimer, ou null. Le serveur retire ces médias et leurs marqueurs."),
-  replaceInlineMedia: z.array(replacementSchema).nullable().describe("Remplacements, ou null. Même identifiant, nouveau contenu. Passer null s’il n’y a aucun remplacement."),
+  removeInlineMedia: z.array(z.string()).describe("Tableau d’identifiants à supprimer. Tableau vide s’il n’y a rien à supprimer. Ne pas mettre null."),
+  replaceInlineMedia: z.array(replacementSchema).describe("Remplacements. Tableau vide s’il n’y a aucun remplacement. Ne pas mettre null."),
 });
 export const mediaUpdateSchema = z.object({
   id: z.string().uuid().describe("UUID de la publication existante."),
   expectedVersion: z.string().describe("Version renvoyée par editorial_get."),
   removeInlineMedia: z.array(z.string()).describe("Identifiants à supprimer. Tableau vide si aucune suppression. Les marqueurs sont retirés automatiquement."),
-  replacements: z.array(replacementSchema).describe("Infographies ou encadrés de remplacement. Tableau vide si aucun remplacement. L’ancien contenu du même identifiant est remplacé."),
+  replacements: z.array(replacementSchema).describe("Infographies ou encadrés de remplacement. Tableau vide si aucun remplacement."),
+}).strict();
+export const mediaRemovalSchema = z.object({
+  id: z.string().uuid().describe("UUID de la publication existante."),
+  expectedVersion: z.string().describe("Version renvoyée par editorial_get."),
+  removeInlineMedia: z.array(z.string()).min(1).describe("Identifiants exacts des médias à supprimer. Tableau de chaînes. Le serveur retire aussi les marqueurs. Les autres médias et les intertitres restent."),
 }).strict();
 export type PrepareInput = z.infer<typeof prepareSchema>;
 export type MediaReplacement = z.infer<typeof replacementSchema>;

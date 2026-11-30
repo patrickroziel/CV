@@ -155,6 +155,10 @@ test("a frame can be removed or replaced only when its identifier is explicit",a
   assert.equal(replaced.after.inlineMedia?.[0]?.type,"image");
   assert.match(JSON.stringify(replaced.after.description),/\[\[MEDIA:/);
   assert.equal(replaced.after.bookCoverUrl,chapter.bookCoverUrl);
+  const headed={...structuredClone(chapter),description:{fr:`<h2>Quand pleurer devient une faute professionnelle</h2><p>Texte.</p><p>[[MEDIA:${videoId}]]</p>`,en:"<p>Existing translation.</p>"}};
+  const kept=buildPost({...data,socialPosts:[headed]},{...base,expectedVersion:versionOf(headed),removeInlineMedia:[videoId],changes:{}});
+  assert.match(JSON.stringify(kept.after.description),/Quand pleurer devient une faute professionnelle/);
+  assert.doesNotMatch(JSON.stringify(kept.after.description),new RegExp(videoId));
 });
 test("a subsection heading is accepted and a script is not",()=>{
   validateRichText(`<h2 class="air-part-title">Partie</h2><h3>Sous-partie</h3><p>Texte.</p>`);

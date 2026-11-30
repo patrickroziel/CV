@@ -16,6 +16,7 @@ import { isHeldMediaUrl } from "@/lib/blob-upload";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { RichHtml } from "@/components/shared/RichHtml";
+import { stampPartHeadings } from "@/lib/article-parts";
 import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, airNoticeHtml } from "@/lib/air-notices";
 import type { SocialPost } from "@/lib/types";
 
@@ -59,13 +60,7 @@ export function airPartAnchor(postId: string, index: number) {
 }
 
 function stampPartAnchors(html: string, postId: string) {
-  let index = 0;
-  return html.replace(/<h2\b([^>]*\bair-part-title\b[^>]*)>/gi, (_full, attrs: string) => {
-    const id = airPartAnchor(postId, index);
-    index += 1;
-    if (/\sid\s*=/i.test(attrs)) return `<h2${attrs}>`;
-    return `<h2 id="${id}"${attrs}>`;
-  });
+  return stampPartHeadings(html, (index) => airPartAnchor(postId, index));
 }
 
 function seriesLine(series: string, episode: string) {
