@@ -145,6 +145,27 @@ test("refresh-token replay revokes its entire connection; explicit revoke stops 
   const renewed=await f.oauth.token(form);await f.oauth.authenticate(renewed.access_token);await assert.rejects(f.oauth.token(form));await assert.rejects(f.oauth.authenticate(renewed.access_token));
   const g=await oauthFixture();const second=await g.oauth.token(g.tokenForm);await g.oauth.revoke(new URLSearchParams({client_id:g.client.client_id,token:second.access_token}));await assert.rejects(g.oauth.authenticate(second.access_token));
 });
+test("consent stays valid without the cookie, rejects reuse and a foreign token, and keeps two tabs independent",async()=>{
+  process.env.EDITORIAL_BASE_URL="https://patrickroziel.com";
+  const store=new MemoryStore();const oauth=new EditorialOAuth(store);
+  const client=await oauth.register({redirect_uris:["https://chatgpt.com/connector_platform_oauth_redirect"],token_endpoint_auth_method:"none"});
+  const open=async()=>{
+    const verifier=randomBytes(32).toString("base64url");
+    const params=new URLSearchParams({client_id:client.client_id,redirect_uri:"https://chatgpt.com/connector_platform_oauth_redirect",response_type:"code",state:"state-"+verifier.slice(0,8),resource:resourceUrl(),scope:"editorial:read",code_challenge_method:"S256",code_challenge:Buffer.from(sha256(verifier),"hex").toString("base64url")});
+    const id=await oauth.start(params);const secret=randomBytes(32).toString("base64url");const digest=sha256(`${id}:${secret}`);
+    await oauth.rememberConsent(id,digest);return {id,digest};
+  };
+  const first=await open();const second=await open();
+  const fresh=await oauth.consumeConsent(first.id,first.digest,undefined);
+  assert.equal(fresh.ok,true);assert.equal(fresh.cookie,"absent");assert.equal(fresh.formulaire,"correspondance");
+  const reused=await oauth.consumeConsent(first.id,first.digest,first.digest);
+  assert.equal(reused.ok,false);assert.equal(reused.formulaire,"expiré");
+  const otherTab=await oauth.consumeConsent(second.id,second.digest,first.digest);
+  assert.equal(otherTab.ok,true);assert.equal(otherTab.cookieCorrespondance,"échouée");
+  const forged=await open();
+  assert.equal((await oauth.consumeConsent(forged.id,"0".repeat(64),forged.digest)).ok,false);
+  assert.equal((await oauth.consumeConsent("not-a-request",forged.digest,forged.digest)).formulaire,"échouée");
+});
 test("concurrent authorization code redemption issues only one token pair",async()=>{
   const f=await oauthFixture();const results=await Promise.allSettled([f.oauth.token(f.tokenForm),f.oauth.token(f.tokenForm)]);assert.equal(results.filter((r)=>r.status==="fulfilled").length,1);
 });

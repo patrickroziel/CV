@@ -4,7 +4,7 @@ import { opaque, sha256 } from "./crypto";
 import type { EditorialStore } from "./service";
 
 type Client = { id: string; redirectUris: string[]; expiresAt: number };
-export type Authorization = { clientId: string; redirectUri: string; state: string; resource: string; challenge: string; scopes: string[]; expiresAt: number };
+export type Authorization = { clientId: string; redirectUri: string; state: string; resource: string; challenge: string; scopes: string[]; expiresAt: number; consentDigest?: string; consentUsed?: boolean };
 type Code = Authorization & { used: boolean };
 type Grant = { subject: "307225840"; clientId: string; scopes: string[]; expiresAt: number; revoked: boolean };
 type Token = { grantId: string; clientId: string; expiresAt: number; used?: boolean };
@@ -64,6 +64,33 @@ export class EditorialOAuth {
     const authorization=await this.store.read<Authorization & { used?:boolean }>(`editorial-authorization-${sha256(id)}`);
     if (!authorization || authorization.value.expiresAt<Date.now() || authorization.value.used) throw invalid();
     return authorization;
+  }
+  async rememberConsent(id: string, digest: string) {
+    const key=`editorial-authorization-${sha256(id)}`;
+    for (let attempt=0; attempt<2; attempt++) {
+      const current=await this.pending(id);
+      try {
+        await this.store.write(key,{...current.value,consentDigest:digest,consentUsed:false},current.etag);
+        return;
+      } catch (error) {
+        if (attempt===1) throw error;
+      }
+    }
+  }
+  async consumeConsent(id: string, digest: string, cookie?: string) {
+    const report={
+      cookie: cookie ? "présent" as const : "absent" as const,
+      cookieCorrespondance: !cookie ? "absente" as const : equal(cookie, digest) ? "réussie" as const : "échouée" as const,
+    };
+    if (!idPattern.test(id) || !/^[a-f0-9]{64}$/.test(digest)) return { ok:false as const, ...report, formulaire:"échouée" as const };
+    let current;
+    try { current=await this.pending(id); } catch { return { ok:false as const, ...report, formulaire:"expiré" as const }; }
+    const stored=current.value.consentDigest;
+    if (!stored || current.value.consentUsed || !equal(stored, digest)) {
+      return { ok:false as const, ...report, formulaire: !stored ? "absent" as const : current.value.consentUsed ? "expiré" as const : "échouée" as const };
+    }
+    await this.store.write(`editorial-authorization-${sha256(id)}`,{...current.value,consentUsed:true},current.etag);
+    return { ok:true as const, ...report, formulaire:"correspondance" as const };
   }
   async authorize(id: string, owner: boolean) {
     if (!owner) throw new EditorialError("access_denied","Compte propriétaire requis.",403);

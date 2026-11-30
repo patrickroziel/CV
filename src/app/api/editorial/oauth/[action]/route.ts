@@ -10,6 +10,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
 const CSRF_COOKIE="pr_editorial_consent";
+const consentCookie={httpOnly:true,secure:true,sameSite:"none" as const,path:"/api/editorial/oauth/authorize",maxAge:600};
 type Context={params:Promise<{action:string}>};
 
 export async function GET(request:Request, context:Context) {
@@ -24,8 +25,10 @@ export async function GET(request:Request, context:Context) {
       return NextResponse.redirect(`${editorialBase()}/api/backoffice/login?editorial_request=${encodeURIComponent(id)}`,{headers:privateHeaders});
     }
     const csrf=opaque();
+    const digest=sha256(`${id}:${csrf}`);
+    await editorialOAuth.rememberConsent(id,digest);
     const response=new NextResponse(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Autoriser ChatGPT — Patrick Roziel</title><body><main><h1>Relier ChatGPT à mes publications</h1><p>Connexion réservée à Patrick Roziel. Ces permissions concernent uniquement Notes, Scope et le livre.</p><ul>${pending.value.scopes.map((s)=>`<li>${escapeHtml(s)}</li>`).join("")}</ul><p>Les outils ne peuvent pas modifier le profil, Work, Lights, les commentaires ou les likes.</p><form method="post" action="/api/editorial/oauth/authorize"><input type="hidden" name="request" value="${escapeHtml(id)}"><input type="hidden" name="csrf" value="${csrf}"><button type="submit" name="decision" value="allow">Autoriser cette connexion</button><button type="submit" name="decision" value="deny">Refuser</button></form></main></body></html>`,{headers:{...privateHeaders,"Referrer-Policy":"strict-origin","Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
-    response.cookies.set(CSRF_COOKIE,sha256(`${id}:${csrf}`),{httpOnly:true,secure:true,sameSite:"lax",path:"/api/editorial/oauth",maxAge:600});
+    response.cookies.set(CSRF_COOKIE,digest,consentCookie);
     return response;
   } catch(e){return errorResponse(e);}
 }
@@ -48,12 +51,15 @@ export async function POST(request:Request, context:Context) {
     validateBrowserOrigin(request);
     if(!(await isBackofficeAdmin()))throw new EditorialError("access_denied","Compte propriétaire requis.",403);
     const id=form.get("request")??"";
-    const expected=(await cookies()).get(CSRF_COOKIE)?.value;
-    if(!expected || sha256(`${id}:${form.get("csrf")??""}`)!==expected)throw new EditorialError("csrf","Formulaire expiré ou invalide.",403);
+    const digest=sha256(`${id}:${form.get("csrf")??""}`);
+    const cookie=(await cookies()).get(CSRF_COOKIE)?.value;
+    const consent=await editorialOAuth.consumeConsent(id,digest,cookie);
+    console.info(JSON.stringify({event:"editorial_consent",cookie:consent.cookie,cookieCorrespondance:consent.cookieCorrespondance,formulaire:consent.formulaire}));
+    if(!consent.ok)throw new EditorialError("csrf","Formulaire expiré ou invalide.",403);
     const response= form.get("decision")==="allow"
       ? NextResponse.redirect(await editorialOAuth.authorize(id,true),{status:303,headers:privateHeaders})
       : new NextResponse("Connexion refusée. Vous pouvez fermer cette page.",{status:403,headers:privateHeaders});
-    response.cookies.set(CSRF_COOKIE,"",{path:"/api/editorial/oauth",maxAge:0});
+    response.cookies.set(CSRF_COOKIE,"",{...consentCookie,maxAge:0});
     return response;
   }catch(e){return errorResponse(e);}
 }

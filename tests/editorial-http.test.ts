@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { POST, GET as mcpGet } from "../src/app/api/editorial/mcp/route";
 import { GET as metadata } from "../src/app/.well-known/oauth-protected-resource/route";
 import { GET as issuer } from "../src/app/.well-known/oauth-authorization-server/route";
+import { validateBrowserOrigin } from "../src/lib/server/editorial/http";
 import { verifyPublication } from "../src/lib/server/editorial/verify";
 import { editorialService } from "../src/lib/server/editorial/adapter";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
@@ -33,6 +34,10 @@ test("MCP rejects foreign origins, batches, invalid JSON, oversized bodies and f
   assert.equal((await POST(request({data:"x".repeat(3_000_001)}))).status,413);
   assert.equal((await POST(request({jsonrpc:"2.0",id:1,method:"tools/list"},{Authorization:"Bearer forged"}))).status,401);
   assert.equal(mcpGet().status,405);
+});
+test("consent POST from a foreign origin is refused before any form check",()=>{
+  assert.throws(()=>validateBrowserOrigin(new Request("https://editorial-preview.example/api/editorial/oauth/authorize",{method:"POST",headers:{Origin:"https://evil.example"}})),/Origine interdite/);
+  assert.doesNotThrow(()=>validateBrowserOrigin(new Request("https://editorial-preview.example/api/editorial/oauth/authorize",{method:"POST",headers:{Origin:"https://editorial-preview.example"}})));
 });
 test("protected resource, issuer, PKCE and resource audience agree",async()=>{
   const resource=await metadata().json();const authorization=await issuer().json();assert.equal(resource.resource,"https://editorial-preview.example/api/editorial/mcp");assert.deepEqual(resource.authorization_servers,[authorization.issuer]);assert.deepEqual(authorization.code_challenge_methods_supported,["S256"]);assert.deepEqual(authorization.token_endpoint_auth_methods_supported,["none"]);assert.ok(authorization.scopes_supported.includes("offline_access"));
