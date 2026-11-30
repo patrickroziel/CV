@@ -53,9 +53,9 @@ const values = (v: Translatable | undefined): string[] => typeof v === "string" 
 /** Refuse unsafe/unsupported markup instead of silently changing validated text. */
 export function validateRichText(html: string) {
   const safe = sanitizeHtml(html, {
-    allowedTags: ["p", "br", "div", "span", "h2", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "blockquote"],
-    allowedAttributes: { "*": ["class", "style", "data-rich-lh", "data-rich-color"], h2: ["id", "class"], a: ["href", "target", "rel", "class"] },
-    allowedClasses: { "*": ["rich-lh", "air-part-title", /^rich-spacing-(compact|normal|airy)$/, /^rich-lh-\d+(-\d+)?$/] },
+    allowedTags: ["p", "br", "div", "span", "h2", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "blockquote", "img"],
+    allowedAttributes: { "*": ["class", "style", "data-rich-lh", "data-rich-color"], h2: ["id", "class"], a: ["href", "target", "rel", "class"], blockquote: ["contenteditable"], img: ["src", "alt", "contenteditable"] },
+    allowedClasses: { "*": ["rich-lh", "air-part-title", "rich-link-card", "ghost-link-card", "rich-link-card-img", "rich-link-card-copy", "rich-link-card-host", "rich-link-card-title", "rich-link-card-desc", "rich-gif", /^rich-spacing-(compact|normal|airy)$/, /^rich-lh-\d+(-\d+)?$/] },
     allowedStyles: { "*": {
       "font-weight": [/^(?:normal|bold|[1-9]00)$/], "font-style": [/^(?:normal|italic)$/], "text-align": [/^(?:left|right|center|justify)$/],
       "text-decoration": [/^underline$/], "line-height": [/^(?:1(?:\.\d{1,2})?|2(?:\.[0-4]\d?|\.5)?)$/],
@@ -67,7 +67,23 @@ export function validateRichText(html: string) {
   // and CSS declaration whitespace. Persist the ORIGINAL bytes, never `safe`.
   type HtmlNode={type:string;name?:string;data?:string;attribs?:Record<string,string>;children?:HtmlNode[]};
   const tree=(node:HtmlNode):unknown=>({type:node.type,name:node.name,data:node.data,attrs:Object.fromEntries(Object.entries(node.attribs??{}).map(([key,value])=>[key,key==="style"?value.split(";").map((s)=>s.trim()).filter(Boolean).map((s)=>s.replace(/\s*:\s*/,":")).sort().join(";"):value])),children:node.children?.map(tree)});
-  if (stableJson(tree(parseDocument(safe))) !== stableJson(tree(parseDocument(html)))) throw new EditorialError("html_requires_review", "HTML dangereux ou non pris en charge. Utiliser les paragraphes, intertitres h2, gras/italique, listes et liens HTTPS du site. Aucun texte n’a été modifié.");
+  const parsed=parseDocument(html) as unknown as HtmlNode;
+  if (stableJson(tree(parseDocument(safe) as unknown as HtmlNode)) !== stableJson(tree(parsed))) throw new EditorialError("html_requires_review", "HTML dangereux ou non pris en charge. Insérer les cartes avec editorial_link_preview, sans les réécrire. Aucun texte n’a été modifié.");
+  assertLinkCardMarkup(parsed);
+}
+function assertLinkCardMarkup(node: { name?: string; attribs?: Record<string, string>; children?: unknown[] }) {
+  const name = node.name?.toLowerCase();
+  const attrs = node.attribs ?? {};
+  if (name === "img") {
+    const classes = (attrs.class ?? "").split(/\s+/).filter(Boolean);
+    if (classes.length !== 1 || !["rich-link-card-img", "rich-gif"].includes(classes[0] ?? "") || !/^https:\/\//i.test(attrs.src ?? "") || /\s|javascript:/i.test(attrs.src ?? "")) throw new EditorialError("html_requires_review", "Image de carte non autorisée. Utiliser editorial_link_preview.");
+  }
+  if (name === "blockquote" && (attrs.class ?? "").split(/\s+/).includes("rich-link-card")) {
+    const classes = (attrs.class ?? "").split(/\s+/).filter(Boolean);
+    if (classes.some((item) => item !== "rich-link-card" && item !== "ghost-link-card") || (attrs.contenteditable && attrs.contenteditable !== "false")) throw new EditorialError("html_requires_review", "Carte de lien non autorisée. Utiliser editorial_link_preview.");
+  }
+  if (name === "a" && attrs.href && !/^https:\/\//i.test(attrs.href) && !/^mailto:/i.test(attrs.href)) throw new EditorialError("html_requires_review", "Lien non autorisé.");
+  for (const child of node.children ?? []) if (child && typeof child === "object") assertLinkCardMarkup(child as { name?: string; attribs?: Record<string, string>; children?: unknown[] });
 }
 const normalize = (s: string) => s.normalize("NFKC").toLocaleLowerCase("fr").replace(/[’']/g, "'").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function identity(post: SocialPost) { return normalize(`${getL(post.title)} ${getL(post.subtitle)}`); }

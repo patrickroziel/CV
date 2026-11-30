@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { EditorialService, type EditorialStore, type Versioned } from "../src/lib/server/editorial/service";
 import { EditorialOAuth } from "../src/lib/server/editorial/oauth";
 import { contentHash, prepareSchema, stableJson, validateRichText, versionOf } from "../src/lib/server/editorial/model";
+import { linkCardHtml } from "../src/lib/server/editorial/link-card";
 import { seal, unseal, sha256 } from "../src/lib/server/editorial/crypto";
 import { assertEnabled, resourceUrl, type Principal } from "../src/lib/server/editorial/config";
 import { concealHiddenPost } from "../src/lib/post-publication";
@@ -126,6 +127,16 @@ test("image credits survive the public media normalizer",()=>{
   const media=normalizeInlinePostMedia([{id:"media_imported01",type:"image",url:"https://media.patrickroziel.com/patrick-roziel/social/editorial/graphique.png",alt:"Graphique",caption:"Lecture",credit:"Patrick Roziel",license:"Tous droits réservés"}]);
   assert.equal(media[0]?.type,"image");
   if(media[0]?.type==="image"){assert.equal(media[0].alt,"Graphique");assert.equal(media[0].credit,"Patrick Roziel");assert.equal(media[0].license,"Tous droits réservés");}
+});
+test("several link cards can be prepared in an existing article without a duplicate",async()=>{
+  const {service}=await fixture();
+  const external=linkCardHtml({url:"https://example.com/article",host:"example.com",title:"Source",description:"Résumé",image:"https://media.patrickroziel.com/patrick-roziel/social/editorial/preview.png"});
+  const ghost=linkCardHtml({url:"https://patrickroziel.com/g/page-interne",host:"Patrick Roziel",title:"Page interne",description:"Extrait",ghost:true});
+  const description=updated.replace(`[[MEDIA:${videoId}]]`,`[[MEDIA:${videoId}]]</p>${external}${ghost}<p>`);
+  validateRichText(description);
+  const plan=await service.prepare(owner,{operation:"update",id:chapterId,expectedVersion:versionOf(chapter),changes:{description:{fr:description}}});
+  assert.equal(plan.mediaPreserved,true);
+  assert.ok((plan.changedFields as string[]).includes("description"));
 });
 test("R2 PDF carousel survives the existing display normalizer",()=>{
   const media=[{id:"carousel_123",type:"carousel",title:"PDF",items:[{id:"document_123",type:"file",url:"https://media.patrickroziel.com/test.pdf"}]}];assert.deepEqual(normalizeInlinePostMedia(media),media);

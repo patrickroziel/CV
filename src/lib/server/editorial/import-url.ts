@@ -64,6 +64,13 @@ async function publishPublic(input: { id: string; bytes: Uint8Array; mime: strin
   await r2Client(config).send(new PutObjectCommand({ Bucket: config.bucket, Key: key, Body: input.bytes, ContentType: input.mime, CacheControl: "public, max-age=31536000, immutable" }));
   return `${base}/${key}`;
 }
+export async function storeVerifiedPublicImage(bytes: Uint8Array, publish?: (input: { id: string; bytes: Uint8Array; mime: string; ext: string }) => Promise<string>) {
+  const kind = sniffed(bytes);
+  if (!kind) throw new EditorialError("file_type", "Image de prévisualisation invalide.");
+  const digest = sha256(bytes);
+  const id = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-a${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
+  return (publish ?? publishPublic)({ id, bytes, mime: kind.mime, ext: kind.ext });
+}
 
 export async function importAuthorizedImage(principal: Principal, input: ImportImageInput, net: Net = {}) {
   assertEnabled(true); requireScope(principal, "editorial:media");
