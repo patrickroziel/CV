@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { editorialOAuth } from "@/lib/server/editorial/adapter";
 import { assertEnabled, EditorialError, editorialBase } from "@/lib/server/editorial/config";
 import { errorResponse, escapeHtml, limitedText, privateHeaders, validateBrowserOrigin } from "@/lib/server/editorial/http";
-import { opaque, sha256 } from "@/lib/server/editorial/crypto";
+import { sha256 } from "@/lib/server/editorial/crypto";
 import { authConfigured, isBackofficeAdmin } from "@/lib/server/backoffice-auth";
 
 export const runtime="nodejs";
@@ -24,9 +24,8 @@ export async function GET(request:Request, context:Context) {
     if (!(await isBackofficeAdmin())) {
       return NextResponse.redirect(`${editorialBase()}/api/backoffice/login?editorial_request=${encodeURIComponent(id)}`,{headers:privateHeaders});
     }
-    const csrf=opaque();
+    const csrf=await editorialOAuth.issueConsent(id);
     const digest=sha256(`${id}:${csrf}`);
-    await editorialOAuth.rememberConsent(id,digest);
     const response=new NextResponse(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Autoriser ChatGPT — Patrick Roziel</title><body><main><h1>Relier ChatGPT à mes publications</h1><p>Connexion réservée à Patrick Roziel. Ces permissions concernent uniquement Notes, Scope et le livre.</p><ul>${pending.value.scopes.map((s)=>`<li>${escapeHtml(s)}</li>`).join("")}</ul><p>Les outils ne peuvent pas modifier le profil, Work, Lights, les commentaires ou les likes.</p><form method="post" action="/api/editorial/oauth/authorize"><input type="hidden" name="request" value="${escapeHtml(id)}"><input type="hidden" name="csrf" value="${csrf}"><button type="submit" name="decision" value="allow">Autoriser cette connexion</button><button type="submit" name="decision" value="deny">Refuser</button></form></main></body></html>`,{headers:{...privateHeaders,"Referrer-Policy":"strict-origin","Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
     response.cookies.set(CSRF_COOKIE,digest,consentCookie);
     return response;
@@ -55,7 +54,7 @@ export async function POST(request:Request, context:Context) {
     const cookie=(await cookies()).get(CSRF_COOKIE)?.value;
     const consent=await editorialOAuth.consumeConsent(id,digest,cookie);
     console.info(JSON.stringify({event:"editorial_consent",cookie:consent.cookie,cookieCorrespondance:consent.cookieCorrespondance,formulaire:consent.formulaire}));
-    if(!consent.ok)throw new EditorialError("csrf","Formulaire expiré ou invalide.",403);
+    if(!consent.ok)throw new EditorialError("csrf","Ce formulaire n’est plus valable. Revenez dans ChatGPT, touchez Connecter, puis Autoriser cette connexion.",403);
     const response= form.get("decision")==="allow"
       ? NextResponse.redirect(await editorialOAuth.authorize(id,true),{status:303,headers:privateHeaders})
       : new NextResponse("Connexion refusée. Vous pouvez fermer cette page.",{status:403,headers:privateHeaders});

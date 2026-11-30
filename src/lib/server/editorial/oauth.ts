@@ -4,7 +4,7 @@ import { opaque, sha256 } from "./crypto";
 import type { EditorialStore } from "./service";
 
 type Client = { id: string; redirectUris: string[]; expiresAt: number };
-export type Authorization = { clientId: string; redirectUri: string; state: string; resource: string; challenge: string; scopes: string[]; expiresAt: number; consentDigest?: string; consentUsed?: boolean };
+export type Authorization = { clientId: string; redirectUri: string; state: string; resource: string; challenge: string; scopes: string[]; expiresAt: number; consentSecret?: string; consentDigest?: string; consentUsed?: boolean };
 type Code = Authorization & { used: boolean };
 type Grant = { subject: "307225840"; clientId: string; scopes: string[]; expiresAt: number; revoked: boolean };
 type Token = { grantId: string; clientId: string; expiresAt: number; used?: boolean };
@@ -65,17 +65,20 @@ export class EditorialOAuth {
     if (!authorization || authorization.value.expiresAt<Date.now() || authorization.value.used) throw invalid();
     return authorization;
   }
-  async rememberConsent(id: string, digest: string) {
+  async issueConsent(id: string) {
     const key=`editorial-authorization-${sha256(id)}`;
-    for (let attempt=0; attempt<2; attempt++) {
+    for (let attempt=0; attempt<3; attempt++) {
       const current=await this.pending(id);
+      if (current.value.consentSecret && current.value.consentDigest && !current.value.consentUsed) return current.value.consentSecret;
+      const secret=opaque();
       try {
-        await this.store.write(key,{...current.value,consentDigest:digest,consentUsed:false},current.etag);
-        return;
+        await this.store.write(key,{...current.value,consentSecret:secret,consentDigest:sha256(`${id}:${secret}`),consentUsed:false},current.etag);
+        return secret;
       } catch (error) {
-        if (attempt===1) throw error;
+        if (attempt===2) throw error;
       }
     }
+    throw invalid();
   }
   async consumeConsent(id: string, digest: string, cookie?: string) {
     const report={
@@ -86,10 +89,11 @@ export class EditorialOAuth {
     let current;
     try { current=await this.pending(id); } catch { return { ok:false as const, ...report, formulaire:"expiré" as const }; }
     const stored=current.value.consentDigest;
-    if (!stored || current.value.consentUsed || !equal(stored, digest)) {
+    const legacy= !stored && Boolean(cookie && equal(cookie, digest));
+    if (stored ? current.value.consentUsed || !equal(stored, digest) : !legacy) {
       return { ok:false as const, ...report, formulaire: !stored ? "absent" as const : current.value.consentUsed ? "expiré" as const : "échouée" as const };
     }
-    await this.store.write(`editorial-authorization-${sha256(id)}`,{...current.value,consentUsed:true},current.etag);
+    await this.store.write(`editorial-authorization-${sha256(id)}`,{...current.value,consentDigest:digest,consentUsed:true},current.etag);
     return { ok:true as const, ...report, formulaire:"correspondance" as const };
   }
   async authorize(id: string, owner: boolean) {
