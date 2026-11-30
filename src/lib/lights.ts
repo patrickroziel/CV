@@ -251,6 +251,10 @@ export type LightQuoteInput = {
   visible: boolean;
 };
 
+function sameQuote(left: string, right: string) {
+  return left.normalize("NFKC").toLocaleLowerCase("fr") === right.normalize("NFKC").toLocaleLowerCase("fr");
+}
+
 /** Build the next Lights list for one citation. Other notes stay untouched. */
 export function applyLightQuote(notes: LightNote[], input: LightQuoteInput, now = new Date()) {
   const text = clip(input.quote, 500);
@@ -260,9 +264,16 @@ export function applyLightQuote(notes: LightNote[], input: LightQuoteInput, now 
   const rawUrl = input.sourceUrl.trim();
   if (rawUrl && !rawUrl.startsWith("https://")) throw new Error("source_url");
   const sourceUrl = rawUrl.slice(0, 400);
+  const twin = notes.find((note) => note.kind === "quote" && note.id !== input.id && sameQuote(note.text, text));
+  if (twin) throw new Error(`duplicate:${twin.id}`);
   const index = notes.findIndex((note) => note.id === input.id);
   if (input.operation === "create") {
-    if (index >= 0) throw new Error("already_exists");
+    if (index >= 0) {
+      const current = notes[index];
+      const same = current?.kind === "quote" && current.text === text && (current.author ?? "") === author && (current.source ?? "") === source && (current.sourceUrl ?? "") === sourceUrl && current.visible === input.visible;
+      if (same) throw new Error("replay");
+      throw new Error("already_exists");
+    }
     const note: LightNote = {
       id: input.id, kind: "quote", text, url: null, date: now.toISOString().slice(0, 10), postedAt: now.toISOString(), visible: input.visible, ratio: "original",
       ...(author ? { author } : {}), ...(source ? { source } : {}), ...(sourceUrl ? { sourceUrl } : {}),

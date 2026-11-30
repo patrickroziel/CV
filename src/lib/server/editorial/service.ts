@@ -94,16 +94,23 @@ export class EditorialService {
     try { next = applyLightQuote(notes, raw); }
     catch (error) {
       const code = error instanceof Error ? error.message : "light_quote";
-      const message = code === "quote_required" ? "La citation est requise." : code === "source_url" ? "Le lien doit commencer par https://." : code === "already_exists" ? "Cette citation existe déjà. Utiliser update." : code === "not_found" ? "Citation introuvable. Aucune création automatique." : code === "not_a_quote" ? "Cette publication Lights n’est pas une citation et n’a pas été modifiée." : "Citation refusée.";
-      throw new EditorialError(code === "not_found" || code === "already_exists" || code === "not_a_quote" ? code : "light_quote", message, code === "not_found" ? 404 : 409);
+      if (code === "replay") {
+        const note = notes.find((item) => item.id === raw.id);
+        return { id: raw.id, kind: "quote" as const, quote: note?.text ?? "", author: note?.author ?? "", source: note?.source ?? "", sourceUrl: note?.sourceUrl ?? "", status: note?.visible ? "published" as const : "draft" as const, verified: true, replayed: true, duplicatePrevented: true };
+      }
+      const duplicate = code.startsWith("duplicate:") ? code.slice("duplicate:".length) : "";
+      const message = code === "quote_required" ? "La citation est requise." : code === "source_url" ? "Le lien doit commencer par https://." : code === "already_exists" ? "Cette citation existe déjà. Utiliser update." : duplicate ? `Cette citation existe déjà : ${duplicate}. Utiliser update, sans créer de doublon.` : code === "not_found" ? "Citation introuvable. Aucune création automatique." : code === "not_a_quote" ? "Cette publication Lights n’est pas une citation et n’a pas été modifiée." : "Citation refusée.";
+      throw new EditorialError(duplicate ? "duplicate" : code === "not_found" || code === "already_exists" || code === "not_a_quote" ? code : "light_quote", message, code === "not_found" ? 404 : 409);
     }
     const backupId = randomUUID();
     await this.store.write(`editorial-backup-${backupId}`, { id: backupId, postId: raw.id, before: notes.find((note) => note.id === raw.id) ?? null, createdAt: new Date().toISOString(), snapshot: current.value }, null);
     const saved: StoredContent = { ...current.value, revision: current.value.revision + 1, savedAt: Date.now(), writeSeq: (current.value.writeSeq ?? 0) + 1, data: { ...current.value.data, lightNotes: next } };
     await this.store.write("portfolio", saved, current.etag);
     this.invalidate();
-    const note = next.find((item) => item.id === raw.id);
-    return { id: raw.id, kind: "quote" as const, quote: note?.text ?? "", author: note?.author ?? "", source: note?.source ?? "", sourceUrl: note?.sourceUrl ?? "", status: note?.visible ? "published" as const : "draft" as const, backupId };
+    const stored = (await this.current()).value.data.lightNotes?.find((item) => item.id === raw.id);
+    const expected = next.find((item) => item.id === raw.id);
+    const verified = Boolean(stored && expected && stored.kind === "quote" && stored.text === expected.text && (stored.author ?? "") === (expected.author ?? "") && (stored.source ?? "") === (expected.source ?? "") && (stored.sourceUrl ?? "") === (expected.sourceUrl ?? "") && stored.visible === expected.visible);
+    return { id: raw.id, kind: "quote" as const, quote: stored?.text ?? "", author: stored?.author ?? "", source: stored?.source ?? "", sourceUrl: stored?.sourceUrl ?? "", status: stored?.visible ? "published" as const : "draft" as const, verified, replayed: false, duplicatePrevented: false, backupId };
   }
   async setVideoPoster(principal: Principal, raw: { id: string; mediaId: string; posterUrl: string }) {
     requireScope(principal, "editorial:write"); this.canWrite();

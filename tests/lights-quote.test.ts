@@ -27,6 +27,7 @@ test("a citation update leaves every other Lights post untouched", () => {
   assert.equal(next[0]?.source, undefined);
   assert.equal(next[0]?.date, "2024-01-02");
   assert.throws(() => applyLightQuote([image], { operation: "update", id: "img", quote: "Non", author: "", source: "", sourceUrl: "", visible: true }), /not_a_quote/);
+  assert.throws(() => applyLightQuote([older], { operation: "create", id: "new", quote: "Une phrase ancienne.", author: "", source: "", sourceUrl: "", visible: true }), /duplicate:old/);
   assert.throws(() => applyLightQuote([older], { operation: "create", id: "new", quote: "Oui", author: "", source: "Livre", sourceUrl: "http://insecure.example", visible: true }), /source_url/);
 });
 

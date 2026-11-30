@@ -24,7 +24,9 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | `editorial_prepare_upload` | Envoi direct PUT d'un nouveau fichier R2, URL valable 5 minutes |
 | `editorial_complete_upload` | Validation du fichier et obtention de son URL publique |
 | `editorial_import_file` | Import d’une pièce jointe ChatGPT quand `file.download_url` est fourni |
-| `editorial_light_quote` | Citation Lights : `quote`, `author`, `source`, `sourceUrl`. Les autres types Lights restent inchangés. |
+| `editorial_list_lights` | Recherche des publications Lights. `query` est obligatoire, vide pour tout voir. |
+| `editorial_light_quote` | Citation Lights. Champs obligatoires, simples, sans format : `quote`, `author`, `source`, `sourceUrl`, plus `operation`, `id`, `status`. |
+| `editorial_verify_light` | Relit la citation enregistrée et confirme `verified`. |
 | `editorial_set_video_poster` | Miniature d’une vidéo : `posterUrl`, sans modifier le texte ni les autres médias. |
 | `editorial_link_preview` | Métadonnées Open Graph ou page fantôme, puis HTML canonique de carte de prévisualisation |
 
