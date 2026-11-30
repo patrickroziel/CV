@@ -130,6 +130,9 @@ export type MediaItem = {
   /** Image/file Cloudinary URL or YouTube/X URL */
   url: string;
   caption?: Translatable;
+  alt?: string;
+  credit?: string;
+  license?: string;
 };
 
 export type Experience = {
@@ -710,9 +713,19 @@ export type SocialPostCoverSource = "wip" | "web" | "cloudflare";
 
 /** A safe external visual displayed at the top of a post; URL only, never raw HTML. */
 export type FeaturedEmbed = { type: "youtube" | "vimeo" | "x" | "image" | "video"; url: string };
+export type InlineImageMedia = {
+  id: string;
+  type: "image";
+  url: string;
+  alt?: string;
+  caption?: Translatable;
+  credit?: string;
+  license?: string;
+};
 /** External media or a self-contained, independently scrollable text excerpt. */
 export type InlinePostMedia =
-  | (FeaturedEmbed & { id: string })
+  | InlineImageMedia
+  | ({ type: "youtube" | "vimeo" | "x" | "video"; url: string } & { id: string })
   | { id: string; type: "text"; title: string; body: string; format?: "rich" }
   | { id: string; type: "carousel"; title: string; items: MediaItem[] };
 

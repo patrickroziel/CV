@@ -1,5 +1,6 @@
 "use client";
 import type { InlinePostMedia } from "@/lib/types";
+import { getL } from "@/lib/i18n-content";
 import { normalizeInlinePostMedia } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
@@ -38,6 +39,15 @@ function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string })
       {item.title && <h3 className="mb-3 break-words text-sm font-semibold text-cyan-50">{item.title}</h3>}
       <MediaCarousel items={item.items} />
     </section>;
+  }
+  if (item.type === "image") {
+    const caption = getL(item.caption);
+    const alt = item.alt?.trim() || caption || title || "Image intégrée";
+    const note = [caption, item.credit, item.license].filter(Boolean).join(" · ");
+    return <figure className="min-w-0 space-y-2">
+      <FeaturedMedia media={item} title={alt} />
+      {note && <figcaption className="text-xs leading-relaxed text-white/70">{note}</figcaption>}
+    </figure>;
   }
   return <FeaturedMedia media={item} title={title} />;
 }

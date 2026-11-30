@@ -5,7 +5,7 @@ import { POST, GET as mcpGet } from "../src/app/api/editorial/mcp/route";
 import { GET as metadata } from "../src/app/.well-known/oauth-protected-resource/route";
 import { GET as issuer } from "../src/app/.well-known/oauth-authorization-server/route";
 import { returnToClientHtml, validateBrowserOrigin } from "../src/lib/server/editorial/http";
-import { verifyPublication } from "../src/lib/server/editorial/verify";
+import { verifyPublication, probeHostedMedia } from "../src/lib/server/editorial/verify";
 import { editorialService } from "../src/lib/server/editorial/adapter";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
 import { concealHiddenPost } from "../src/lib/post-publication";
@@ -19,7 +19,7 @@ test("MCP initializes anonymously without reading private R2 data",async()=>{
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
-  const tools=data.result.tools;assert.equal(tools.length,9);
+  const tools=data.result.tools;assert.equal(tools.length,10);
   assert.deepEqual(tools.find((t:{name:string})=>t.name==="editorial_import_file")._meta["openai/fileParams"],["file"]);
   assert.equal(tools.find((t:{name:string})=>t.name==="editorial_get").annotations.readOnlyHint,true);
   const commit=tools.find((t:{name:string})=>t.name==="editorial_commit");assert.equal(commit.annotations.readOnlyHint,false);assert.equal(commit.annotations.idempotentHint,true);assert.ok(commit._meta.securitySchemes[0].scopes.includes("editorial:publish"));
@@ -48,6 +48,16 @@ test("consent POST from a foreign origin is refused before any form check",()=>{
 });
 test("protected resource, issuer, PKCE and resource audience agree",async()=>{
   const resource=await metadata().json();const authorization=await issuer().json();assert.equal(resource.resource,"https://editorial-preview.example/api/editorial/mcp");assert.deepEqual(resource.authorization_servers,[authorization.issuer]);assert.deepEqual(authorization.code_challenge_methods_supported,["S256"]);assert.deepEqual(authorization.token_endpoint_auth_methods_supported,["none"]);assert.ok(authorization.scopes_supported.includes("offline_access"));
+});
+test("cover checks fall back from a blocked HEAD to a ranged GET on the same host",async(t)=>{
+  let methods:string[]=[];
+  t.mock.method(globalThis,"fetch",async(_input:string|URL|Request,init?:RequestInit)=>{
+    methods.push(init?.method??"GET");
+    return new Response(null,{status:methods.at(-1)==="HEAD"?403:206});
+  });
+  const result=await probeHostedMedia("https://media.patrickroziel.com/patrick-roziel/social/cover.jpeg");
+  assert.deepEqual(methods,["HEAD","GET"]);
+  assert.equal(result.accessible,true);assert.equal(result.status,206);
 });
 test("publication verification detects a stale rendered page and stale public content",async(t)=>{
   const post:SocialPost={id:"d92aa3da-429e-4ac8-a7b8-75313eb53ef1",title:"Titre vérifié",description:"<p>Texte exact à vérifier.</p>",universe:"notes",category:"Essais",date:"2026-11-29",visible:true,order:0,tags:[],youtubeUrl:null,fileUrl:null,fileKind:null,fileName:null};

@@ -33,12 +33,17 @@ export function normalizeInlineCarouselItems(value: unknown): MediaItem[] {
       } catch { /* invalid URL */ }
     }
     if (!url) continue;
-    const caption = typeof item.caption === "string" ? item.caption.slice(0, 200) : undefined;
+    const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : undefined;
+    const caption = text(item.caption, 300);
+    const alt = text(item.alt, 300), credit = text(item.credit, 300), license = text(item.license, 120);
     items.push({
       id: item.id,
       type: type as MediaItemType,
       url,
       ...(caption ? { caption } : {}),
+      ...(alt ? { alt } : {}),
+      ...(credit ? { credit } : {}),
+      ...(license ? { license } : {}),
     });
     unique.add(item.id);
   }
@@ -72,6 +77,15 @@ export function normalizeInlinePostMedia(value: unknown): InlinePostMedia[] {
         : "";
       if (!body.trim()) continue;
       result.push({ id, type: "text", title, body, ...(item.format === "rich" ? { format: "rich" as const } : {}) });
+      seen.add(id);
+      continue;
+    }
+    if (item.type === "image") {
+      const media = normalizeFeaturedEmbed(item);
+      if (!media) continue;
+      const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : undefined;
+      const alt = text(item.alt, 300), caption = text(item.caption, 300), credit = text(item.credit, 300), license = text(item.license, 120);
+      result.push({ id, ...media, ...(alt ? { alt } : {}), ...(caption ? { caption } : {}), ...(credit ? { credit } : {}), ...(license ? { license } : {}) });
       seen.add(id);
       continue;
     }

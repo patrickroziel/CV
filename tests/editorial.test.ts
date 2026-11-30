@@ -113,6 +113,20 @@ test("rich formatting and exact original HTML bytes are preserved; active markup
   for(const html of ['<p onclick="alert(1)">Texte</p>','<script>alert(1)</script><p>Texte</p>','<iframe src="https://evil.example"></iframe>','<p style="font-family: Comic Sans">Texte</p>','<a href="javascript:alert(1)">Texte</a>','<svg><g onload="alert(1)"></g></svg>'])assert.throws(()=>validateRichText(html));
   assert.throws(()=>prepareSchema.parse({operation:"update",id:chapterId,changes:{id:randomUUID()}}));
 });
+test("a public imported image can be added with its credit while the existing media stays",async()=>{
+  const {service}=await fixture();
+  const imageUrl="https://media.patrickroziel.com/patrick-roziel/social/editorial/graphique.png";
+  const description=updated.replace(`[[MEDIA:${videoId}]]`,`[[MEDIA:${videoId}]]</p><p>[[MEDIA:media_imported01]]`);
+  const plan=await service.prepare(owner,{operation:"update",id:chapterId,expectedVersion:versionOf(chapter),changes:{description:{fr:description},inlineMedia:[...chapter.inlineMedia??[],{id:"media_imported01",type:"image",url:imageUrl,alt:"Graphique",caption:"Lecture",credit:"Patrick Roziel",license:"Tous droits réservés"}]}});
+  assert.equal(plan.mediaPreserved,true);
+  assert.equal((plan.changedFields as string[]).includes("inlineMedia"),true);
+  await assert.rejects(service.prepare(owner,{operation:"update",id:chapterId,expectedVersion:versionOf(chapter),changes:{description:{fr:description},inlineMedia:[...chapter.inlineMedia??[],{id:"media_imported01",type:"image",url:"https://images.example/photo.jpg"}]}}),/editorial_import_url/);
+});
+test("image credits survive the public media normalizer",()=>{
+  const media=normalizeInlinePostMedia([{id:"media_imported01",type:"image",url:"https://media.patrickroziel.com/patrick-roziel/social/editorial/graphique.png",alt:"Graphique",caption:"Lecture",credit:"Patrick Roziel",license:"Tous droits réservés"}]);
+  assert.equal(media[0]?.type,"image");
+  if(media[0]?.type==="image"){assert.equal(media[0].alt,"Graphique");assert.equal(media[0].credit,"Patrick Roziel");assert.equal(media[0].license,"Tous droits réservés");}
+});
 test("R2 PDF carousel survives the existing display normalizer",()=>{
   const media=[{id:"carousel_123",type:"carousel",title:"PDF",items:[{id:"document_123",type:"file",url:"https://media.patrickroziel.com/test.pdf"}]}];assert.deepEqual(normalizeInlinePostMedia(media),media);
 });

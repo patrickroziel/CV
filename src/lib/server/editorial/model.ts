@@ -12,8 +12,16 @@ const localized = z.union([z.string().max(600_000), z.object({ fr: z.string().ma
 const url = z.string().url().max(2048).refine((v) => { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password; }, "URL HTTPS requise");
 const mediaId = z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/);
 const embed = z.object({ type: z.enum(["youtube", "vimeo", "x", "image", "video"]), url }).strict();
-const carouselItem = z.object({ id: mediaId, type: z.enum(["image", "youtube", "x", "file"]), url, caption: localized.optional() }).strict();
+const imageEmbed = z.object({
+  id: mediaId, type: z.literal("image"), url,
+  alt: z.string().max(300).optional(), caption: localized.optional(), credit: z.string().max(300).optional(), license: z.string().max(120).optional(),
+}).strict();
+const carouselItem = z.object({
+  id: mediaId, type: z.enum(["image", "youtube", "x", "file"]), url, caption: localized.optional(),
+  alt: z.string().max(300).optional(), credit: z.string().max(300).optional(), license: z.string().max(120).optional(),
+}).strict();
 const inline = z.union([
+  imageEmbed,
   embed.extend({ id: mediaId }).strict(),
   z.object({ id: mediaId, type: z.literal("carousel"), title: z.string().max(160), items: z.array(carouselItem).min(1).max(24) }).strict(),
   z.object({ id: mediaId, type: z.literal("text"), title: z.string().max(160), body: z.string().max(40_000), format: z.literal("rich").optional() }).strict(),
@@ -77,7 +85,7 @@ function validateNewMedia(next: SocialPost, before: SocialPost | null) {
     const mediaOrigin = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : "https://media.patrickroziel.com";
     const allowed = ["youtube.com", "www.youtube.com", "youtu.be", "www.youtube-nocookie.com", "vimeo.com", "www.vimeo.com", "player.vimeo.com", "x.com", "www.x.com", "twitter.com", "res.cloudinary.com"];
     const privateAsset=u.origin===editorialBase()&&/^\/api\/editorial\/assets\/[0-9a-f-]{36}\//.test(u.pathname);
-    if (u.origin !== mediaOrigin && !allowed.includes(host)&&!privateAsset) throw new EditorialError("media_source", "Importer ce média avec editorial_import_file avant de l’intégrer.");
+    if (u.origin !== mediaOrigin && !allowed.includes(host)&&!privateAsset) throw new EditorialError("media_source", "Importer ce média avec editorial_import_url ou editorial_import_file avant de l’intégrer.");
     if (u.username || u.password) throw new EditorialError("media_source", "URL de média invalide.");
   }
   // Omission never removes a media item. Replacements require a separate explicit editorial task.

@@ -216,6 +216,8 @@ function YoutubeSlide({
 
 function MediaCard({ item }: { item: MediaItem }) {
   const caption = getL(item.caption);
+  const credit = [item.credit, item.license].filter(Boolean).join(" · ");
+  const alt = item.alt?.trim() || caption || "Média";
   const kind: MediaItem["type"] | "image" =
     item.type ||
     (item.url.startsWith("data:image")
@@ -241,7 +243,7 @@ function MediaCard({ item }: { item: MediaItem }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={displayImageUrl(item.url, 828)}
-          alt={caption || "Média"}
+          alt={alt}
           loading="eager"
           decoding="async"
           className="h-full w-full object-cover"
@@ -279,8 +281,11 @@ function MediaCard({ item }: { item: MediaItem }) {
 
       {caption && (
         <p className="pointer-events-none absolute bottom-2 left-2 right-10 z-[1] truncate text-[10px] font-medium text-zinc-100/90 drop-shadow">
-          {caption}
+          {caption}{credit ? ` · ${credit}` : ""}
         </p>
+      )}
+      {!caption && credit && (
+        <p className="pointer-events-none absolute bottom-2 left-2 right-10 z-[1] truncate text-[10px] font-medium text-zinc-100/90 drop-shadow">{credit}</p>
       )}
 
       {(kind === "youtube" || kind === "file") && (

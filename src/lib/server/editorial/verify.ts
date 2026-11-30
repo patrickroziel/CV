@@ -7,6 +7,24 @@ import { pathOf, stableJson, statusOf, versionOf } from "./model";
 import { parseDocument } from "htmlparser2";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 
+export async function probeHostedMedia(url: string) {
+  const accept = { Accept: "image/avif,image/webp,image/*,*/*" };
+  for (const method of ["HEAD", "GET"] as const) {
+    try {
+      const response = await fetch(url, { method, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8000), headers: method === "GET" ? { ...accept, Range: "bytes=0-0" } : accept });
+      await response.body?.cancel().catch(() => undefined);
+      if (response.ok || response.status === 206) return { accessible: true, status: response.status };
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const next = response.headers.get("location");
+        if (!next || new URL(next, url).origin !== new URL(url).origin) return { accessible: false, status: response.status };
+        const followed = await fetch(new URL(next, url), { method: "GET", cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { ...accept, Range: "bytes=0-0" } });
+        await followed.body?.cancel().catch(() => undefined);
+        return { accessible: followed.ok || followed.status === 206, status: followed.status };
+      }
+    } catch { if (method === "GET") return { accessible: false, status: 0 }; }
+  }
+  return { accessible: false, status: 0 };
+}
 export async function verifyPublication(principal:Principal,args:{id:string;expectedVersion:string}){
   requireScope(principal,"editorial:read");
   const stored=await editorialService.current();
@@ -41,7 +59,7 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
   const hosted=[...new Set(urls)].filter((u)=>{try{const parsed=new URL(u);return parsed.origin===mediaOrigin||(parsed.origin===base&&parsed.pathname.startsWith("/api/editorial/assets/"));}catch{return false;}});
   const publicPostJson=post.visible===false?"":JSON.stringify(concealHiddenPost(post));
   const media:{url:string;accessible:boolean;expectedPublic:boolean;verified:boolean}[]=[];
-  for(let i=0;i<hosted.length;i+=8)media.push(...await Promise.all(hosted.slice(i,i+8).map(async(url)=>{const internal=new URL(url).origin===base,expectedPublic=!internal||publicPostJson.includes(url);try{const response=await fetch(url,{...fetchOptions,method:"HEAD"});return {url,accessible:response.ok,expectedPublic,verified:expectedPublic?response.ok:response.status===404};}catch{return {url,accessible:false,expectedPublic,verified:false};}})));
+  for(let i=0;i<hosted.length;i+=8)media.push(...await Promise.all(hosted.slice(i,i+8).map(async(url)=>{const internal=new URL(url).origin===base,expectedPublic=!internal||publicPostJson.includes(url);const probe=await probeHostedMedia(url);return {url,accessible:probe.accessible,status:probe.status,expectedPublic,verified:expectedPublic?probe.accessible:probe.status===404||probe.status===405};})));
   const verified=storageVerified&&publicVerified&&pageVerified&&media.every((m)=>m.verified);
   return {id:post.id,url:`${base}${pathOf(post)}`,status:statusOf(post),storageVerified,publicVerified,pageVerified,media,externalEmbeds:"Les références externes sont conservées ; la lecture vidéo externe ne peut pas être garantie par un test HTTP.",verified,result:verified?"verified":"verification_pending_or_failed",instruction:verified?"Résultat vérifié.":"Ne pas annoncer une publication vérifiée. Relancer editorial_verify ; ne pas recréer le contenu."};
 }
