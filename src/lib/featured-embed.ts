@@ -2,6 +2,20 @@ import type { FeaturedEmbed } from "@/lib/types";
 import { vimeoCanonical } from "@/lib/utils";
 import { isR2Url } from "@/lib/blob-upload";
 
+function posterOf(raw: unknown) {
+  if (!raw || typeof raw !== "object" || !("posterUrl" in raw)) return undefined;
+  const value = (raw as { posterUrl?: unknown }).posterUrl;
+  if (typeof value !== "string" || value.length > 2048) return undefined;
+  try {
+    const poster = new URL(value.trim());
+    if (poster.protocol !== "https:" || poster.username || poster.password) return undefined;
+    if (!/\.(?:jpe?g|png|webp|avif)$/i.test(poster.pathname)) return undefined;
+    return poster.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 /** Only allow known embeds. Never render arbitrary HTML/iframe supplied by authors. */
 export function normalizeFeaturedEmbed(raw: unknown): FeaturedEmbed | null {
   if (!raw || typeof raw !== "object") return null;
@@ -37,7 +51,8 @@ export function normalizeFeaturedEmbed(raw: unknown): FeaturedEmbed | null {
       // Allow R2-hosted videos or direct https video files
       const isVideoExt = /\.(mp4|webm|ogg|mov)$/i.test(u.pathname);
       if (isR2Url(url) || isVideoExt) {
-        return { type: "video", url: u.toString() };
+        const posterUrl = posterOf(item);
+        return { type: "video", url: u.toString(), ...(posterUrl ? { posterUrl } : {}) };
       }
       return null;
     }

@@ -105,4 +105,43 @@ export class EditorialService {
     const note = next.find((item) => item.id === raw.id);
     return { id: raw.id, kind: "quote" as const, quote: note?.text ?? "", author: note?.author ?? "", source: note?.source ?? "", sourceUrl: note?.sourceUrl ?? "", status: note?.visible ? "published" as const : "draft" as const, backupId };
   }
+  async setVideoPoster(principal: Principal, raw: { id: string; mediaId: string; posterUrl: string }) {
+    requireScope(principal, "editorial:write"); this.canWrite();
+    let posterUrl: string;
+    try {
+      const parsed = new URL(raw.posterUrl.trim());
+      const origin = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : "https://media.patrickroziel.com";
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.origin !== origin || !/\.(?:jpe?g|png|webp|avif)$/i.test(parsed.pathname)) throw new Error("poster");
+      posterUrl = parsed.toString();
+    } catch { throw new EditorialError("media_source", "La miniature doit être une image https déjà enregistrée sur le média du site.", 400); }
+    const current = await this.current();
+    const notes = Array.isArray(current.value.data.lightNotes) ? current.value.data.lightNotes : [];
+    const light = notes.find((note) => note.id === raw.id);
+    let lightNotes = notes;
+    let socialPosts = current.value.data.socialPosts;
+    if (light) {
+      if (light.kind !== "video") throw new EditorialError("not_a_video", "Cette publication Lights n’est pas une vidéo.", 409);
+      if (light.visible !== false) requireScope(principal, "editorial:publish");
+      lightNotes = notes.map((note) => note.id === light.id ? { ...note, posterUrl, thumb: note.thumb || posterUrl } : note);
+    } else {
+      const post = socialPosts.find((item) => item.id === raw.id);
+      if (!post) throw new EditorialError("not_found", "Publication ou vidéo introuvable.", 404);
+      if (post.visible !== false) requireScope(principal, "editorial:publish");
+      let found = false;
+      const inlineMedia = (post.inlineMedia ?? []).map((item) => {
+        if (item.id !== raw.mediaId || item.type !== "video") return item;
+        found = true;
+        return { ...item, posterUrl };
+      });
+      const featured = !found && raw.mediaId === "featured" && post.featuredEmbed?.type === "video" ? (found = true, { ...post.featuredEmbed, posterUrl }) : post.featuredEmbed;
+      if (!found) throw new EditorialError("not_found", "Cette publication ne contient pas cette vidéo.", 404);
+      socialPosts = socialPosts.map((item) => item.id === post.id ? { ...item, inlineMedia, featuredEmbed: featured } : item);
+    }
+    const backupId = randomUUID();
+    await this.store.write(`editorial-backup-${backupId}`, { id: backupId, postId: raw.id, before: light ?? socialPosts.find((item) => item.id === raw.id) ?? null, createdAt: new Date().toISOString(), snapshot: current.value }, null);
+    const saved: StoredContent = { ...current.value, revision: current.value.revision + 1, savedAt: Date.now(), writeSeq: (current.value.writeSeq ?? 0) + 1, data: { ...current.value.data, socialPosts, lightNotes } };
+    await this.store.write("portfolio", saved, current.etag);
+    this.invalidate();
+    return { id: raw.id, mediaId: raw.mediaId, posterUrl, backupId };
+  }
 }

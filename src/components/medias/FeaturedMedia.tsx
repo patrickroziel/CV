@@ -130,13 +130,14 @@ function ViewportVimeo({ url, title, autoplay }: { url: string; title: string; a
   );
 }
 
-function SimpleVideoPlayer({ url, title }: { url: string; title: string }) {
+function SimpleVideoPlayer({ url, title, poster }: { url: string; title: string; poster?: string }) {
   return (
     <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
       <video
         src={url}
+        poster={poster}
         controls
-        preload="metadata"
+        preload={poster ? "none" : "metadata"}
         playsInline
         className="absolute inset-0 h-full w-full object-contain"
         title={title || "Vidéo"}
@@ -176,7 +177,7 @@ export function FeaturedMedia({ media, title, autoplay = true }: {
     return video ? <ViewportVimeo key={video.id} url={featured.url} title={title} autoplay={autoplay} /> : null;
   }
   if (featured.type === "video") {
-    return <SimpleVideoPlayer url={featured.url} title={title} />;
+    return <SimpleVideoPlayer url={featured.url} title={title} poster={featured.posterUrl} />;
   }
   const id = new URL(featured.url).searchParams.get("v");
   return id ? <ViewportYouTube key={id} id={id} title={title} autoplay={autoplay} /> : null;

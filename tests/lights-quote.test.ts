@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyLightQuote, normalizeLightNotes } from "../src/lib/lights";
+import { normalizeFeaturedEmbed } from "../src/lib/featured-embed";
+import { normalizeInlinePostMedia } from "../src/lib/post-inline-media";
 import type { LightNote } from "../src/lib/types";
 
 const older: LightNote = { id: "old", kind: "quote", text: "Une phrase ancienne.", url: null, date: "2024-01-02", visible: true };
@@ -26,4 +28,17 @@ test("a citation update leaves every other Lights post untouched", () => {
   assert.equal(next[0]?.date, "2024-01-02");
   assert.throws(() => applyLightQuote([image], { operation: "update", id: "img", quote: "Non", author: "", source: "", sourceUrl: "", visible: true }), /not_a_quote/);
   assert.throws(() => applyLightQuote([older], { operation: "create", id: "new", quote: "Oui", author: "", source: "Livre", sourceUrl: "http://insecure.example", visible: true }), /source_url/);
+});
+
+test("a hosted video keeps its poster and an old citation stays intact", () => {
+  const video = "https://media.patrickroziel.com/patrick-roziel/media/clip.mov";
+  const poster = "https://media.patrickroziel.com/patrick-roziel/media/posters/clip.jpg";
+  const notes = normalizeLightNotes([{ id: "vid", kind: "video", text: "Red Table Talk", url: video, posterUrl: poster, date: "2026-11-25", visible: true }, older]);
+  assert.equal(notes[0]?.posterUrl, poster);
+  assert.equal(notes[0]?.thumb, poster);
+  assert.equal(notes[1]?.text, older.text);
+  const inline = normalizeInlinePostMedia([{ id: "alicia-lights-rtt", type: "video", url: video, posterUrl: poster }]);
+  assert.equal(inline[0]?.type, "video");
+  assert.equal(inline[0] && "posterUrl" in inline[0] ? inline[0].posterUrl : "", poster);
+  assert.equal(normalizeFeaturedEmbed({ type: "video", url: video, posterUrl: poster })?.posterUrl, poster);
 });

@@ -11,7 +11,7 @@ export { stableJson, versionOf, contentHash } from "./fingerprint";
 const localized = z.union([z.string().max(600_000), z.object({ fr: z.string().max(600_000).optional(), en: z.string().max(600_000).optional(), pl: z.string().max(600_000).optional(), es: z.string().max(600_000).optional() }).strict()]);
 const url = z.string().url().max(2048).refine((v) => { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password; }, "URL HTTPS requise");
 const mediaId = z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/);
-const embed = z.object({ type: z.enum(["youtube", "vimeo", "x", "image", "video"]), url }).strict();
+const embed = z.object({ type: z.enum(["youtube", "vimeo", "x", "image", "video"]), url, posterUrl: url.optional() }).strict();
 const imageEmbed = z.object({
   id: mediaId, type: z.literal("image"), url,
   alt: z.string().max(300).optional(), caption: localized.optional(), credit: z.string().max(300).optional(), license: z.string().max(120).optional(),
@@ -36,6 +36,7 @@ const replacementSchema = z.object({
   license: z.string().nullable(),
   title: z.string().nullable(),
   body: z.string().nullable().describe("Texte HTML de l’encadré si type vaut text, sinon null."),
+  posterUrl: z.string().nullable().optional().describe("URL https de la miniature, ou null."),
 }).strict();
 const inlineIdList = z.array(z.string()).optional();
 export const changesSchema = z.object({
@@ -117,8 +118,8 @@ const normalize = (s: string) => s.normalize("NFKC").toLocaleLowerCase("fr").rep
 function identity(post: SocialPost) { return normalize(`${getL(post.title)} ${getL(post.subtitle)}`); }
 
 function mediaUrls(post: SocialPost): string[] {
-  return [post.bookCoverUrl, post.bookPdfUrl, post.fileUrl, post.youtubeUrl, post.featuredEmbed?.url,
-    ...(post.inlineMedia ?? []).flatMap((m) => m.type === "text" ? [] : m.type === "carousel" ? m.items.map((i) => i.url) : [m.url]),
+  return [post.bookCoverUrl, post.bookPdfUrl, post.fileUrl, post.youtubeUrl, post.featuredEmbed?.url, post.featuredEmbed?.posterUrl,
+    ...(post.inlineMedia ?? []).flatMap((m) => m.type === "text" ? [] : m.type === "carousel" ? m.items.map((i) => i.url) : [m.url, m.type === "video" ? m.posterUrl : undefined]),
   ].filter((v): v is string => Boolean(v));
 }
 const MEDIA_ID = /^[a-zA-Z0-9_-]{8,80}$/;
@@ -143,7 +144,7 @@ function toInlineReplacement(spec: MediaReplacement): InlinePostMedia {
   const url = spec.url?.trim() ?? "";
   if (!url) throw new EditorialError("incomplete", "Le média de remplacement exige une URL.");
   if (spec.type === "image") return { id: spec.id, type: "image", url, alt: textOf(spec.alt), caption: textOf(spec.caption) ? { fr: textOf(spec.caption) } : undefined, credit: textOf(spec.credit), license: textOf(spec.license) };
-  return { id: spec.id, type: spec.type, url };
+  return { id: spec.id, type: spec.type, url, ...(spec.type === "video" && spec.posterUrl ? { posterUrl: spec.posterUrl } : {}) };
 }
 function stripMarker(html: string, id: string) {
   const marker = `[[MEDIA:${id}]]`;

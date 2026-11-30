@@ -712,7 +712,7 @@ export type SocialPostFileKind = "pdf" | "image";
 export type SocialPostCoverSource = "wip" | "web" | "cloudflare";
 
 /** A safe external visual displayed at the top of a post; URL only, never raw HTML. */
-export type FeaturedEmbed = { type: "youtube" | "vimeo" | "x" | "image" | "video"; url: string };
+export type FeaturedEmbed = { type: "youtube" | "vimeo" | "x" | "image" | "video"; url: string; posterUrl?: string };
 export type InlineImageMedia = {
   id: string;
   type: "image";
@@ -725,7 +725,8 @@ export type InlineImageMedia = {
 /** External media or a self-contained, independently scrollable text excerpt. */
 export type InlinePostMedia =
   | InlineImageMedia
-  | ({ type: "youtube" | "vimeo" | "x" | "video"; url: string } & { id: string })
+  | ({ type: "youtube" | "vimeo" | "x"; url: string } & { id: string })
+  | ({ type: "video"; url: string; posterUrl?: string } & { id: string })
   | { id: string; type: "text"; title: string; body: string; format?: "rich" }
   | { id: string; type: "carousel"; title: string; items: MediaItem[] };
 
@@ -851,6 +852,8 @@ export type LightNote = {
   url: string | null;
   /** Still taken from a video, so the feed can show a preview before play. */
   thumb?: string | null;
+  /** Public poster generated for a hosted video. Prefer this over thumb. */
+  posterUrl?: string;
   /** How the media is framed. Missing means the original format. */
   ratio?: LightRatio;
   /** ISO date YYYY-MM-DD */

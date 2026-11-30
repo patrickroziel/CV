@@ -25,6 +25,7 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | `editorial_complete_upload` | Validation du fichier et obtention de son URL publique |
 | `editorial_import_file` | Import d’une pièce jointe ChatGPT quand `file.download_url` est fourni |
 | `editorial_light_quote` | Citation Lights : `quote`, `author`, `source`, `sourceUrl`. Les autres types Lights restent inchangés. |
+| `editorial_set_video_poster` | Miniature d’une vidéo : `posterUrl`, sans modifier le texte ni les autres médias. |
 | `editorial_link_preview` | Métadonnées Open Graph ou page fantôme, puis HTML canonique de carte de prévisualisation |
 
 Pour une carte de lien : appeler `editorial_link_preview` avec l’URL HTTPS. La réponse contient `html`, à coller tel quel dans `description`, ainsi que le média, le titre, la description et l’image. Plusieurs cartes peuvent figurer dans le même article. L’image distante est copiée sur Cloudflare R2 quand son téléchargement est sûr ; sinon la carte s’affiche sans image. Les pages `/g/` publiées deviennent des cartes `ghost-link-card`. Le validateur accepte uniquement cette structure, déjà utilisée par le back-office, et refuse les scripts, les événements et les URL non HTTPS.

@@ -100,7 +100,7 @@ function embedOf(item: LightCard, id: string): InlinePostMedia | null {
   if (item.kind === "instagram") return { id, type: "text", title: "Instagram", body: item.mediaUrl };
   if (youtubeVideoId(item.mediaUrl)) return { id, type: "youtube", url: item.mediaUrl };
   if (vimeoCanonical(item.mediaUrl)) return { id, type: "vimeo", url: item.mediaUrl };
-  if (item.kind === "video") return { id, type: "video", url: item.mediaUrl };
+  if (item.kind === "video") return { id, type: "video", url: item.mediaUrl, ...(item.thumb ? { posterUrl: item.thumb } : {}) };
   return null;
 }
 
@@ -116,12 +116,11 @@ async function frameFile(file: File) {
       video.onloadeddata = () => resolve();
       video.onerror = () => reject(new Error("Aperçu impossible."));
     });
-    const mark = Math.min(0.5, (video.duration || 1) / 5);
     await new Promise<void>((resolve) => {
       const done = () => resolve();
       video.addEventListener("seeked", done, { once: true });
       window.setTimeout(done, 800);
-      try { video.currentTime = mark; } catch { done(); }
+      try { video.currentTime = Math.min(2, Math.max(0.4, (video.duration || 1) / 3)); } catch { done(); }
     });
     if (!video.videoWidth) return null;
     const canvas = document.createElement("canvas");
@@ -164,7 +163,7 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
     );
   }
   if (open && item.file && item.mediaUrl) {
-    return <video src={item.mediaUrl} className="absolute inset-0 h-full w-full bg-black" controls autoPlay playsInline />;
+    return <video src={item.mediaUrl} poster={item.thumb || undefined} className="absolute inset-0 h-full w-full bg-black object-contain" controls autoPlay playsInline />;
   }
   if (item.kind === "image" && item.mediaUrl) {
     return (
@@ -319,6 +318,7 @@ function LightComposer() {
       date: today(),
       postedAt: new Date().toISOString(),
       visible: true,
+      ...(kind === "video" && thumb ? { thumb, posterUrl: thumb } : {}),
       ...(kind === "quote" && author.trim() ? { author: author.replace(/\s+/g, " ").trim() } : {}),
       ...(kind === "quote" && source.trim() ? { source: source.replace(/\s+/g, " ").trim() } : {}),
       ...(kind === "quote" && origin ? { sourceUrl: origin } : {}),
