@@ -45,7 +45,7 @@ function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string })
     const caption = getL(item.caption);
     const alt = item.alt?.trim() || caption || title || "Image intégrée";
     const note = [caption, item.credit, item.license].filter(Boolean).join(" · ");
-    return <figure className="min-w-0 max-w-full space-y-2 overflow-x-clip">
+    return <figure className="article-inline-figure min-w-0 max-w-full space-y-2 overflow-x-clip">
       <ArticleInlineImage src={item.url} alt={alt} />
       {note && <figcaption className="text-xs leading-relaxed text-white/70">{note}</figcaption>}
     </figure>;

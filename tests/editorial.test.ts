@@ -143,15 +143,22 @@ test("a frame can be removed or replaced only when its identifier is explicit",a
   const base={operation:"update" as const,id:chapterId,expectedVersion:versionOf(chapter)};
   const withoutMarker=updated.replace(`<p>[[MEDIA:${videoId}]]</p>`,"");
   assert.throws(()=>buildPost(data,{...base,changes:{description:{fr:withoutMarker},inlineMedia:[]}}),/removeInlineMedia/);
-  const removed=buildPost(data,{...base,changes:{description:{fr:withoutMarker},inlineMedia:[],removeInlineMedia:[videoId]}});
+  const removed=buildPost(data,{...base,removeInlineMedia:[videoId],changes:{}});
   assert.deepEqual(removed.after.inlineMedia,[]);
   assert.equal(removed.after.bookCoverUrl,chapter.bookCoverUrl);
   assert.equal("removeInlineMedia" in removed.after,false);
+  assert.match(JSON.stringify(removed.after.description),/Texte de test/);
+  assert.doesNotMatch(JSON.stringify(removed.after.description),new RegExp(videoId));
   const image={id:videoId,type:"image" as const,url:"https://media.patrickroziel.com/patrick-roziel/social/editorial/graphique.png",alt:"Infographie"};
   assert.throws(()=>buildPost(data,{...base,changes:{inlineMedia:[image]}}),/replaceInlineMedia/);
-  const replaced=buildPost(data,{...base,replaceInlineMedia:[videoId],changes:{inlineMedia:[image]}});
+  const replaced=buildPost(data,{...base,replaceInlineMedia:[{id:videoId,type:"image",url:"https://media.patrickroziel.com/patrick-roziel/social/editorial/graphique.png",alt:"Infographie",caption:null,credit:null,license:null,title:null,body:null}],changes:{}});
   assert.equal(replaced.after.inlineMedia?.[0]?.type,"image");
   assert.match(JSON.stringify(replaced.after.description),/\[\[MEDIA:/);
+  assert.equal(replaced.after.bookCoverUrl,chapter.bookCoverUrl);
+});
+test("a subsection heading is accepted and a script is not",()=>{
+  validateRichText(`<h2 class="air-part-title">Partie</h2><h3>Sous-partie</h3><p>Texte.</p>`);
+  assert.throws(()=>validateRichText("<h3><script>x</script></h3>"),/HTML/);
 });
 test("R2 PDF carousel survives the existing display normalizer",()=>{
   const media=[{id:"carousel_123",type:"carousel",title:"PDF",items:[{id:"document_123",type:"file",url:"https://media.patrickroziel.com/test.pdf"}]}];assert.deepEqual(normalizeInlinePostMedia(media),media);

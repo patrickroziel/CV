@@ -53,6 +53,7 @@ export function sanitizeBioHtml(
     "LI",
     "BLOCKQUOTE",
     "H2",
+    "H3",
     "A",
     "IMG",
   ]);
@@ -174,7 +175,7 @@ export function sanitizeBioHtml(
         } else if (name === "color" && !fromPaste && el.tagName === "FONT") {
           // handled above when converting FONT
           el.removeAttribute(attr.name);
-        } else if (name === "id" && el.tagName === "H2" && /^part-\d+-air-body-[A-Za-z0-9-]{8,80}$/.test(attr.value)) {
+        } else if (name === "id" && (el.tagName === "H2" || el.tagName === "H3") && /^part-\d+-air-body-[A-Za-z0-9-]{8,80}$/.test(attr.value)) {
           el.setAttribute("id", attr.value);
         } else if (name === "href" && el.tagName === "A") {
           const href = safeHref(attr.value);

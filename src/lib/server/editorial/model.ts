@@ -1,7 +1,7 @@
 import { z } from "zod";
 import sanitizeHtml from "sanitize-html";
 import { parseDocument } from "htmlparser2";
-import type { PortfolioData, SocialPost, Translatable } from "@/lib/types";
+import type { InlinePostMedia, PortfolioData, SocialPost, Translatable } from "@/lib/types";
 import { getL } from "@/lib/i18n-content";
 import { AIR_CATEGORIES, NOTES_CATEGORIES, coercePostCategory } from "@/lib/post-taxonomy";
 import { EditorialError, editorialBase } from "./config";
@@ -26,7 +26,18 @@ const inline = z.union([
   z.object({ id: mediaId, type: z.literal("carousel"), title: z.string().max(160), items: z.array(carouselItem).min(1).max(24) }).strict(),
   z.object({ id: mediaId, type: z.literal("text"), title: z.string().max(160), body: z.string().max(40_000), format: z.literal("rich").optional() }).strict(),
 ]);
-const inlineIdList = z.array(z.string()).optional();
+const replacementSchema = z.object({
+  id: z.string().describe("Identifiant existant du média à remplacer."),
+  type: z.enum(["image", "text", "youtube", "vimeo", "x", "video"]).describe("image pour une infographie, text pour un encadré."),
+  url: z.string().nullable().describe("URL publique déjà importée, ou null pour un encadré de texte."),
+  alt: z.string().nullable(),
+  caption: z.string().nullable(),
+  credit: z.string().nullable(),
+  license: z.string().nullable(),
+  title: z.string().nullable(),
+  body: z.string().nullable().describe("Texte HTML de l’encadré si type vaut text, sinon null."),
+}).strict();
+const inlineIdList = z.array(z.string()).nullable().optional();
 export const changesSchema = z.object({
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
@@ -34,8 +45,8 @@ export const changesSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   bookCoverUrl: url.nullable().optional(), bookCoverName: z.string().max(255).nullable().optional(), coverSource: z.enum(["wip", "web", "cloudflare"]).nullable().optional(),
   featuredEmbed: embed.nullable().optional(), youtubeUrl: url.nullable().optional(), inlineMedia: z.array(inline).max(50).optional(),
-  removeInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à supprimer. Les retirer aussi de inlineMedia et supprimer leurs marqueurs dans description."),
-  replaceInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à remplacer. Conserver leur marqueur et laisser tous les autres médias inchangés."),
+  removeInlineMedia: inlineIdList.describe("Identifiants à supprimer. Le serveur retire aussi leurs marqueurs."),
+  replaceInlineMedia: z.array(z.string()).nullable().optional().describe("Identifiants autorisés à changer dans inlineMedia."),
   fileUrl: url.nullable().optional(), fileKind: z.enum(["pdf", "image"]).nullable().optional(), fileName: z.string().max(255).nullable().optional(),
   bookPdfUrl: url.nullable().optional(), bookPdfName: z.string().max(255).nullable().optional(),
 }).strict();
@@ -45,11 +56,22 @@ export const prepareSchema = z.object({
   expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
   section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
   status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
-  removeInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à supprimer. Accepte aussi a la racine, en plus de changes."),
-  replaceInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à remplacer. Accepte aussi a la racine, en plus de changes."),
+  removeInlineMedia: z.array(z.string()).nullable().optional().describe("Identifiants à supprimer, ou null. Le serveur retire ces médias et leurs marqueurs sans toucher au reste."),
+  replaceInlineMedia: z.array(replacementSchema).nullable().optional().describe("Remplacements, ou null. Le même identifiant et le même marqueur sont conservés ; l’ancien encadré ne reste pas."),
   changes: changesSchema,
 }).strict();
+export const mcpPrepareSchema = prepareSchema.extend({
+  removeInlineMedia: z.array(z.string()).nullable().describe("Identifiants à supprimer, ou null. Le serveur retire ces médias et leurs marqueurs."),
+  replaceInlineMedia: z.array(replacementSchema).nullable().describe("Remplacements, ou null. Même identifiant, nouveau contenu. Passer null s’il n’y a aucun remplacement."),
+});
+export const mediaUpdateSchema = z.object({
+  id: z.string().uuid().describe("UUID de la publication existante."),
+  expectedVersion: z.string().describe("Version renvoyée par editorial_get."),
+  removeInlineMedia: z.array(z.string()).describe("Identifiants à supprimer. Tableau vide si aucune suppression. Les marqueurs sont retirés automatiquement."),
+  replacements: z.array(replacementSchema).describe("Infographies ou encadrés de remplacement. Tableau vide si aucun remplacement. L’ancien contenu du même identifiant est remplacé."),
+}).strict();
 export type PrepareInput = z.infer<typeof prepareSchema>;
+export type MediaReplacement = z.infer<typeof replacementSchema>;
 export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
 export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
 export const pathOf = (post: SocialPost) => `/${post.universe === "air" ? "air" : "notes"}/${post.id}`;
@@ -58,8 +80,8 @@ const values = (v: Translatable | undefined): string[] => typeof v === "string" 
 /** Refuse unsafe/unsupported markup instead of silently changing validated text. */
 export function validateRichText(html: string) {
   const safe = sanitizeHtml(html, {
-    allowedTags: ["p", "br", "div", "span", "h2", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "blockquote", "img"],
-    allowedAttributes: { "*": ["class", "style", "data-rich-lh", "data-rich-color"], h2: ["id", "class"], a: ["href", "target", "rel", "class"], blockquote: ["contenteditable"], img: ["src", "alt", "contenteditable"] },
+    allowedTags: ["p", "br", "div", "span", "h2", "h3", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "blockquote", "img"],
+    allowedAttributes: { "*": ["class", "style", "data-rich-lh", "data-rich-color"], h2: ["id", "class"], h3: ["id", "class"], a: ["href", "target", "rel", "class"], blockquote: ["contenteditable"], img: ["src", "alt", "contenteditable"] },
     allowedClasses: { "*": ["rich-lh", "air-part-title", "rich-link-card", "ghost-link-card", "rich-link-card-img", "rich-link-card-copy", "rich-link-card-host", "rich-link-card-title", "rich-link-card-desc", "rich-gif", /^rich-spacing-(compact|normal|airy)$/, /^rich-lh-\d+(-\d+)?$/] },
     allowedStyles: { "*": {
       "font-weight": [/^(?:normal|bold|[1-9]00)$/], "font-style": [/^(?:normal|italic)$/], "text-align": [/^(?:left|right|center|justify)$/],
@@ -99,11 +121,54 @@ function mediaUrls(post: SocialPost): string[] {
   ].filter((v): v is string => Boolean(v));
 }
 const MEDIA_ID = /^[a-zA-Z0-9_-]{8,80}$/;
-function mediaIdSet(...groups: Array<string[] | undefined>) {
+function mediaIdSet(...groups: Array<string[] | null | undefined>) {
   const ids = groups.flatMap((group) => group ?? []);
   if (ids.length > 20) throw new EditorialError("media_id", "Vingt identifiants maximum.");
   for (const id of ids) if (!MEDIA_ID.test(id)) throw new EditorialError("media_id", `Identifiant refusé : ${id}.`);
   return new Set(ids);
+}
+function textOf(value: string | null | undefined) {
+  const text = value?.trim();
+  return text ? text : undefined;
+}
+function toInlineReplacement(spec: MediaReplacement): InlinePostMedia {
+  if (!MEDIA_ID.test(spec.id)) throw new EditorialError("media_id", `Identifiant refusé : ${spec.id}.`);
+  if (spec.type === "text") {
+    const body = spec.body?.trim() ?? "";
+    if (!body) throw new EditorialError("incomplete", "Le texte de remplacement est vide.");
+    if (body.includes("<")) validateRichText(body);
+    return { id: spec.id, type: "text", title: spec.title?.trim() ?? "", body, ...(body.includes("<") ? { format: "rich" as const } : {}) };
+  }
+  const url = spec.url?.trim() ?? "";
+  if (!url) throw new EditorialError("incomplete", "Le média de remplacement exige une URL.");
+  if (spec.type === "image") return { id: spec.id, type: "image", url, alt: textOf(spec.alt), caption: textOf(spec.caption) ? { fr: textOf(spec.caption) } : undefined, credit: textOf(spec.credit), license: textOf(spec.license) };
+  return { id: spec.id, type: spec.type, url };
+}
+function stripMarker(html: string, id: string) {
+  const marker = `[[MEDIA:${id}]]`;
+  return html.replaceAll(`<p>${marker}</p>`, "").replaceAll(marker, "");
+}
+function mapDescription(value: SocialPost["description"], fn: (html: string) => string): SocialPost["description"] {
+  if (typeof value === "string") return fn(value);
+  const next = { ...value };
+  for (const key of Object.keys(next) as Array<keyof typeof next>) {
+    const text = next[key];
+    if (typeof text === "string") next[key] = fn(text);
+  }
+  return next;
+}
+function applyInlineEdits(after: SocialPost, before: SocialPost | null, remove: Set<string>, replacements: InlinePostMedia[]) {
+  const media = [...(after.inlineMedia ?? [])];
+  for (const next of replacements) {
+    const index = media.findIndex((item) => item.id === next.id);
+    if (index < 0) throw new EditorialError("unknown_media", `Remplacement impossible : ${next.id} n’existe pas.`);
+    media[index] = next;
+  }
+  for (const id of remove) {
+    if (!media.some((item) => item.id === id) && !(before?.inlineMedia ?? []).some((item) => item.id === id)) throw new EditorialError("unknown_media", `Suppression impossible : ${id} n’existe pas.`);
+  }
+  after.inlineMedia = media.filter((item) => !remove.has(item.id));
+  if (remove.size) after.description = mapDescription(after.description, (html) => [...remove].reduce(stripMarker, html));
 }
 function validateNewMedia(next: SocialPost, before: SocialPost | null, explicit: { remove: Set<string>; replace: Set<string> }) {
   const old = new Set(before ? mediaUrls(before) : []);
@@ -184,6 +249,10 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
     (p.category==="Livre" && after.category==="Livre" && getL(p.subtitle).trim() && normalize(getL(p.subtitle))===normalize(getL(after.title)))
   ));
   if (duplicate) throw new EditorialError("duplicate_publication", `Publication déjà présente : ${duplicate.id}. Aucune duplication.`, 409);
-  validateNewMedia(after, before, { remove: mediaIdSet(input.removeInlineMedia, changeRemove), replace: mediaIdSet(input.replaceInlineMedia, changeReplace) });
+  const remove = mediaIdSet(input.removeInlineMedia, changeRemove);
+  const replacements = (input.replaceInlineMedia ?? []).map(toInlineReplacement);
+  const replace = mediaIdSet(changeReplace, replacements.map((item) => item.id));
+  applyInlineEdits(after, before, remove, replacements);
+  validateNewMedia(after, before, { remove, replace });
   return { before, after };
 }

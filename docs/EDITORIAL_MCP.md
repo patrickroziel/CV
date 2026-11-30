@@ -14,7 +14,8 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | --- | --- |
 | `editorial_list` | Recherche et liste, brouillons compris |
 | `editorial_get` | Publication complète, médias et empreinte de version |
-| `editorial_prepare` | Validation et plan de modification, sans publication. `removeInlineMedia` supprime un encadré nommé ; `replaceInlineMedia` le remplace. |
+| `editorial_prepare` | Validation et plan de modification, sans publication. `removeInlineMedia` et `replaceInlineMedia` sont obligatoires dans le schéma : `null` si inutilisés. |
+| `editorial_update_media` | Suppression ou remplacement ciblé d’un encadré ou d’une infographie. Les marqueurs concernés sont mis à jour automatiquement. |
 | `editorial_commit` | Sauvegarde, écriture conditionnelle, puis vérification automatique |
 | `editorial_verify` | Vérification R2, API publique, empreinte de la page et fichiers R2 |
 | `editorial_prepare_restore` | Plan de restauration d'une seule publication |
@@ -38,8 +39,10 @@ Les pièces jointes vidéo et PDF passent par `editorial_import_file`. Le serveu
 | Scope | `universe: air`, URL historique `/air/<id>` conservée |
 | Titre | `title` |
 | Sous-titre Notes | `subtitle` |
-| Série Scope | `subtitle` |
-| Sous-titre Scope | `articleSubtitle` |
+| Sous-titre Scope | `articleSubtitle`, jamais le nom de la série |
+| Série Scope | `subtitle`, affiché sur la couverture, jamais à la place du sous-titre |
+| Parties | `h2.air-part-title` |
+| Sous-parties | `h3` |
 | Numéro d'épisode Scope | `episode` |
 | Chapitre de livre | `category: Livre`, titre et sous-titre conservés |
 | Ordre des chapitres | `chapterOrder` ; distinct du numéro imprimé dans le titre |

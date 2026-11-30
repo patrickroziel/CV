@@ -19,7 +19,14 @@ test("MCP initializes anonymously without reading private R2 data",async()=>{
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
-  const tools=data.result.tools;assert.equal(tools.length,11);
+  const tools=data.result.tools;assert.equal(tools.length,12);
+  const prepare=tools.find((t:{name:string})=>t.name==="editorial_prepare");
+  assert.ok(prepare.inputSchema.required.includes("removeInlineMedia"));
+  assert.ok(prepare.inputSchema.required.includes("replaceInlineMedia"));
+  const update=tools.find((t:{name:string})=>t.name==="editorial_update_media");
+  assert.ok(update.inputSchema.required.includes("removeInlineMedia"));
+  assert.ok(update.inputSchema.required.includes("replacements"));
+  assert.equal(update.inputSchema.properties.removeInlineMedia.type,"array");
   assert.deepEqual(tools.find((t:{name:string})=>t.name==="editorial_import_file")._meta["openai/fileParams"],["file"]);
   assert.equal(tools.find((t:{name:string})=>t.name==="editorial_get").annotations.readOnlyHint,true);
   const commit=tools.find((t:{name:string})=>t.name==="editorial_commit");assert.equal(commit.annotations.readOnlyHint,false);assert.equal(commit.annotations.idempotentHint,true);assert.ok(commit._meta.securitySchemes[0].scopes.includes("editorial:publish"));

@@ -99,7 +99,7 @@ function AirReadHead({
     <>
       <div className="px-5 pt-6 sm:px-10">
         <h1 id={`${bodyId}-title`} className="break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl">{title}</h1>
-        {lead ? <p className="mt-3 max-w-2xl break-words text-sm leading-7 text-white/70 sm:text-base">{lead}</p> : null}
+        {lead ? <p className="article-lead break-words">{lead}</p> : null}
       </div>
       <div className="air-read-head">
         <ReadingTitle anchorId={`${bodyId}-title`} title={title} subtitle={lead} targetId={bodyId} />

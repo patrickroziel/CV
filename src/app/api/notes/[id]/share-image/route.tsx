@@ -70,7 +70,7 @@ export async function GET(
     ? stripHtml(getL(post.articleSubtitle, "fr")).replace(/\s+/g, " ").trim().slice(0, 180)
     : "";
   const lead = leadRaw ? (await translateShareText(leadRaw, " ", lang)).title : "";
-  const second = [subtitle, episode, lead].filter(Boolean).filter((line, index, all) => all.indexOf(line) === index).join(" — ");
+  const second = (post.universe === "air" ? [lead, episode] : [subtitle, episode]).filter(Boolean).filter((line, index, all) => all.indexOf(line) === index).join(" — ");
   let photoSrc: string | null = null;
   const photo = getNoteSharePhoto(post);
   if (photo) {
