@@ -60,10 +60,6 @@ export const prepareSchema = z.object({
   replaceInlineMedia: z.array(replacementSchema).optional().describe("Remplacements. Le même identifiant et le même marqueur sont conservés."),
   changes: changesSchema,
 }).strict();
-export const mcpPrepareSchema = prepareSchema.extend({
-  removeInlineMedia: z.array(z.string()).describe("Tableau d’identifiants à supprimer. Tableau vide s’il n’y a rien à supprimer. Ne pas mettre null."),
-  replaceInlineMedia: z.array(replacementSchema).describe("Remplacements. Tableau vide s’il n’y a aucun remplacement. Ne pas mettre null."),
-});
 export const mediaUpdateSchema = z.object({
   id: z.string().uuid().describe("UUID de la publication existante."),
   expectedVersion: z.string().describe("Version renvoyée par editorial_get."),

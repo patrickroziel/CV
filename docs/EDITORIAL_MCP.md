@@ -14,7 +14,8 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | --- | --- |
 | `editorial_list` | Recherche et liste, brouillons compris |
 | `editorial_get` | Publication complète, médias et empreinte de version |
-| `editorial_prepare` | Validation et plan de modification, sans publication. `changes.removeInlineMedia` est un tableau de chaînes, sans `null`. |
+| `editorial_prepare` | Validation et plan, sans publication. `removeInlineMedia` et `replaceInlineMedia` sont facultatifs et valent `[]` s’ils sont absents. |
+| `editorial_import_url` | Import d’une photographie par une seule URL HTTPS. La réponse contient `cover` pour la couverture. |
 | `editorial_update_media` | Remplacement ciblé d’un encadré ou d’une infographie. |
 | `editorial_remove_inline_media` | Suppression ciblée. `removeInlineMedia` est un tableau de chaînes, à la racine, jamais `null`. |
 | `editorial_commit` | Sauvegarde, écriture conditionnelle, puis vérification automatique |
@@ -23,7 +24,6 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | `editorial_prepare_upload` | Envoi direct PUT d'un nouveau fichier R2, URL valable 5 minutes |
 | `editorial_complete_upload` | Validation du fichier et obtention de son URL publique |
 | `editorial_import_file` | Import d’une pièce jointe ChatGPT quand `file.download_url` est fourni |
-| `editorial_import_url` | Téléchargement serveur d’une image HTTPS autorisée, contrôle du contenu, copie publique R2 et URL permanente |
 | `editorial_link_preview` | Métadonnées Open Graph ou page fantôme, puis HTML canonique de carte de prévisualisation |
 
 Pour une carte de lien : appeler `editorial_link_preview` avec l’URL HTTPS. La réponse contient `html`, à coller tel quel dans `description`, ainsi que le média, le titre, la description et l’image. Plusieurs cartes peuvent figurer dans le même article. L’image distante est copiée sur Cloudflare R2 quand son téléchargement est sûr ; sinon la carte s’affiche sans image. Les pages `/g/` publiées deviennent des cartes `ghost-link-card`. Le validateur accepte uniquement cette structure, déjà utilisée par le back-office, et refuse les scripts, les événements et les URL non HTTPS.
