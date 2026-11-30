@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { EditorialService, type EditorialStore, type Versioned } from "../src/lib/server/editorial/service";
 import { EditorialOAuth } from "../src/lib/server/editorial/oauth";
-import { contentHash, prepareSchema, stableJson, validateRichText, versionOf } from "../src/lib/server/editorial/model";
+import { buildPost, contentHash, prepareSchema, stableJson, validateRichText, versionOf } from "../src/lib/server/editorial/model";
 import { linkCardHtml } from "../src/lib/server/editorial/link-card";
 import { seal, unseal, sha256 } from "../src/lib/server/editorial/crypto";
 import { assertEnabled, resourceUrl, type Principal } from "../src/lib/server/editorial/config";
@@ -137,6 +137,21 @@ test("several link cards can be prepared in an existing article without a duplic
   const plan=await service.prepare(owner,{operation:"update",id:chapterId,expectedVersion:versionOf(chapter),changes:{description:{fr:description}}});
   assert.equal(plan.mediaPreserved,true);
   assert.ok((plan.changedFields as string[]).includes("description"));
+});
+test("a frame can be removed or replaced only when its identifier is explicit",async()=>{
+  const {data}=await fixture();
+  const base={operation:"update" as const,id:chapterId,expectedVersion:versionOf(chapter)};
+  const withoutMarker=updated.replace(`<p>[[MEDIA:${videoId}]]</p>`,"");
+  assert.throws(()=>buildPost(data,{...base,changes:{description:{fr:withoutMarker},inlineMedia:[]}}),/removeInlineMedia/);
+  const removed=buildPost(data,{...base,removeInlineMedia:[videoId],changes:{description:{fr:withoutMarker},inlineMedia:[]}});
+  assert.deepEqual(removed.after.inlineMedia,[]);
+  assert.equal(removed.after.bookCoverUrl,chapter.bookCoverUrl);
+  assert.equal("removeInlineMedia" in removed.after,false);
+  const image={id:videoId,type:"image" as const,url:"https://media.patrickroziel.com/patrick-roziel/social/editorial/graphique.png",alt:"Infographie"};
+  assert.throws(()=>buildPost(data,{...base,changes:{inlineMedia:[image]}}),/replaceInlineMedia/);
+  const replaced=buildPost(data,{...base,replaceInlineMedia:[videoId],changes:{inlineMedia:[image]}});
+  assert.equal(replaced.after.inlineMedia?.[0]?.type,"image");
+  assert.match(JSON.stringify(replaced.after.description),/\[\[MEDIA:/);
 });
 test("R2 PDF carousel survives the existing display normalizer",()=>{
   const media=[{id:"carousel_123",type:"carousel",title:"PDF",items:[{id:"document_123",type:"file",url:"https://media.patrickroziel.com/test.pdf"}]}];assert.deepEqual(normalizeInlinePostMedia(media),media);

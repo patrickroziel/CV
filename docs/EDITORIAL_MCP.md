@@ -14,7 +14,7 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | --- | --- |
 | `editorial_list` | Recherche et liste, brouillons compris |
 | `editorial_get` | Publication complète, médias et empreinte de version |
-| `editorial_prepare` | Validation et plan de modification, sans publication |
+| `editorial_prepare` | Validation et plan de modification, sans publication. `removeInlineMedia` supprime un encadré nommé ; `replaceInlineMedia` le remplace. |
 | `editorial_commit` | Sauvegarde, écriture conditionnelle, puis vérification automatique |
 | `editorial_verify` | Vérification R2, API publique, empreinte de la page et fichiers R2 |
 | `editorial_prepare_restore` | Plan de restauration d'une seule publication |

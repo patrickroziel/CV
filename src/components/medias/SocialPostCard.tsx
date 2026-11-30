@@ -15,7 +15,7 @@ import { notePartAnchor, notePartTitles } from "@/components/medias/ArticlePartN
 import type { SocialPost, FeaturedEmbed } from "@/lib/types";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
-import { displayImageUrl } from "@/lib/display-image";
+import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { cn } from "@/lib/utils";
 
 function PostPreview({ html, title, inlineMedia }: { html: string; title: string; inlineMedia?: SocialPost["inlineMedia"] }) {
@@ -149,11 +149,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
 
           {!teaser && featured && <FeaturedMedia media={featured} title={title} />}
           {!teaser && post.fileKind === "image" && post.fileUrl && post.fileUrl !== post.bookCoverUrl &&
-            post.fileUrl !== featured?.url && <div className="relative aspect-video w-full max-h-[420px] overflow-hidden rounded-2xl border border-white/10 bg-black/40">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={displayImageUrl(post.fileUrl, 1200)} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
-            </div>
-          }
+            post.fileUrl !== featured?.url && <ArticleInlineImage src={post.fileUrl} alt={title} />}
 
           {teaser ? (
             <p className="text-sm leading-7 text-zinc-400">{TEASER_PUBLIC_LINE}</p>

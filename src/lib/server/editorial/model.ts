@@ -42,6 +42,8 @@ export const prepareSchema = z.object({
   expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
   section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
   status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
+  removeInlineMedia: z.array(mediaId).max(20).optional().describe("Identifiants d’encadrés ou de médias à supprimer explicitement. Fournir inlineMedia sans ces éléments et retirer leurs marqueurs [[MEDIA:id]]."),
+  replaceInlineMedia: z.array(mediaId).max(20).optional().describe("Identifiants dont le contenu peut changer, par exemple un encadré texte remplacé par une infographie. Conserver le marqueur et tous les médias non listés."),
   changes: changesSchema,
 }).strict();
 export type PrepareInput = z.infer<typeof prepareSchema>;
@@ -93,7 +95,7 @@ function mediaUrls(post: SocialPost): string[] {
     ...(post.inlineMedia ?? []).flatMap((m) => m.type === "text" ? [] : m.type === "carousel" ? m.items.map((i) => i.url) : [m.url]),
   ].filter((v): v is string => Boolean(v));
 }
-function validateNewMedia(next: SocialPost, before: SocialPost | null) {
+function validateNewMedia(next: SocialPost, before: SocialPost | null, explicit: { remove: Set<string>; replace: Set<string> }) {
   const old = new Set(before ? mediaUrls(before) : []);
   for (const value of mediaUrls(next).filter((u) => !old.has(u))) {
     const u = new URL(value);
@@ -104,10 +106,18 @@ function validateNewMedia(next: SocialPost, before: SocialPost | null) {
     if (u.origin !== mediaOrigin && !allowed.includes(host)&&!privateAsset) throw new EditorialError("media_source", "Importer ce média avec editorial_import_url ou editorial_import_file avant de l’intégrer.");
     if (u.username || u.password) throw new EditorialError("media_source", "URL de média invalide.");
   }
-  // Omission never removes a media item. Replacements require a separate explicit editorial task.
+  for (const id of explicit.remove) {
+    if (explicit.replace.has(id)) throw new EditorialError("media_conflict", `Choisir soit la suppression, soit le remplacement de ${id}.`);
+    if (!(before?.inlineMedia ?? []).some((item) => item.id === id)) throw new EditorialError("unknown_media", `Suppression impossible : ${id} n’existe pas.`);
+  }
   for (const item of before?.inlineMedia ?? []) {
-    const kept = next.inlineMedia?.find((m) => m.id === item.id);
-    if (!kept || stableJson(kept) !== stableJson(item)) throw new EditorialError("media_preservation", `Conserver le média existant ${item.id}. Ajouter les nouveaux médias sans remplacer les anciens.`);
+    if (explicit.remove.has(item.id)) {
+      if (next.inlineMedia?.some((media) => media.id === item.id)) throw new EditorialError("media_not_removed", `Retirer ${item.id} de inlineMedia, puisqu’il est indiqué dans removeInlineMedia.`);
+      continue;
+    }
+    const kept = next.inlineMedia?.find((media) => media.id === item.id);
+    if (!kept) throw new EditorialError("media_preservation", `Conserver le média existant ${item.id}. Pour le supprimer, indiquer removeInlineMedia.`);
+    if (stableJson(kept) !== stableJson(item) && !explicit.replace.has(item.id)) throw new EditorialError("media_preservation", `Conserver le média existant ${item.id}. Pour le remplacer, indiquer replaceInlineMedia.`);
   }
   const ids = new Set<string>();
   for (const media of next.inlineMedia ?? []) {
@@ -117,6 +127,11 @@ function validateNewMedia(next: SocialPost, before: SocialPost | null) {
   for (const [locale, text] of Object.entries(typeof next.description === "string" ? { fr: next.description } : next.description)) {
     const previous = typeof before?.description === "string" ? before.description : before?.description?.[locale as "fr"] ?? "";
     for (const marker of previous.match(/\[\[MEDIA:[a-zA-Z0-9_-]{8,80}\]\]/g) ?? []) {
+      const id = marker.slice("[[MEDIA:".length, -2);
+      if (explicit.remove.has(id)) {
+        if (text.includes(marker)) throw new EditorialError("media_marker_present", `Retirer le marqueur ${marker} du texte, puisque ce média est supprimé.`);
+        continue;
+      }
       if (!text.includes(marker)) throw new EditorialError("media_marker_missing", `Le texte doit conserver le marqueur ${marker} pour préserver l’intégration existante.`);
     }
     for (const [,id] of text.matchAll(/\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]/g)) {
@@ -158,6 +173,6 @@ export function buildPost(data: PortfolioData, input: PrepareInput): { before: S
     (p.category==="Livre" && after.category==="Livre" && getL(p.subtitle).trim() && normalize(getL(p.subtitle))===normalize(getL(after.title)))
   ));
   if (duplicate) throw new EditorialError("duplicate_publication", `Publication déjà présente : ${duplicate.id}. Aucune duplication.`, 409);
-  validateNewMedia(after, before);
+  validateNewMedia(after, before, { remove: new Set(input.removeInlineMedia ?? []), replace: new Set(input.replaceInlineMedia ?? []) });
   return { before, after };
 }
