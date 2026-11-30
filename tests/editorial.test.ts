@@ -143,7 +143,7 @@ test("a frame can be removed or replaced only when its identifier is explicit",a
   const base={operation:"update" as const,id:chapterId,expectedVersion:versionOf(chapter)};
   const withoutMarker=updated.replace(`<p>[[MEDIA:${videoId}]]</p>`,"");
   assert.throws(()=>buildPost(data,{...base,changes:{description:{fr:withoutMarker},inlineMedia:[]}}),/removeInlineMedia/);
-  const removed=buildPost(data,{...base,removeInlineMedia:[videoId],changes:{description:{fr:withoutMarker},inlineMedia:[]}});
+  const removed=buildPost(data,{...base,changes:{description:{fr:withoutMarker},inlineMedia:[],removeInlineMedia:[videoId]}});
   assert.deepEqual(removed.after.inlineMedia,[]);
   assert.equal(removed.after.bookCoverUrl,chapter.bookCoverUrl);
   assert.equal("removeInlineMedia" in removed.after,false);

@@ -26,6 +26,7 @@ const inline = z.union([
   z.object({ id: mediaId, type: z.literal("carousel"), title: z.string().max(160), items: z.array(carouselItem).min(1).max(24) }).strict(),
   z.object({ id: mediaId, type: z.literal("text"), title: z.string().max(160), body: z.string().max(40_000), format: z.literal("rich").optional() }).strict(),
 ]);
+const inlineIdList = z.array(z.string()).optional();
 export const changesSchema = z.object({
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
@@ -33,6 +34,8 @@ export const changesSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   bookCoverUrl: url.nullable().optional(), bookCoverName: z.string().max(255).nullable().optional(), coverSource: z.enum(["wip", "web", "cloudflare"]).nullable().optional(),
   featuredEmbed: embed.nullable().optional(), youtubeUrl: url.nullable().optional(), inlineMedia: z.array(inline).max(50).optional(),
+  removeInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à supprimer. Les retirer aussi de inlineMedia et supprimer leurs marqueurs dans description."),
+  replaceInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à remplacer. Conserver leur marqueur et laisser tous les autres médias inchangés."),
   fileUrl: url.nullable().optional(), fileKind: z.enum(["pdf", "image"]).nullable().optional(), fileName: z.string().max(255).nullable().optional(),
   bookPdfUrl: url.nullable().optional(), bookPdfName: z.string().max(255).nullable().optional(),
 }).strict();
@@ -42,8 +45,8 @@ export const prepareSchema = z.object({
   expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
   section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
   status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
-  removeInlineMedia: z.array(mediaId).max(20).optional().describe("Identifiants d’encadrés ou de médias à supprimer explicitement. Fournir inlineMedia sans ces éléments et retirer leurs marqueurs [[MEDIA:id]]."),
-  replaceInlineMedia: z.array(mediaId).max(20).optional().describe("Identifiants dont le contenu peut changer, par exemple un encadré texte remplacé par une infographie. Conserver le marqueur et tous les médias non listés."),
+  removeInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à supprimer. Accepte aussi a la racine, en plus de changes."),
+  replaceInlineMedia: inlineIdList.describe("Identifiants exacts des encadrés à remplacer. Accepte aussi a la racine, en plus de changes."),
   changes: changesSchema,
 }).strict();
 export type PrepareInput = z.infer<typeof prepareSchema>;
@@ -94,6 +97,13 @@ function mediaUrls(post: SocialPost): string[] {
   return [post.bookCoverUrl, post.bookPdfUrl, post.fileUrl, post.youtubeUrl, post.featuredEmbed?.url,
     ...(post.inlineMedia ?? []).flatMap((m) => m.type === "text" ? [] : m.type === "carousel" ? m.items.map((i) => i.url) : [m.url]),
   ].filter((v): v is string => Boolean(v));
+}
+const MEDIA_ID = /^[a-zA-Z0-9_-]{8,80}$/;
+function mediaIdSet(...groups: Array<string[] | undefined>) {
+  const ids = groups.flatMap((group) => group ?? []);
+  if (ids.length > 20) throw new EditorialError("media_id", "Vingt identifiants maximum.");
+  for (const id of ids) if (!MEDIA_ID.test(id)) throw new EditorialError("media_id", `Identifiant refusé : ${id}.`);
+  return new Set(ids);
 }
 function validateNewMedia(next: SocialPost, before: SocialPost | null, explicit: { remove: Set<string>; replace: Set<string> }) {
   const old = new Set(before ? mediaUrls(before) : []);
@@ -152,8 +162,9 @@ export function buildPost(data: PortfolioData, input: PrepareInput): { before: S
   for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const)
     if (input.changes[field] !== undefined) for (const text of values(input.changes[field])) validateRichText(text);
   for (const item of input.changes.inlineMedia ?? []) if (item.type === "text" && item.format === "rich") validateRichText(item.body);
-  const base: SocialPost = before ?? { id: input.id, universe: input.section === "scope" ? "air" : "notes", title: "", description: "", date: new Date().toISOString().slice(0,10), youtubeUrl: null, fileUrl: null, fileKind: null, fileName: null, tags: [], visible: false, order: Math.min(0, ...data.socialPosts.map((p) => p.order)) - 1 };
-  const after = { ...base, ...input.changes } as SocialPost;
+const base: SocialPost = before ?? { id: input.id, universe: input.section === "scope" ? "air" : "notes", title: "", description: "", date: new Date().toISOString().slice(0,10), youtubeUrl: null, fileUrl: null, fileKind: null, fileName: null, tags: [], visible: false, order: Math.min(0, ...data.socialPosts.map((p) => p.order)) - 1 };
+  const { removeInlineMedia: changeRemove, replaceInlineMedia: changeReplace, ...contentChanges } = input.changes;
+  const after = { ...base, ...contentChanges } as SocialPost;
   // A locale patch updates only supplied locales. Other translations remain byte-for-byte intact.
   for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const) {
     const value = input.changes[field];
@@ -173,6 +184,6 @@ export function buildPost(data: PortfolioData, input: PrepareInput): { before: S
     (p.category==="Livre" && after.category==="Livre" && getL(p.subtitle).trim() && normalize(getL(p.subtitle))===normalize(getL(after.title)))
   ));
   if (duplicate) throw new EditorialError("duplicate_publication", `Publication déjà présente : ${duplicate.id}. Aucune duplication.`, 409);
-  validateNewMedia(after, before, { remove: new Set(input.removeInlineMedia ?? []), replace: new Set(input.replaceInlineMedia ?? []) });
+  validateNewMedia(after, before, { remove: mediaIdSet(input.removeInlineMedia, changeRemove), replace: mediaIdSet(input.replaceInlineMedia, changeReplace) });
   return { before, after };
 }
