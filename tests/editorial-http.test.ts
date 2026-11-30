@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { POST, GET as mcpGet } from "../src/app/api/editorial/mcp/route";
 import { GET as metadata } from "../src/app/.well-known/oauth-protected-resource/route";
 import { GET as issuer } from "../src/app/.well-known/oauth-authorization-server/route";
-import { validateBrowserOrigin } from "../src/lib/server/editorial/http";
+import { returnToClientHtml, validateBrowserOrigin } from "../src/lib/server/editorial/http";
 import { verifyPublication } from "../src/lib/server/editorial/verify";
 import { editorialService } from "../src/lib/server/editorial/adapter";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
@@ -34,6 +34,13 @@ test("MCP rejects foreign origins, batches, invalid JSON, oversized bodies and f
   assert.equal((await POST(request({data:"x".repeat(3_000_001)}))).status,413);
   assert.equal((await POST(request({jsonrpc:"2.0",id:1,method:"tools/list"},{Authorization:"Bearer forged"}))).status,401);
   assert.equal(mcpGet().status,405);
+});
+test("accepted consent stays on our site and only links back to ChatGPT",()=>{
+  const redirect="https://chatgpt.com/connector_platform_oauth_redirect?code=abc&state=xyz&iss=https://patrickroziel.com";
+  const html=returnToClientHtml(redirect);
+  assert.match(html,/Revenir à ChatGPT/);
+  assert.match(html,/code=abc&amp;state=xyz/);
+  assert.throws(()=>returnToClientHtml("https://evil.example/callback"),/Retour/);
 });
 test("consent POST from a foreign origin is refused before any form check",()=>{
   assert.throws(()=>validateBrowserOrigin(new Request("https://editorial-preview.example/api/editorial/oauth/authorize",{method:"POST",headers:{Origin:"https://evil.example"}})),/Origine interdite/);

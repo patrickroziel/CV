@@ -24,3 +24,10 @@ export function validateBrowserOrigin(request: Request) {
   if (origin!==editorialBase()) throw new EditorialError("origin","Origine interdite.",403);
 }
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+
+export function returnToClientHtml(redirect: string) {
+  const target=new URL(redirect);
+  if (target.protocol!=="https:" || target.origin!=="https://chatgpt.com") throw new EditorialError("invalid_redirect_uri","Retour non autorisé.",400);
+  const safe=escapeHtml(redirect);
+  return `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="0;url=${safe}"><title>Retour à ChatGPT</title><body style="font:20px -apple-system,sans-serif;margin:24px"><main><h1>Connexion acceptée</h1><p>Ne touchez pas la croix. Si ChatGPT ne s’ouvre pas, touchez le bouton.</p><p><a href="${safe}" style="display:block;background:#111;color:#fff;text-align:center;padding:18px;border-radius:12px;text-decoration:none">Revenir à ChatGPT</a></p></main></body></html>`;
+}

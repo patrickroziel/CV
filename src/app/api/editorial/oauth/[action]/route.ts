@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { editorialOAuth } from "@/lib/server/editorial/adapter";
 import { assertEnabled, EditorialError, editorialBase } from "@/lib/server/editorial/config";
-import { errorResponse, escapeHtml, limitedText, privateHeaders, validateBrowserOrigin } from "@/lib/server/editorial/http";
+import { errorResponse, escapeHtml, limitedText, privateHeaders, returnToClientHtml, validateBrowserOrigin } from "@/lib/server/editorial/http";
 import { sha256 } from "@/lib/server/editorial/crypto";
 import { authConfigured, isBackofficeAdmin } from "@/lib/server/backoffice-auth";
 
@@ -56,7 +56,7 @@ export async function POST(request:Request, context:Context) {
     console.info(JSON.stringify({event:"editorial_consent",cookie:consent.cookie,cookieCorrespondance:consent.cookieCorrespondance,formulaire:consent.formulaire}));
     if(!consent.ok)throw new EditorialError("csrf","Ce formulaire n’est plus valable. Revenez dans ChatGPT, touchez Connecter, puis Autoriser cette connexion.",403);
     const response= form.get("decision")==="allow"
-      ? NextResponse.redirect(await editorialOAuth.authorize(id,true),{status:303,headers:privateHeaders})
+      ? new NextResponse(returnToClientHtml(await editorialOAuth.authorize(id,true)),{status:200,headers:{...privateHeaders,"Referrer-Policy":"strict-origin","Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"}})
       : new NextResponse("Connexion refusée. Vous pouvez fermer cette page.",{status:403,headers:privateHeaders});
     response.cookies.set(CSRF_COOKIE,"",{...consentCookie,maxAge:0});
     return response;
