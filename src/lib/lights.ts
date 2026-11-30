@@ -14,6 +14,9 @@ export type LightCard = {
   file: boolean;
   href: string | null;
   source: string | null;
+  author: string;
+  quoteSource: string;
+  sourceUrl: string | null;
   ownId: string | null;
   ratio: LightRatio;
   postedAt: string;
@@ -42,7 +45,17 @@ export function normalizeLightNotes(raw: unknown): LightNote[] {
     if (kind !== "words" && kind !== "quote" && !url) continue;
     const date = typeof row.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.date) ? row.date : "";
     const postedAt = typeof row.postedAt === "string" && /^\d{4}-\d{2}-\d{2}T/.test(row.postedAt) ? row.postedAt : "";
-    notes.push({ id, kind, text, url, date, visible: row.visible !== false, ratio: ratioOf(row.ratio), ...(postedAt ? { postedAt } : {}), ...(thumb ? { thumb } : {}) });
+    const author = kind === "quote" && typeof row.author === "string" ? row.author.replace(/\s+/g, " ").trim().slice(0, 160) : "";
+    const source = kind === "quote" && typeof row.source === "string" ? row.source.replace(/\s+/g, " ").trim().slice(0, 240) : "";
+    const sourceUrl = kind === "quote" && typeof row.sourceUrl === "string" && row.sourceUrl.trim().startsWith("https://") ? row.sourceUrl.trim().slice(0, 400) : "";
+    notes.push({
+      id, kind, text, url, date, visible: row.visible !== false, ratio: ratioOf(row.ratio),
+      ...(postedAt ? { postedAt } : {}),
+      ...(thumb ? { thumb } : {}),
+      ...(author ? { author } : {}),
+      ...(source ? { source } : {}),
+      ...(sourceUrl ? { sourceUrl } : {}),
+    });
   }
   return notes;
 }
@@ -88,14 +101,14 @@ function socialUrl(url: string | null | undefined, host: "x" | "instagram") {
 function videoCard(partial: { id: string; text: string; date: string; href: string | null; source: string | null; watchUrl: string }): LightCard | null {
   const id = youtubeVideoId(partial.watchUrl);
   if (id) {
-    return { ...partial, kind: "video", mediaUrl: partial.watchUrl, thumb: youtubeThumb(partial.watchUrl), embed: youtubeEmbedUrl(partial.watchUrl), file: false, ownId: null, ratio: "original", postedAt: "" };
+    return { ...partial, kind: "video", mediaUrl: partial.watchUrl, thumb: youtubeThumb(partial.watchUrl), embed: youtubeEmbedUrl(partial.watchUrl), file: false, ownId: null, ratio: "original", postedAt: "", author: "", quoteSource: "", sourceUrl: null };
   }
   const vimeo = vimeoEmbedUrl(partial.watchUrl);
   if (vimeo) {
-    return { ...partial, kind: "video", mediaUrl: partial.watchUrl, thumb: vimeoThumb(partial.watchUrl), embed: vimeo, file: false, ownId: null, ratio: "original", postedAt: "" };
+    return { ...partial, kind: "video", mediaUrl: partial.watchUrl, thumb: vimeoThumb(partial.watchUrl), embed: vimeo, file: false, ownId: null, ratio: "original", postedAt: "", author: "", quoteSource: "", sourceUrl: null };
   }
   if (!fileVideo(partial.watchUrl)) return null;
-  return { ...partial, kind: "video", mediaUrl: partial.watchUrl, thumb: null, embed: null, file: true, ownId: null, ratio: "original", postedAt: "" };
+  return { ...partial, kind: "video", mediaUrl: partial.watchUrl, thumb: null, embed: null, file: true, ownId: null, ratio: "original", postedAt: "", author: "", quoteSource: "", sourceUrl: null };
 }
 
 function fromPost(post: SocialPost, titleOf: (value: Translatable | undefined, fallback: string) => string): LightCard[] {
@@ -128,17 +141,17 @@ function fromPost(post: SocialPost, titleOf: (value: Translatable | undefined, f
   const addImage = (url: string | null | undefined) => {
     const image = imageUrl(url);
     if (!image) return;
-    push({ id: `${post.id}-img-${image}`, kind: "image", text, date, mediaUrl: image, thumb: image, embed: null, file: false, href, source, ownId: null, ratio: "original", postedAt: "" });
+    push({ id: `${post.id}-img-${image}`, kind: "image", text, date, mediaUrl: image, thumb: image, embed: null, file: false, href, source, author: "", quoteSource: "", sourceUrl: null, ownId: null, ratio: "original", postedAt: "" });
   };
   const addSocial = (url: string | null | undefined) => {
     const x = socialUrl(url, "x");
     if (x) {
-      push({ id: `${post.id}-x-${x}`, kind: "x", text, date, mediaUrl: x, thumb: null, embed: null, file: false, href, source, ownId: null, ratio: "original", postedAt: "" });
+      push({ id: `${post.id}-x-${x}`, kind: "x", text, date, mediaUrl: x, thumb: null, embed: null, file: false, href, source, author: "", quoteSource: "", sourceUrl: null, ownId: null, ratio: "original", postedAt: "" });
       return;
     }
     const instagram = socialUrl(url, "instagram");
     if (instagram) {
-      push({ id: `${post.id}-ig-${instagram}`, kind: "instagram", text, date, mediaUrl: instagram, thumb: null, embed: instagramEmbed(instagram), file: false, href, source, ownId: null, ratio: "original", postedAt: "" });
+      push({ id: `${post.id}-ig-${instagram}`, kind: "instagram", text, date, mediaUrl: instagram, thumb: null, embed: instagramEmbed(instagram), file: false, href, source, author: "", quoteSource: "", sourceUrl: null, ownId: null, ratio: "original", postedAt: "" });
     }
   };
 
@@ -197,10 +210,10 @@ function fromNote(note: LightNote, order = 0): LightCard {
   if (note.kind === "video" && url) {
     const card = videoCard({ id: note.id, text: note.text, date: note.date, href: null, source: null, watchUrl: url });
     if (card) return { ...card, id: note.id, ownId: note.id, ratio: ratioOf(note.ratio), postedAt, thumb: note.thumb || card.thumb };
-    return { id: note.id, kind: "video", text: note.text, date: note.date, mediaUrl: url, thumb: note.thumb ?? null, embed: null, file: true, href: null, source: null, ownId: note.id, ratio: ratioOf(note.ratio), postedAt };
+    return { id: note.id, kind: "video", text: note.text, date: note.date, mediaUrl: url, thumb: note.thumb ?? null, embed: null, file: true, href: null, source: null, author: "", quoteSource: "", sourceUrl: null, ownId: note.id, ratio: ratioOf(note.ratio), postedAt };
   }
   if (note.kind === "instagram" && url) {
-    return { id: note.id, kind: "instagram", text: note.text, date: note.date, mediaUrl: url, thumb: null, embed: instagramEmbed(url), file: false, href: null, source: null, ownId: note.id, ratio: ratioOf(note.ratio), postedAt };
+    return { id: note.id, kind: "instagram", text: note.text, date: note.date, mediaUrl: url, thumb: null, embed: instagramEmbed(url), file: false, href: null, source: null, author: "", quoteSource: "", sourceUrl: null, ownId: note.id, ratio: ratioOf(note.ratio), postedAt };
   }
   return {
     id: note.id,
@@ -213,10 +226,55 @@ function fromNote(note: LightNote, order = 0): LightCard {
     file: note.kind === "video",
     href: null,
     source: null,
+    author: note.kind === "quote" ? note.author ?? "" : "",
+    quoteSource: note.kind === "quote" ? note.source ?? "" : "",
+    sourceUrl: note.kind === "quote" ? note.sourceUrl ?? null : null,
     ownId: note.id,
     ratio: ratioOf(note.ratio),
     postedAt,
   };
+}
+
+function clip(value: string, max: number) {
+  return value.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+export type LightQuoteInput = {
+  operation: "create" | "update";
+  id: string;
+  quote: string;
+  author: string;
+  source: string;
+  sourceUrl: string;
+  visible: boolean;
+};
+
+/** Build the next Lights list for one citation. Other notes stay untouched. */
+export function applyLightQuote(notes: LightNote[], input: LightQuoteInput, now = new Date()) {
+  const text = clip(input.quote, 500);
+  if (!text) throw new Error("quote_required");
+  const author = clip(input.author, 160);
+  const source = clip(input.source, 240);
+  const rawUrl = input.sourceUrl.trim();
+  if (rawUrl && !rawUrl.startsWith("https://")) throw new Error("source_url");
+  const sourceUrl = rawUrl.slice(0, 400);
+  const index = notes.findIndex((note) => note.id === input.id);
+  if (input.operation === "create") {
+    if (index >= 0) throw new Error("already_exists");
+    const note: LightNote = {
+      id: input.id, kind: "quote", text, url: null, date: now.toISOString().slice(0, 10), postedAt: now.toISOString(), visible: input.visible, ratio: "original",
+      ...(author ? { author } : {}), ...(source ? { source } : {}), ...(sourceUrl ? { sourceUrl } : {}),
+    };
+    return [note, ...notes];
+  }
+  if (index < 0) throw new Error("not_found");
+  const current = notes[index];
+  if (!current || current.kind !== "quote") throw new Error("not_a_quote");
+  const next: LightNote = { ...current, text, visible: input.visible };
+  if (author) next.author = author; else delete next.author;
+  if (source) next.source = source; else delete next.source;
+  if (sourceUrl) next.sourceUrl = sourceUrl; else delete next.sourceUrl;
+  return notes.map((note, position) => position === index ? next : note);
 }
 
 export function collectLightCards(input: {

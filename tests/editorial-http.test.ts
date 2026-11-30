@@ -19,7 +19,7 @@ test("MCP initializes anonymously without reading private R2 data",async()=>{
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
-  const tools=data.result.tools;assert.equal(tools.length,13);
+  const tools=data.result.tools;assert.equal(tools.length,14);
   const prepare=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;format?:string;anyOf?:unknown}>}})=>t.name==="editorial_prepare");
   assert.equal(prepare.inputSchema.required.includes("removeInlineMedia"),false);
   assert.equal(prepare.inputSchema.required.includes("replaceInlineMedia"),false);
@@ -38,6 +38,11 @@ test("MCP tool discovery includes OAuth metadata and accurate write annotations"
   assert.equal(importer.inputSchema.properties.url.type,"string");
   assert.equal(importer.inputSchema.properties.url.format,undefined);
   assert.equal(Object.keys(importer.inputSchema.properties).length,1);
+  const quote=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string}>}})=>t.name==="editorial_light_quote");
+  for (const field of ["quote","author","source","sourceUrl"]) {
+    assert.ok(quote.inputSchema.required.includes(field));
+    assert.equal(quote.inputSchema.properties[field].type,"string");
+  }
   assert.deepEqual(tools.find((t:{name:string})=>t.name==="editorial_import_file")._meta["openai/fileParams"],["file"]);
   assert.equal(tools.find((t:{name:string})=>t.name==="editorial_get").annotations.readOnlyHint,true);
   const commit=tools.find((t:{name:string})=>t.name==="editorial_commit");assert.equal(commit.annotations.readOnlyHint,false);assert.equal(commit.annotations.idempotentHint,true);assert.ok(commit._meta.securitySchemes[0].scopes.includes("editorial:publish"));

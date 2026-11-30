@@ -841,6 +841,12 @@ export type LightNote = {
   kind: LightKind;
   /** A few words, a caption, or the quote. */
   text: string;
+  /** Author of a citation. Absent on older quotes. */
+  author?: string;
+  /** Work, media, interview or event, with an optional date. */
+  source?: string;
+  /** Original source address. The public page shows the source name, not this URL. */
+  sourceUrl?: string;
   /** Image, video, X or Instagram address. Empty for words and quotes. */
   url: string | null;
   /** Still taken from a video, so the feed can show a preview before play. */

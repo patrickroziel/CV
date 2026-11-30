@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { SocialPost } from "@/lib/types";
+import type { LightNote, SocialPost } from "@/lib/types";
 import type { StoredContent } from "@/lib/server/portfolio-db";
+import { applyLightQuote, type LightQuoteInput } from "@/lib/lights";
 import { EditorialError, requireScope, type Principal } from "./config";
 import { sha256 } from "./crypto";
 import { buildPost, contentHash, pathOf, prepareSchema, stableJson, statusOf, versionOf, type PrepareInput } from "./model";
@@ -83,5 +84,25 @@ export class EditorialService {
     const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now()+60*60*1000, input: { operation:"update", id:post.id, expectedVersion: args.expectedVersion, changes:{} }, beforeVersion: args.expectedVersion, after: backup.before, contentSha256: contentHash(backup.before), restoreBackupId: backup.id };
     await this.store.write(`editorial-plan-${id}`, plan, null);
     return { planId:id, contentSha256:plan.contentSha256, id:post.id, path:pathOf(post), restoredVersion:versionOf(backup.before), changedFields:"Publication ciblée uniquement ; interactions et autres contenus conservés." };
+  }
+  async publishLightQuote(principal: Principal, raw: LightQuoteInput) {
+    requireScope(principal, "editorial:write"); this.canWrite();
+    if (raw.visible) requireScope(principal, "editorial:publish");
+    const current = await this.current();
+    const notes = Array.isArray(current.value.data.lightNotes) ? current.value.data.lightNotes : [];
+    let next: LightNote[];
+    try { next = applyLightQuote(notes, raw); }
+    catch (error) {
+      const code = error instanceof Error ? error.message : "light_quote";
+      const message = code === "quote_required" ? "La citation est requise." : code === "source_url" ? "Le lien doit commencer par https://." : code === "already_exists" ? "Cette citation existe déjà. Utiliser update." : code === "not_found" ? "Citation introuvable. Aucune création automatique." : code === "not_a_quote" ? "Cette publication Lights n’est pas une citation et n’a pas été modifiée." : "Citation refusée.";
+      throw new EditorialError(code === "not_found" || code === "already_exists" || code === "not_a_quote" ? code : "light_quote", message, code === "not_found" ? 404 : 409);
+    }
+    const backupId = randomUUID();
+    await this.store.write(`editorial-backup-${backupId}`, { id: backupId, postId: raw.id, before: notes.find((note) => note.id === raw.id) ?? null, createdAt: new Date().toISOString(), snapshot: current.value }, null);
+    const saved: StoredContent = { ...current.value, revision: current.value.revision + 1, savedAt: Date.now(), writeSeq: (current.value.writeSeq ?? 0) + 1, data: { ...current.value.data, lightNotes: next } };
+    await this.store.write("portfolio", saved, current.etag);
+    this.invalidate();
+    const note = next.find((item) => item.id === raw.id);
+    return { id: raw.id, kind: "quote" as const, quote: note?.text ?? "", author: note?.author ?? "", source: note?.source ?? "", sourceUrl: note?.sourceUrl ?? "", status: note?.visible ? "published" as const : "draft" as const, backupId };
   }
 }

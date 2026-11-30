@@ -85,6 +85,12 @@ function shareUrlOf(item: LightCard) {
 }
 
 function embedOf(item: LightCard, id: string): InlinePostMedia | null {
+  if (item.kind === "quote" && item.text) {
+    const lines = [`« ${item.text} »`];
+    if (item.author) lines.push(item.author);
+    if (item.quoteSource) lines.push(item.quoteSource);
+    return { id, type: "text", title: "", body: lines.join("\n") };
+  }
   if ((item.kind === "words" || item.kind === "quote") && item.text) {
     return { id, type: "text", title: "", body: item.text };
   }
@@ -191,10 +197,61 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
   return null;
 }
 
+function QuoteBody({ item }: { item: LightCard }) {
+  return (
+    <div>
+      {item.text ? <p className="font-serif text-lg leading-snug text-white">« {item.text} »</p> : null}
+      {item.author ? <p className="mt-2 text-sm font-bold text-white">{item.author}</p> : null}
+      {item.quoteSource ? (
+        item.sourceUrl ? (
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs text-white/55 underline-offset-2 hover:text-white hover:underline">{item.quoteSource}</a>
+        ) : (
+          <p className="mt-1 text-xs text-white/55">{item.quoteSource}</p>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function QuoteEditor({ item, onSave }: { item: LightCard; onSave: (partial: { text: string; author: string; source: string; sourceUrl?: string }) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(item.text);
+  const [author, setAuthor] = useState(item.author);
+  const [source, setSource] = useState(item.quoteSource);
+  const [sourceUrl, setSourceUrl] = useState(item.sourceUrl ?? "");
+  const [error, setError] = useState("");
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-[11px] font-semibold text-cyan-100">Modifier</button>;
+  return (
+    <form className="mt-2 grid w-full gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      const quote = text.replace(/\s+/g, " ").trim();
+      const link = sourceUrl.trim();
+      if (!quote) { setError("Écris la citation."); return; }
+      if (link && !link.startsWith("https://")) { setError("Le lien doit commencer par https://"); return; }
+      onSave({ text: quote, author: author.replace(/\s+/g, " ").trim(), source: source.replace(/\s+/g, " ").trim(), sourceUrl: link || undefined });
+      setError("");
+      setOpen(false);
+    }}>
+      <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={500} placeholder="Citation" className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={160} placeholder="Nom" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={240} placeholder="Source" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      <input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} maxLength={400} placeholder="Lien https://" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      {error ? <p className="text-sm text-red-200">{error}</p> : null}
+      <div className="flex gap-2">
+        <button type="submit" className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-zinc-950">Enregistrer</button>
+        <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-zinc-300">Annuler</button>
+      </div>
+    </form>
+  );
+}
+
 function LightComposer() {
   const { addLightNote } = usePortfolio();
   const [kind, setKind] = useState<LightKind>("words");
   const [text, setText] = useState("");
+  const [author, setAuthor] = useState("");
+  const [source, setSource] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [url, setUrl] = useState("");
   const [thumb, setThumb] = useState<string | null>(null);
   const [ratio, setRatio] = useState<LightRatio>("original");
@@ -227,10 +284,15 @@ function LightComposer() {
   }
 
   function publish() {
-    const words = text.replace(/\s+/g, " ").trim();
+    const words = (kind === "quote" ? text : text).replace(/\s+/g, " ").trim();
     let link = url.trim();
     if ((kind === "words" || kind === "quote") && !words) {
-      setError("Écris quelques mots.");
+      setError(kind === "quote" ? "Écris la citation." : "Écris quelques mots.");
+      return;
+    }
+    const origin = sourceUrl.trim();
+    if (kind === "quote" && origin && !origin.startsWith("https://")) {
+      setError("Le lien de la source doit commencer par https://");
       return;
     }
     if (needsUrl && kind !== "x" && !link.startsWith("https://")) {
@@ -257,8 +319,14 @@ function LightComposer() {
       date: today(),
       postedAt: new Date().toISOString(),
       visible: true,
+      ...(kind === "quote" && author.trim() ? { author: author.replace(/\s+/g, " ").trim() } : {}),
+      ...(kind === "quote" && source.trim() ? { source: source.replace(/\s+/g, " ").trim() } : {}),
+      ...(kind === "quote" && origin ? { sourceUrl: origin } : {}),
     });
     setText("");
+    setAuthor("");
+    setSource("");
+    setSourceUrl("");
     setUrl("");
     setThumb(null);
     setError("");
@@ -274,14 +342,23 @@ function LightComposer() {
           </button>
         ))}
       </div>
+      {kind === "quote" ? (
+        <div className="grid gap-2">
+          <textarea value={text} onChange={(event) => setText(event.target.value)} rows={4} maxLength={500} placeholder="Citation" className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={160} placeholder="Nom" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={240} placeholder="Source — média, ouvrage, interview ou événement" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} maxLength={400} placeholder="Lien de la source, https://" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+        </div>
+      ) : (
       <textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
-        rows={kind === "quote" ? 4 : 2}
+        rows={2}
         maxLength={500}
-        placeholder={kind === "quote" ? "La citation" : "Quelques mots, si tu veux"}
+        placeholder="Quelques mots, si tu veux"
         className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none"
       />
+      )}
       {needsUrl && (
         <input
           value={url}
@@ -432,11 +509,11 @@ export function LightsFeed() {
                     <span>{item.source ?? (item.kind === "quote" ? "Citation" : item.kind === "x" ? "X" : item.kind === "instagram" ? "Instagram" : "Lights")}</span>
                     <span className="font-medium normal-case tracking-normal">{formatDate(item.date)}</span>
                   </div>
-                  {item.text && (
-                    <p className={item.kind === "quote" ? "font-serif text-lg leading-snug text-white" : "text-sm leading-6 text-zinc-100"}>
-                      {item.kind === "quote" ? `« ${item.text} »` : item.text}
-                    </p>
-                  )}
+                  {item.kind === "quote" ? (
+                    <QuoteBody item={item} />
+                  ) : item.text ? (
+                    <p className="text-sm leading-6 text-zinc-100">{item.text}</p>
+                  ) : null}
                   <LightActions
                     reactId={item.ownId ?? articleId(item.href)}
                     shareUrl={shareUrlOf(item)}
@@ -449,6 +526,9 @@ export function LightsFeed() {
                         Ouvrir l’article
                       </Link>
                     ) : <span />}
+                    {editMode && item.ownId && item.kind === "quote" && (
+                      <QuoteEditor item={item} onSave={(partial) => updateLightNote(item.ownId!, partial)} />
+                    )}
                     {editMode && item.ownId && (item.kind === "image" || item.kind === "video") && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {RATIOS.map((entry) => (
