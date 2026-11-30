@@ -11,6 +11,7 @@ type Ticket={id:string;clientId:string;key:string;type:string;size:number;expire
 function config(){const config=r2Config();if(!config)throw new EditorialError("configuration","Stockage R2 indisponible.",503);return config;}
 export async function prepareUpload(principal:Principal,input:{name:string;contentType:string;size:number}){
   assertEnabled(true);requireScope(principal,"editorial:media");
+  if(process.env.VERCEL_ENV==="production")throw new EditorialError("private_import_required","Utiliser editorial_import_file pour garder la pièce jointe privée jusqu’à sa publication.",403);
   const extensions=MIME_EXTENSIONS[input.contentType];
   const ext=input.name.split(".").at(-1)?.toLowerCase()??"";
   if(!extensions?.includes(ext) || !Number.isSafeInteger(input.size) || input.size<1 || input.size>100*1024*1024)throw new EditorialError("media_format","Image, vidéo ou PDF de 1 octet à 100 Mo requis ; extension et type doivent correspondre.");

@@ -37,10 +37,11 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
     pageVerified=page.ok && (post.visible===false ? versions.length===0 : versions.length===1 && versions[0]===versionOf(rendered));
   }catch{/* Report pending/failed verification without reverting concurrent edits. */}
   const mediaOrigin=process.env.R2_PUBLIC_URL?new URL(process.env.R2_PUBLIC_URL).origin:null;
-  const urls=[post.bookCoverUrl,post.bookPdfUrl,post.fileUrl,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));
-  const hosted=[...new Set(urls)].filter((u)=>{try{return new URL(u).origin===mediaOrigin;}catch{return false;}});
-  const media:{url:string;accessible:boolean}[]=[];
-  for(let i=0;i<hosted.length;i+=8)media.push(...await Promise.all(hosted.slice(i,i+8).map(async(url)=>{try{const response=await fetch(url,{...fetchOptions,method:"HEAD"});return {url,accessible:response.ok};}catch{return {url,accessible:false};}})));
-  const verified=storageVerified&&publicVerified&&pageVerified&&media.every((m)=>m.accessible);
+  const urls=[post.bookCoverUrl,post.bookPdfUrl,post.fileUrl,post.featuredEmbed?.url,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));
+  const hosted=[...new Set(urls)].filter((u)=>{try{const parsed=new URL(u);return parsed.origin===mediaOrigin||(parsed.origin===base&&parsed.pathname.startsWith("/api/editorial/assets/"));}catch{return false;}});
+  const publicPostJson=post.visible===false?"":JSON.stringify(concealHiddenPost(post));
+  const media:{url:string;accessible:boolean;expectedPublic:boolean;verified:boolean}[]=[];
+  for(let i=0;i<hosted.length;i+=8)media.push(...await Promise.all(hosted.slice(i,i+8).map(async(url)=>{const internal=new URL(url).origin===base,expectedPublic=!internal||publicPostJson.includes(url);try{const response=await fetch(url,{...fetchOptions,method:"HEAD"});return {url,accessible:response.ok,expectedPublic,verified:expectedPublic?response.ok:response.status===404};}catch{return {url,accessible:false,expectedPublic,verified:false};}})));
+  const verified=storageVerified&&publicVerified&&pageVerified&&media.every((m)=>m.verified);
   return {id:post.id,url:`${base}${pathOf(post)}`,status:statusOf(post),storageVerified,publicVerified,pageVerified,media,externalEmbeds:"Les références externes sont conservées ; la lecture vidéo externe ne peut pas être garantie par un test HTTP.",verified,result:verified?"verified":"verification_pending_or_failed",instruction:verified?"Résultat vérifié.":"Ne pas annoncer une publication vérifiée. Relancer editorial_verify ; ne pas recréer le contenu."};
 }

@@ -22,6 +22,7 @@ function getR2Client() {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  if(process.env.VERCEL_ENV==="production"&&process.env.EDITORIAL_CRYPTO_KEY)return NextResponse.json({error:"Pour garder un fichier inédit privé, importe-le depuis la conversation reliée à l’édition du site."},{status:403,headers:{"Cache-Control":"no-store"}});
   const bucket = process.env.R2_BUCKET_NAME?.trim();
   const publicUrl = process.env.R2_PUBLIC_URL?.trim()?.replace(/\/$/, "");
 

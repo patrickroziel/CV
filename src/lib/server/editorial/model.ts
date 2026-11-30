@@ -4,7 +4,7 @@ import { parseDocument } from "htmlparser2";
 import type { PortfolioData, SocialPost, Translatable } from "@/lib/types";
 import { getL } from "@/lib/i18n-content";
 import { AIR_CATEGORIES, NOTES_CATEGORIES, coercePostCategory } from "@/lib/post-taxonomy";
-import { EditorialError } from "./config";
+import { EditorialError, editorialBase } from "./config";
 import { stableJson, versionOf } from "./fingerprint";
 export { stableJson, versionOf, contentHash } from "./fingerprint";
 
@@ -76,7 +76,8 @@ function validateNewMedia(next: SocialPost, before: SocialPost | null) {
     const host = u.hostname.toLowerCase();
     const mediaOrigin = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : "https://media.patrickroziel.com";
     const allowed = ["youtube.com", "www.youtube.com", "youtu.be", "www.youtube-nocookie.com", "vimeo.com", "www.vimeo.com", "player.vimeo.com", "x.com", "www.x.com", "twitter.com", "res.cloudinary.com"];
-    if (u.origin !== mediaOrigin && !allowed.includes(host)) throw new EditorialError("media_source", "Importer ce média dans R2 avant de l’intégrer.");
+    const privateAsset=u.origin===editorialBase()&&/^\/api\/editorial\/assets\/[0-9a-f-]{36}\//.test(u.pathname);
+    if (u.origin !== mediaOrigin && !allowed.includes(host)&&!privateAsset) throw new EditorialError("media_source", "Importer ce média avec editorial_import_file avant de l’intégrer.");
     if (u.username || u.password) throw new EditorialError("media_source", "URL de média invalide.");
   }
   // Omission never removes a media item. Replacements require a separate explicit editorial task.

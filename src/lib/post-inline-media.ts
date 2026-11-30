@@ -27,7 +27,7 @@ export function normalizeInlineCarouselItems(value: unknown): MediaItem[] {
         const host = parsed.hostname.toLowerCase();
         if (parsed.protocol === "https:" && !parsed.username && !parsed.password &&
             (host.endsWith(".public.blob.vercel-storage.com") ||
-              host === "res.cloudinary.com" || isR2Url(item.url))) {
+              host === "res.cloudinary.com" || isR2Url(item.url) || ((host === "patrickroziel.com" || host.endsWith(".vercel.app")) && /^\/api\/editorial\/assets\/[0-9a-f-]{36}\//.test(parsed.pathname)))) {
           url = parsed.toString();
         }
       } catch { /* invalid URL */ }

@@ -19,7 +19,7 @@ export function privatePath() {
  */
 export function backofficeConfigurationIssues(): string[] {
   const issues: string[] = [];
-  const { BACKOFFICE_SLUG, BACKOFFICE_SESSION_SECRET, BACKOFFICE_BASE_URL, GITHUB_OAUTH_CLIENT_ID, GITHUB_OAUTH_CLIENT_SECRET } = process.env;
+  const { BACKOFFICE_SLUG, BACKOFFICE_SESSION_SECRET, BACKOFFICE_BASE_URL } = process.env;
   try {
     const url = new URL(BACKOFFICE_BASE_URL?.trim() ?? "");
     if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
@@ -29,8 +29,8 @@ export function backofficeConfigurationIssues(): string[] {
 
   if (!BACKOFFICE_SLUG || !/^[A-Za-z0-9_-]{24,}$/.test(BACKOFFICE_SLUG)) issues.push("BACKOFFICE_SLUG");
   if (!BACKOFFICE_SESSION_SECRET || BACKOFFICE_SESSION_SECRET.length < 32) issues.push("BACKOFFICE_SESSION_SECRET");
-  if (!GITHUB_OAUTH_CLIENT_ID?.trim()) issues.push("GITHUB_OAUTH_CLIENT_ID");
-  if (!GITHUB_OAUTH_CLIENT_SECRET?.trim()) issues.push("GITHUB_OAUTH_CLIENT_SECRET");
+
+
   return issues;
 }
 export function authConfigured() {
