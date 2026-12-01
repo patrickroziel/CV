@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { ArrowUp } from "lucide-react";
 import { stampPartHeadings } from "@/lib/article-parts";
 
 type Part = { id: string; label: string; n: number };
@@ -84,19 +85,31 @@ export function ArticlePartNav({ targetId, tone = "air", allParts = false }: { t
     };
   }, [targetId, allParts]);
 
-  const current = allParts ? parts.find((part) => part.id === currentId) ?? parts[0] ?? null : parts[parts.length - 1];
+  const current = allParts ? parts.find((part) => part.id === currentId) ?? null : parts[parts.length - 1];
   if (!parts.length) return null;
   if (!allParts && !current) return null;
-  const shown = allParts ? current : (parts.find((part) => part.id === openedId) ?? current);
+  const beforeFirst = allParts && !current;
+  const shown = beforeFirst ? null : (allParts ? current : (parts.find((part) => part.id === openedId) ?? current));
   const jump = (id: string) => (event: MouseEvent) => {
     event.preventDefault();
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const toTop = (event: MouseEvent) => {
+    event.preventDefault();
+    const root = document.getElementById(targetId);
+    const title = root?.closest("article")?.querySelector("h1");
+    (title ?? root)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <div className={tone === "notes" ? "notes-part-stack" : "air-part-stack"}>
       <div className="air-part-line">
-        {parts.map((part) => part.id === shown?.id ? (
+        {beforeFirst ? (
+          <a href={`#${targetId}`} className="air-part-dot air-part-up" title="Haut de l’article" aria-label="Haut de l’article" onClick={toTop}>
+            <ArrowUp aria-hidden strokeWidth={2.4} />
+          </a>
+        ) : null}
+        {parts.map((part) => beforeFirst && part.n === 1 ? null : part.id === shown?.id ? (
           <a
             key={part.id}
             href={`#${part.id}`}
