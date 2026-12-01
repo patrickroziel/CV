@@ -6,8 +6,8 @@ import { assertEnabled, EditorialError, requireScope, type Principal } from "./c
 import { sha256 } from "./crypto";
 
 const MAX = 25 * 1024 * 1024;
-type Saved = { url: string; mime: string; size: number; name: string; sha256: string };
-export type ImportImageInput = { url: string; name?: string; alt?: string; caption?: string; credit?: string; license?: string };
+type Saved = { url: string; mime: string; size: number; name: string; sha256: string; alt?: string; caption?: string; credit?: string; license?: string };
+export type ImportImageInput = { url: string; name?: string; mime?: string; alt?: string; caption?: string; credit?: string; license?: string };
 type Net = {
   fetch?: typeof fetch;
   lookup?: (hostname: string) => Promise<{ address: string }[]>;
@@ -94,11 +94,11 @@ export async function importAuthorizedImage(principal: Principal, input: ImportI
   const remember = net.remember ?? ((assetId) => readJsonBlob<Saved>(`editorial-public-image-${assetId}`));
   const save = net.save ?? ((assetId, value) => writeJsonBlob(`editorial-public-image-${assetId}`, value, { etag: null }).then(() => undefined));
   const saved = await remember(id);
+  const alt = clean(input.alt, 300), caption = clean(input.caption, 300), credit = clean(input.credit, 300), license = clean(input.license, 120);
   const name = (clean(input.name, 160) ?? `image.${kind.ext}`).replace(/[^a-zA-Z0-9._-]/g, "-").replace(/\.[^.]+$/, `.${kind.ext}`);
   const url = saved?.sha256 === digest ? saved.url : await (net.publish ?? publishPublic)({ id, bytes, mime: kind.mime, ext: kind.ext });
-  if (!saved) { try { await save(id, { url, mime: kind.mime, size: bytes.length, name, sha256: digest }); } catch (error) { if (!(error instanceof BlobConflictError)) throw error; } }
+  if (!saved) { try { await save(id, { url, mime: kind.mime, size: bytes.length, name, sha256: digest, ...(alt ? { alt } : {}), ...(caption ? { caption } : {}), ...(credit ? { credit } : {}), ...(license ? { license } : {}) }); } catch (error) { if (!(error instanceof BlobConflictError)) throw error; } }
   const mediaId = `media_${digest.slice(0, 32)}`;
-  const alt = clean(input.alt, 300), caption = clean(input.caption, 300), credit = clean(input.credit, 300), license = clean(input.license, 120);
   const inline = { id: mediaId, type: "image" as const, url, ...(alt ? { alt } : {}), ...(caption ? { caption } : {}), ...(credit ? { credit } : {}), ...(license ? { license } : {}) };
   return { assetId: id, url, name, mime: kind.mime, size: bytes.length, public: true, replayed: Boolean(saved), alt, caption, credit, license, marker: `[[MEDIA:${mediaId}]]`, inline, cover: { bookCoverUrl: url, bookCoverName: name, coverSource: "cloudflare" as const }, instruction: "Utiliser inline dans inlineMedia et marker dans le HTML, ou cover pour la couverture. Ne pas réutiliser l’URL source." };
 }

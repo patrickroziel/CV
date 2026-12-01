@@ -38,7 +38,10 @@ function trustedFileUrl(value:string){
 }
 export async function importChatGptFile(principal:Principal,input:{file:{download_url:string;file_id:string;mime_type?:string;file_name?:string};name?:string;mime?:string}){
   assertEnabled(true);requireScope(principal,"editorial:media");
-  let url=trustedFileUrl(input.file.download_url), response:Response|undefined;
+  const download=input.file?.download_url?.trim()??"";
+  const fileId=input.file?.file_id?.trim()??"";
+  if(!download.startsWith("https://"))throw new EditorialError("file_reference",fileId?`ChatGPT n’a transmis que l’identifiant ${fileId}. Cet identifiant ne contient pas les octets du fichier. Il faut rappeler cet outil en joignant l’image au paramètre file, afin que ChatGPT ajoute download_url. Une URL https publique s’importe avec editorial_import_url.`:"Pièce jointe incomplète : download_url est requis.");
+  let url=trustedFileUrl(download), response:Response|undefined;
   for(let i=0;i<4;i++){
     response=await fetch(url,{redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(30000)});
     if([301,302,303,307,308].includes(response.status)){const location=response.headers.get("location");if(!location)throw new EditorialError("file_download","Téléchargement indisponible.");url=trustedFileUrl(new URL(location,url).toString());continue;}break;

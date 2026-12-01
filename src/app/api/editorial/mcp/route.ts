@@ -2,6 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { editorialOAuth } from "@/lib/server/editorial/adapter";
 import { assertEnabled, editorialBase, EditorialError, type Principal } from "@/lib/server/editorial/config";
 import { createEditorialMcp } from "@/lib/server/editorial/mcp";
+import { normalizeEditorialCall } from "@/lib/server/editorial/mcp-args";
 import { errorResponse, limitedText, privateHeaders } from "@/lib/server/editorial/http";
 
 export const runtime="nodejs";
@@ -16,6 +17,7 @@ export async function POST(request:Request){
     if(!request.headers.get("content-type")?.includes("application/json"))throw new EditorialError("content_type","JSON requis.",415);
     let parsed;try{parsed=JSON.parse(await limitedText(request,3_000_000));}catch(e){if(e instanceof EditorialError)throw e;throw new EditorialError("invalid_json","JSON invalide.");}
     if(Array.isArray(parsed)||!parsed||typeof parsed!=="object")throw new EditorialError("invalid_request","Message MCP unique requis.");
+    normalizeEditorialCall(parsed);
     let principal:Principal|null=null;
     const bearer=request.headers.get("authorization");
     if(bearer) {

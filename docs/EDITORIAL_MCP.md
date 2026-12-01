@@ -23,7 +23,9 @@ Les seuls objets modifiables par les outils sont les publications de `socialPost
 | `editorial_prepare_restore` | Plan de restauration d'une seule publication |
 | `editorial_prepare_upload` | Envoi direct PUT d'un nouveau fichier R2, URL valable 5 minutes |
 | `editorial_complete_upload` | Validation du fichier et obtention de son URL publique |
-| `editorial_import_file` | Import d’une pièce jointe ChatGPT quand `file.download_url` est fourni |
+| `editorial_import_file` | Pièce jointe ChatGPT. `file` est un objet `{download_url, file_id, mime_type?, file_name?}`. Un `file_…` seul est converti, puis refusé clairement : il ne contient pas les octets. |
+| `editorial_import_url` | Image HTTPS. Sept chaînes obligatoires : `url`, `name`, `mime`, `alt`, `caption`, `credit`, `license`. Chaîne vide si inconnu. |
+| `editorial_get_media` | Retrouve un média par UUID après expiration de la session d’envoi. Lecture seule. |
 | `editorial_list_lights` | Recherche des publications Lights. `query` est obligatoire, vide pour tout voir. |
 | `editorial_light_quote` | Citation Lights. Champs obligatoires, simples, sans format : `quote`, `author`, `source`, `sourceUrl`, plus `operation`, `id`, `status`. |
 | `editorial_verify_light` | Relit la citation enregistrée et confirme `verified`. |

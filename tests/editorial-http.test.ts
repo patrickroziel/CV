@@ -5,6 +5,7 @@ import { POST, GET as mcpGet } from "../src/app/api/editorial/mcp/route";
 import { GET as metadata } from "../src/app/.well-known/oauth-protected-resource/route";
 import { GET as issuer } from "../src/app/.well-known/oauth-authorization-server/route";
 import { returnToClientHtml, validateBrowserOrigin } from "../src/lib/server/editorial/http";
+import { normalizeEditorialCall } from "../src/lib/server/editorial/mcp-args";
 import { verifyPublication, probeHostedMedia } from "../src/lib/server/editorial/verify";
 import { editorialService } from "../src/lib/server/editorial/adapter";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
@@ -19,7 +20,7 @@ test("MCP initializes anonymously without reading private R2 data",async()=>{
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
-  const tools=data.result.tools;assert.equal(tools.length,17);
+  const tools=data.result.tools;assert.equal(tools.length,18);
   const prepare=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;format?:string;anyOf?:unknown}>}})=>t.name==="editorial_prepare");
   assert.equal(prepare.inputSchema.required.includes("removeInlineMedia"),false);
   assert.equal(prepare.inputSchema.required.includes("replaceInlineMedia"),false);
@@ -34,10 +35,24 @@ test("MCP tool discovery includes OAuth metadata and accurate write annotations"
   assert.equal(removal.inputSchema.properties.removeInlineMedia.type,"array");
   assert.equal(removal.inputSchema.properties.removeInlineMedia.anyOf,undefined);
   const importer=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;format?:string}>}})=>t.name==="editorial_import_url");
-  assert.deepEqual(importer.inputSchema.required,["url"]);
-  assert.equal(importer.inputSchema.properties.url.type,"string");
-  assert.equal(importer.inputSchema.properties.url.format,undefined);
-  assert.equal(Object.keys(importer.inputSchema.properties).length,1);
+  for (const field of ["url","name","mime","alt","caption","credit","license"]) {
+    assert.ok(importer.inputSchema.required.includes(field));
+    assert.equal(importer.inputSchema.properties[field].type,"string");
+    assert.equal(importer.inputSchema.properties[field].format,undefined);
+  }
+  const attachment=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;required?:string[];additionalProperties?:boolean;properties?:Record<string,{type?:string;format?:string;anyOf?:unknown}>}>}})=>t.name==="editorial_import_file");
+  assert.deepEqual(attachment.inputSchema.required,["file"]);
+  const file=attachment.inputSchema.properties.file;
+  assert.equal(file.type,"object");
+  assert.deepEqual(file.required,["download_url","file_id"]);
+  assert.equal(file.additionalProperties,false);
+  assert.equal(file.properties?.download_url.format,undefined);
+  assert.equal(file.properties?.mime_type.type,"string");
+  assert.equal(file.properties?.mime_type.anyOf,undefined);
+  assert.equal(file.required.includes("mime_type"),false);
+  const lookup=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;format?:string}>}})=>t.name==="editorial_get_media");
+  assert.deepEqual(lookup.inputSchema.required,["id"]);
+  assert.equal(lookup.inputSchema.properties.id.format,undefined);
   const quote=tools.find((t:{name:string;annotations:{destructiveHint:boolean};inputSchema:{required:string[];properties:Record<string,{type?:string;format?:string;enum?:unknown;pattern?:string}>}})=>t.name==="editorial_light_quote");
   for (const field of ["operation","id","quote","author","source","sourceUrl","status"]) {
     assert.ok(quote.inputSchema.required.includes(field));
@@ -61,6 +76,14 @@ test("MCP tool discovery includes OAuth metadata and accurate write annotations"
   assert.deepEqual(tools.find((t:{name:string})=>t.name==="editorial_import_file")._meta["openai/fileParams"],["file"]);
   assert.equal(tools.find((t:{name:string})=>t.name==="editorial_get").annotations.readOnlyHint,true);
   const commit=tools.find((t:{name:string})=>t.name==="editorial_commit");assert.equal(commit.annotations.readOnlyHint,false);assert.equal(commit.annotations.idempotentHint,true);assert.ok(commit._meta.securitySchemes[0].scopes.includes("editorial:publish"));
+});
+test("a ChatGPT file id string is accepted before schema validation",()=>{
+  const message={jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"editorial_import_file",arguments:{file:"file_00000000d72c8210b23d412bd79fdb91",name:"image.png",mime:"image/png"}}};
+  normalizeEditorialCall(message);
+  assert.deepEqual(message.params.arguments.file,{download_url:"",file_id:"file_00000000d72c8210b23d412bd79fdb91",mime_type:"image/png",file_name:"image.png"});
+  const linked={method:"tools/call",params:{name:"editorial_import_file",arguments:{file:"https://files.oaiusercontent.com/image.png"}}};
+  normalizeEditorialCall(linked);
+  assert.equal((linked.params.arguments.file as unknown as {download_url:string}).download_url,"https://files.oaiusercontent.com/image.png");
 });
 test("anonymous tool calls are blocked before any storage read and advertise OAuth discovery",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"editorial_list",arguments:{}}}));assert.equal(response.status,401);assert.match(response.headers.get("www-authenticate")??"",/oauth-protected-resource/);
