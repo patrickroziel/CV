@@ -1522,6 +1522,11 @@ a.air-part-float:hover {
   width: 100%;
   min-width: 0;
 }
+.air-part-line {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.air-part-line::-webkit-scrollbar { display: none; }
 .air-part-line .air-part-nums {
   width: auto;
   flex: none;
@@ -1530,7 +1535,7 @@ a.air-part-float:hover {
 .air-part-line .air-part-float {
   flex: 1 1 auto;
   width: auto !important;
-  min-width: 0;
+  min-width: 3.25rem;
   max-width: none !important;
 }
 .air-part-nums {
@@ -1657,7 +1662,8 @@ a.air-part-float:hover {
   scrollbar-width: none;
 }
 #note-body .notes-part-stack,
-[id^="note-body-"] > .notes-part-stack {
+[id^="note-body-"] > .notes-part-stack,
+[id^="air-body-"] > .air-part-stack {
   margin-bottom: 1.35rem;
 }
 .notes-part-stack .air-part-line::-webkit-scrollbar { display: none; }
@@ -1960,6 +1966,10 @@ a.air-part-float:hover {
     transition: none;
     animation: none;
   }
+}
+h1[id^="note-title-"],
+h1[id^="air-body-"][id$="-title"] {
+  scroll-margin-top: calc(var(--chrome-top) + 1rem);
 }
 [id^="air-body-"],
 [id^="note-body-"] {
