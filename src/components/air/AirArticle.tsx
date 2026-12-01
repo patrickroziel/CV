@@ -9,7 +9,7 @@ import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostActions, DockReactions, DockShare } from "@/components/medias/PostActions";
 import { PostEditButton } from "@/components/medias/PostEditButton";
 import { PostPager } from "@/components/notes/PostPager";
-import { ReadingTitle } from "@/components/medias/ArticlePartNav";
+import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { getNoteSharePhotos } from "@/lib/notes-preview-image";
 import { displayImageUrl } from "@/lib/display-image";
 import { isHeldMediaUrl } from "@/lib/blob-upload";
@@ -174,6 +174,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
       />
       <div id={bodyId} className="space-y-6 px-5 pb-5 sm:px-10 sm:pb-10">
         {teaser ? <p className="text-sm leading-7 text-white/70">{TEASER_PUBLIC_LINE}</p> : <>
+        <ArticlePartNav targetId={bodyId} />
         <FeaturedMedia media={post.featuredEmbed} title={title}/>
         <PostRichBody html={stampPartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={title} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
         </>}
