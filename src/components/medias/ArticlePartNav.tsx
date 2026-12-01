@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp } from "lucide-react";
 import { stampPartHeadings } from "@/lib/article-parts";
@@ -27,11 +27,9 @@ export function notePartTitles(html: string) {
   return titles;
 }
 
-export function ArticlePartNav({ targetId, tone = "air", allParts = false }: { targetId: string; tone?: "air" | "notes"; allParts?: boolean }) {
+export function ArticlePartNav({ targetId, tone = "air" }: { targetId: string; tone?: "air" | "notes"; allParts?: boolean }) {
   const [parts, setParts] = useState<Part[]>([]);
-  const [openedId, setOpenedId] = useState<string | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const openedAt = useRef<number | null>(null);
 
   useEffect(() => {
     const root = document.getElementById(targetId);
@@ -48,33 +46,20 @@ export function ArticlePartNav({ targetId, tone = "air", allParts = false }: { t
       }))
       .filter((part) => part.label && part.label.toLocaleLowerCase("fr") !== "titre de la partie");
     const pick = () => {
-      if (!allParts && openedAt.current != null && window.scrollY > openedAt.current + 24) {
-        openedAt.current = null;
-        setOpenedId(null);
-      }
       const bar = document.querySelector(".reading-title");
       const line = bar instanceof HTMLElement ? bar.getBoundingClientRect().bottom + 6 : 110;
-      if (allParts) {
-        const marker = Math.max(line, window.innerHeight * 0.42);
-        let active: string | null = null;
-        for (const part of next) {
-          const el = document.getElementById(part.id);
-          if (el && el.getBoundingClientRect().top <= marker) active = part.id;
-        }
-        setCurrentId(active);
-        setParts((current) => (
-          current.length === next.length && current.every((part, index) => part.id === next[index]?.id) ? current : next
-        ));
-        return;
-      }
-      const passed = next.filter((part) => {
+      const marker = Math.max(line, window.innerHeight * 0.42);
+      let active: string | null = null;
+      for (const part of next) {
         const el = document.getElementById(part.id);
-        return el ? el.getBoundingClientRect().top < line : false;
-      });
-      setParts((current) => {
-        if (current.length === passed.length && current.every((part, index) => part.id === passed[index]?.id)) return current;
-        return passed;
-      });
+        if (el && el.getBoundingClientRect().top <= marker) active = part.id;
+      }
+      setCurrentId(active);
+      setParts((current) => (
+        current.length === next.length && current.every((part, index) =>
+          part.id === next[index]?.id && part.label === next[index]?.label
+        ) ? current : next
+      ));
     };
     pick();
     window.addEventListener("scroll", pick, { passive: true });
@@ -83,37 +68,34 @@ export function ArticlePartNav({ targetId, tone = "air", allParts = false }: { t
       window.removeEventListener("scroll", pick);
       window.removeEventListener("resize", pick);
     };
-  }, [targetId, allParts]);
+  }, [targetId]);
 
-  const current = allParts ? parts.find((part) => part.id === currentId) ?? null : parts[parts.length - 1];
   if (!parts.length) return null;
-  if (!allParts && !current) return null;
-  const beforeFirst = allParts && !current;
-  const shown = beforeFirst ? null : (allParts ? current : (parts.find((part) => part.id === openedId) ?? current));
+  const shown = parts.find((part) => part.id === currentId) ?? null;
   const jump = (id: string) => (event: MouseEvent) => {
     event.preventDefault();
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const topAnchor = tone === "notes" ? targetId.replace(/^note-body-/, "note-title-") : `${targetId}-title`;
   const toTop = (event: MouseEvent) => {
     event.preventDefault();
     const root = document.getElementById(targetId);
-    const title = root?.closest("article")?.querySelector("h1");
+    const title = document.getElementById(topAnchor) ?? root?.closest("article")?.querySelector("h1");
     (title ?? root)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <div className={tone === "notes" ? "notes-part-stack" : "air-part-stack"}>
       <div className="air-part-line">
-        {beforeFirst ? (
-          <a href={`#${targetId}`} className="air-part-dot air-part-up" title="Haut de l’article" aria-label="Haut de l’article" onClick={toTop}>
+          <a href={`#${topAnchor}`} className="air-part-dot air-part-up" title="Haut de l’article" aria-label="Haut de l’article" onClick={toTop}>
             <ArrowUp aria-hidden strokeWidth={2.4} />
           </a>
-        ) : null}
-        {parts.map((part) => beforeFirst && part.n === 1 ? null : part.id === shown?.id ? (
+        {parts.map((part) => part.id === shown?.id ? (
           <a
             key={part.id}
             href={`#${part.id}`}
             title={`Partie ${part.n}. ${part.label}`}
+            aria-current="location"
             className={["air-part-float", "is-current", tone === "notes" ? "is-notes" : ""].filter(Boolean).join(" ")}
             onClick={jump(part.id)}
           >
@@ -126,11 +108,7 @@ export function ArticlePartNav({ targetId, tone = "air", allParts = false }: { t
             href={`#${part.id}`}
             className="air-part-dot"
             title={`Partie ${part.n}. ${part.label}`}
-            onClick={allParts ? jump(part.id) : (event) => {
-              event.preventDefault();
-              openedAt.current = window.scrollY;
-              setOpenedId(part.id);
-            }}
+            onClick={jump(part.id)}
           >
             {part.n}
           </a>
