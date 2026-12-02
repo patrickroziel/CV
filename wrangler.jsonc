@@ -1,17 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "patrickroziel",
-  "main": ".open-next/cloudflare/worker.js",
+  "name": "patrickroziel-staging",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-12",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
   "assets": {
-    "directory": ".open-next/cloudflare/assets",
+    "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "patrickroziel"
+      "service": "patrickroziel-staging"
     }
-  ]
+  ],
+  "workers_dev": false,
+  "previews_enabled": false,
+  "vars": {
+    "R2_STORE_PREFIX": "patrick-roziel/sandbox/cloudflare-staging"
+  }
 }
