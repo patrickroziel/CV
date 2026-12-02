@@ -4,8 +4,9 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { normalizeGhostPages } from "@/lib/ghost-pages";
 import { normalizeLightNotes } from "@/lib/lights";
 import { concealHiddenPost } from "@/lib/post-publication";
-import { BlobConflictError, readJsonBlob, readJsonBlobVersioned, writeJsonBlob } from "@/lib/server/json-blob";
+import { BlobConflictError, blobReady, readJsonBlob, readJsonBlobVersioned, writeJsonBlob } from "@/lib/server/json-blob";
 import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
+import { readCacheableSnapshot } from "@/lib/server/cacheable-snapshot";
 import type { PortfolioData } from "@/lib/types";
 
 type Snapshot = { data: PortfolioData | null; revision: number; savedAt: number; writeSeq: number };
@@ -46,20 +47,15 @@ export function invalidatePublicPortfolio() {
 
 const readCachedPublicSnapshot = unstable_cache(
   async (): Promise<Snapshot> => {
-    try {
-      const loaded = await loadPortfolio();
-      return {
-        data: publicPortfolio(loaded.data ?? DEFAULT_PORTFOLIO),
-        revision: loaded.revision,
-        savedAt: 0,
-        writeSeq: loaded.writeSeq,
-      };
-    } catch {
-      return { data: publicPortfolio(DEFAULT_PORTFOLIO), revision: 1, savedAt: 0, writeSeq: 0 };
-    }
+    const saved = await readCacheableSnapshot<Snapshot>(
+      blobReady() || process.env.VERCEL_ENV === "production",
+      readContent,
+      () => ({ data: DEFAULT_PORTFOLIO, revision: 1, savedAt: 0, writeSeq: 0 }),
+    );
+    return { ...saved, data: publicPortfolio(saved.data ?? DEFAULT_PORTFOLIO) };
   },
-  ["portfolio-public-v2"],
-  { revalidate: 300, tags: [PUBLIC_CACHE_TAG] }
+  ["portfolio-public-v3"],
+  { revalidate: 3600, tags: [PUBLIC_CACHE_TAG] }
 );
 
 /** Public pages share one cached snapshot. A save invalidates the tag immediately. */
