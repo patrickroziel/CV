@@ -256,8 +256,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           await new Promise((resolve) => window.setTimeout(resolve, 600));
           response = await send();
         }
-        if (serialized !== JSON.stringify(dataRef.current)) return;
         if (!response.ok) {
+          if (serialized !== JSON.stringify(dataRef.current)) return;
           let detail = "";
           try {
             const payload = (await response.json()) as { error?: string };
@@ -272,12 +272,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         if (result.stale) return;
         if (typeof result.revision === "number") cloudSync.current.revision = result.revision;
         if (typeof result.writeSeq === "number") cloudSync.current.writeSeq = Math.max(cloudSync.current.writeSeq, result.writeSeq);
+        // Even if a newer edit arrived during this PUT, the successful write
+        // advanced the server revision. Acknowledge it before sending newer data.
         cloudSync.current.saved = serialized;
-        setCloudStatus("saved");
-        setToast("Enregistré");
-        window.setTimeout(() => setToast(null), 1800);
         const latest = JSON.stringify(dataRef.current);
-        if (latest !== serialized) enqueueCloudSave(latest);
+        if (latest !== serialized) {
+          enqueueCloudSave(latest);
+        } else {
+          setCloudStatus("saved");
+          setToast("Enregistré");
+          window.setTimeout(() => setToast(null), 1800);
+        }
       } catch (error) {
         if (serialized !== JSON.stringify(dataRef.current)) return;
         setCloudStatus("error");
