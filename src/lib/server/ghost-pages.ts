@@ -7,12 +7,8 @@ import { readPublicPortfolio } from "@/lib/server/portfolio-db";
 import type { GhostPage } from "@/lib/types";
 
 export const listPublicGhosts = cache(async function listPublicGhosts(): Promise<GhostPage[]> {
-  try {
-    const saved = await readPublicPortfolio();
-    return normalizeGhostPages(saved.data?.ghostPages).filter((page) => page.visible);
-  } catch {
-    return [];
-  }
+  const saved = await readPublicPortfolio();
+  return normalizeGhostPages(saved.data?.ghostPages).filter((page) => page.visible);
 });
 
 export async function getPublicGhost(slug: string): Promise<GhostPage | null> {
