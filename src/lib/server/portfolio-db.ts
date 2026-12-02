@@ -90,9 +90,15 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
   const requestedSeq = Number.isSafeInteger(writeSeq) && writeSeq > 0 ? writeSeq : 0;
   // All writers share the same R2 compare-and-swap, including the back office.
   // Never replace the live document with the fallback snapshot after a read error.
-  const current = await readJsonBlobVersioned<StoredContent>(CONTENT_KEY);
+  const current = await readJsonBlobVersioned<StoredContent>(CONTENT_KEY, { includeEncryption: true });
   if (current && current.value.revision !== expectedRevision) throw new BlobConflictError();
   const knownSeq = current?.value.writeSeq ?? 0;
+  // Preserve the migration from legacy plaintext when encryption is configured.
+  // A true no-op does not need a new revision, a conditional R2 write or ISR invalidation.
+  if (current && (!process.env.EDITORIAL_CRYPTO_KEY || current.encrypted === true)
+      && JSON.stringify(current.value.data) === JSON.stringify(data)) {
+    return { revision: current.value.revision, writeSeq: knownSeq, stale: false };
+  }
   const nextSeq = Math.max(requestedSeq, knownSeq + 1);
   const nextRevision = safeRevision(current?.value.revision ?? expectedRevision) + 1;
   const savedAt = Date.now();
