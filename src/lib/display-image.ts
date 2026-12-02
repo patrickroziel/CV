@@ -1,4 +1,8 @@
+import stagingImages from "./staging-public-images.json";
+
 const MEDIA_HOST = "https://media.patrickroziel.com/";
+const PUBLIC_SOCIAL_PREFIX = MEDIA_HOST + "patrick-roziel/social/";
+const files = new Set(stagingImages);
 
 function fittedWidth(width: number) {
   if (width >= 1400) return 1600;
@@ -8,10 +12,18 @@ function fittedWidth(width: number) {
   return 640;
 }
 
-/** Small JPEG from our own server. Full Cloudflare files break iPhone Safari. */
+export function stagingImagePath(src: string, width = 1080): string | null {
+  if (!src.startsWith(PUBLIC_SOCIAL_PREFIX)) return null;
+  let name: string;
+  try { name = decodeURIComponent(src.slice(PUBLIC_SOCIAL_PREFIX.length)); }
+  catch { return null; }
+  if (!/^[a-zA-Z0-9._-]+\.(?:jpe?g|png)$/i.test(name) || name.includes("..") || !files.has(name)) return null;
+  return `/_preview-media/v1/${name}/${fittedWidth(width)}.jpg`;
+}
+
+/** Staging uses pre-rendered JPEGs; unprepared public URLs remain unchanged. */
 export function displayImageUrl(src: string, width = 1080): string {
-  if (!src.startsWith(MEDIA_HOST)) return src;
-  return `/api/media/photo?src=${encodeURIComponent(src)}&w=${fittedWidth(width)}`;
+  return stagingImagePath(src, width) ?? src;
 }
 
 export function shrinkHostedImages(html: string): string {
