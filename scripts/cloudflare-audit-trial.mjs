@@ -20,10 +20,8 @@ if (before.lockfileVersion !== after.lockfileVersion) throw new Error("Lockfile 
 const changes = [...new Set([...Object.keys(before.packages), ...Object.keys(after.packages)])]
   .filter(key => JSON.stringify(before.packages[key]) !== JSON.stringify(after.packages[key]));
 console.log("AUDIT_LOCK_CHANGE_COUNT", changes.length);
-if (changes.length <= 60) {
-  for (const key of changes) console.log("AUDIT_LOCK_DELTA " + JSON.stringify([key, after.packages[key] ?? null]));
-} else {
-  console.log("AUDIT_LOCK_DELTA omitted: too many changes for safe manual review");
-}
+if (changes.length > 200) throw new Error("Too many lockfile changes for controlled review");
+for (const key of changes) console.log("AUDIT_LOCK_DELTA " + JSON.stringify([key, after.packages[key] ?? null]));
+console.log("AUDIT_LOCK_COMPLETE " + changes.length);
 run(["ci", "--no-fund"]);
 run(["audit", "--omit=dev"], true);
