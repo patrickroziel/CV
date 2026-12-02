@@ -6,7 +6,7 @@ import { ArticleJsonLd } from "@/components/seo/JsonLd";
 import { versionOf } from "@/lib/server/editorial/fingerprint";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

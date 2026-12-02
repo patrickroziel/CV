@@ -3,7 +3,7 @@ import { listPublicPosts, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { listPublicGhosts } from "@/lib/server/ghost-pages";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const revalidate = 3600;
 
 function lastModified(date: string | undefined) {
   if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return undefined;

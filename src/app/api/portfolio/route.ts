@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readPublicPortfolio } from "@/lib/server/portfolio-db";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const cacheHeaders = {
   "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
