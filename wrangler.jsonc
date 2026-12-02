@@ -18,8 +18,8 @@
     }
   ],
   "workers_dev": false,
-  "previews_enabled": false,
   "vars": {
     "R2_STORE_PREFIX": "patrick-roziel/sandbox/cloudflare-staging"
-  }
+  },
+  "preview_urls": false
 }
