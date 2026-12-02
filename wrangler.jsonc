@@ -19,7 +19,10 @@
   ],
   "workers_dev": false,
   "vars": {
-    "R2_STORE_PREFIX": "patrick-roziel/sandbox/cloudflare-staging"
+    "R2_STORE_PREFIX": "patrick-roziel/sandbox/cloudflare-staging",
+    "EDITORIAL_BASE_URL": "https://patrickroziel-staging.patrickroziel.workers.dev",
+    "EDITORIAL_MCP_ENABLED": "false",
+    "EDITORIAL_WRITES_ENABLED": "false"
   },
   "preview_urls": false
 }
