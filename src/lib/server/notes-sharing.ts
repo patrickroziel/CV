@@ -1,7 +1,6 @@
 import "server-only";
 
 import { cache } from "react";
-import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
 import { getL } from "@/lib/i18n-content";
 import { stripHtml } from "@/lib/sanitize-html";
 import { firstPostLines } from "@/lib/post-excerpt";
@@ -21,13 +20,10 @@ const isPostId = (id: string) => /^[a-zA-Z0-9_-]{1,128}$/.test(id);
  * Read the current cloud snapshot on the server, without ever disclosing drafts.
  */
 export const listPublicPosts = cache(async function listPublicPosts(): Promise<SocialPost[]> {
-  let posts = DEFAULT_PORTFOLIO.socialPosts ?? [];
-  try {
-    const saved = await readPublicPortfolio();
-    if (saved.data?.socialPosts) posts = saved.data.socialPosts;
-  } catch {
-    // The baked-in public snapshot remains a fallback if Neon is unavailable.
-  }
+  // Let a configured storage failure propagate to ISR. A deliberately offline
+  // staging snapshot is supplied by readPublicPortfolio itself.
+  const saved = await readPublicPortfolio();
+  const posts = saved.data?.socialPosts ?? [];
   return posts
     .filter((post) => post.visible !== false)
     .map((post) => {
