@@ -24,5 +24,34 @@
     "EDITORIAL_MCP_ENABLED": "false",
     "EDITORIAL_WRITES_ENABLED": "false"
   },
-  "preview_urls": false
+  "preview_urls": false,
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "patrickroziel-staging-cache"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "patrickroziel-staging-tags",
+      "database_id": "911f35fb-ed39-4353-93bf-200c1d201704"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NEXT_CACHE_DO_QUEUE",
+        "class_name": "DOQueueHandler"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "DOQueueHandler"
+      ]
+    }
+  ]
 }
