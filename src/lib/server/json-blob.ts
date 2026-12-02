@@ -50,9 +50,9 @@ function missingObject(error: unknown) {
 }
 
 export class BlobConflictError extends Error { constructor() { super("Le contenu a changé. Relire la dernière version avant de sauvegarder."); } }
-export type VersionedBlob<T> = { value: T; etag: string };
+export type VersionedBlob<T> = { value: T; etag: string; encrypted?: boolean };
 
-export async function readJsonBlobVersioned<T>(name: string): Promise<VersionedBlob<T> | null> {
+export async function readJsonBlobVersioned<T>(name: string, options?: { includeEncryption?: boolean }): Promise<VersionedBlob<T> | null> {
   const config = r2Config();
   if (!config) return null;
   try {
@@ -63,7 +63,10 @@ export async function readJsonBlobVersioned<T>(name: string): Promise<VersionedB
     const text = await result.Body?.transformToString();
     if (!text) return null;
     if (!result.ETag) throw new Error("Version R2 manquante.");
-    return { value: unseal<T>(JSON.parse(text), r2Key(name)), etag: result.ETag };
+    const raw: unknown = JSON.parse(text);
+    const value = unseal<T>(raw, r2Key(name));
+    const encrypted = Boolean(raw && typeof raw === "object" && "encrypted" in raw && raw.encrypted === "pr-aes256gcm-v1");
+    return { value, etag: result.ETag, ...(options?.includeEncryption ? { encrypted } : {}) };
   } catch (error) {
     if (missingObject(error)) return null;
     throw error;
