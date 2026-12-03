@@ -73,15 +73,13 @@ export function RichTextToolbar({ onCommand, className, compact = false, allowPa
     setLinkError("");
     try {
       const response = await fetch(`/api/link-preview?url=${encodeURIComponent(href)}`);
-      const data = await response.json() as { url?: string; title?: string; description?: string; image?: string; host?: string; error?: string };
+      const data = await response.json() as { url?: string; title?: string; description?: string; image?: string; host?: string; category?: string; universe?: string; error?: string };
       if (!response.ok || !data.url) throw new Error(data.error || "Aperçu indisponible");
       onCommand("insertLinkCard", JSON.stringify(data));
       setLinkOpen(false);
       setLinkUrl("");
     } catch {
-      onCommand("insertLinkCard", JSON.stringify({ url: href, title: href, description: "", image: "", host: "" }));
-      setLinkOpen(false);
-      setLinkUrl("");
+      setLinkError("Je n’ai pas pu récupérer les informations publiques. Tu peux conserver un lien hypertexte ou réessayer.");
     } finally {
       setLinkBusy(false);
     }
@@ -184,19 +182,19 @@ export function RichTextToolbar({ onCommand, className, compact = false, allowPa
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            {!compact && internalPublicationRef(linkUrl) && (
+            {internalPublicationRef(linkUrl) && (
               <button type="button" disabled={linkBusy} onMouseDown={(e) => e.preventDefault()} onClick={() => void applyLinkCard()} className="inline-flex h-9 items-center rounded-full bg-cyan-300 px-3 text-xs font-semibold text-slate-950 disabled:opacity-60">
                 {linkBusy ? "Aperçu…" : "Aperçu de la publication"}
               </button>
             )}
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={applyTextLink} className={internalPublicationRef(linkUrl) ? "inline-flex h-9 items-center rounded-full border border-white/20 px-3 text-xs font-semibold text-white" : "inline-flex h-9 items-center rounded-full bg-cyan-300 px-3 text-xs font-semibold text-slate-950"}>Lien sur le texte</button>
-            {!compact && !internalPublicationRef(linkUrl) && (
+            {!internalPublicationRef(linkUrl) && (
               <button type="button" disabled={linkBusy} onMouseDown={(e) => e.preventDefault()} onClick={() => void applyLinkCard()} className="inline-flex h-9 items-center rounded-full border border-white/20 px-3 text-xs font-semibold text-white disabled:opacity-60">
                 {linkBusy ? "Aperçu…" : "Bloc aperçu"}
               </button>
             )}
           </div>
-          {internalPublicationRef(linkUrl) && !compact && (
+          {internalPublicationRef(linkUrl) && (
             <p className="text-[11px] font-normal normal-case tracking-normal text-zinc-400">Publication du site : l’aperçu est proposé. Un lien déjà écrit dans une phrase reste un lien.</p>
           )}
           {linkError && <p className="text-[11px] font-normal normal-case tracking-normal text-rose-200">{linkError}</p>}

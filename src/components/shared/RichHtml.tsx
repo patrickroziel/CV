@@ -14,7 +14,8 @@ import {
 import { cn } from "@/lib/utils";
 import { shrinkHostedImages } from "@/lib/display-image";
 import { ghostSlugFromHref } from "@/lib/ghost-href";
-import { internalPublicationRef, previewFromPublication } from "@/lib/internal-publication";
+import { internalPublicationRef, previewFromPublication, publicationReadLabel } from "@/lib/internal-publication";
+import type { MaybeLocalized } from "@/lib/i18n-content";
 import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
 import type { SocialPost } from "@/lib/types";
 
@@ -38,17 +39,37 @@ function syncCardImage(anchor: HTMLAnchorElement, image: string) {
   if (!current) anchor.insertBefore(img, anchor.firstChild);
 }
 
-function syncPublicationCard(card: HTMLElement, post: SocialPost) {
-  const preview = previewFromPublication(post);
+function syncPublicationCard(card: HTMLElement, post: SocialPost, locale: "fr" | "en" | "pl" | "es", translate: (value: MaybeLocalized) => string) {
+  const preview = previewFromPublication(post, locale, translate);
   const anchor = card.querySelector("a");
   syncCardText(card.querySelector(".rich-link-card-title"), preview.title);
-  syncCardText(card.querySelector(".rich-link-card-host"), preview.host);
+  let host = card.querySelector<HTMLElement>(".rich-link-card-host");
+  const copy = card.querySelector<HTMLElement>(".rich-link-card-copy");
+  let eyebrow = card.querySelector<HTMLElement>(".rich-link-card-eyebrow");
+  if (!eyebrow && host && copy) {
+    eyebrow = document.createElement("span");
+    eyebrow.className = "rich-link-card-eyebrow";
+    copy.insertBefore(eyebrow, host);
+    eyebrow.appendChild(host);
+  }
+  if (host) {
+    syncCardText(host, preview.host);
+    host.setAttribute("translate", "no");
+  }
+  if (eyebrow) {
+    let category = eyebrow.querySelector<HTMLElement>(".rich-link-card-category");
+    if (!category) {
+      category = document.createElement("span");
+      category.className = "rich-link-card-category";
+      eyebrow.appendChild(category);
+    }
+    syncCardText(category, translate(preview.category));
+  }
   let desc = card.querySelector(".rich-link-card-desc");
   if (!preview.description) {
     if (preview.teaser && desc) desc.textContent = "";
   } else {
     if (!desc) {
-      const copy = card.querySelector(".rich-link-card-copy");
       if (copy) {
         desc = document.createElement("span");
         desc.className = "rich-link-card-desc";
@@ -58,6 +79,19 @@ function syncPublicationCard(card: HTMLElement, post: SocialPost) {
     syncCardText(desc, preview.description);
   }
   if (anchor) syncCardImage(anchor, preview.image);
+  ensureCardAction(card, publicationReadLabel(locale, preview.universe));
+}
+
+function ensureCardAction(card: HTMLElement, label = "Lire la publication") {
+  const copy = card.querySelector<HTMLElement>(".rich-link-card-copy");
+  if (!copy) return;
+  let action = copy.querySelector<HTMLElement>(".rich-link-card-action");
+  if (!action) {
+    action = document.createElement("span");
+    action.className = "rich-link-card-action";
+    copy.appendChild(action);
+  }
+  syncCardText(action, label);
 }
 
 function hideBrokenCardImages(root: HTMLElement) {
@@ -132,9 +166,17 @@ export function RichHtml({
       const ref = internalPublicationRef(href);
       if (ref?.kind === "notes" || ref?.kind === "air") {
         const post = posts.find((item) => item.id === ref.id);
-        if (post && post.visible !== false && (ref.kind === "air" ? post.universe === "air" : post.universe !== "air")) {
-          syncPublicationCard(card, post);
+        const published = post && post.visible !== false && (ref.kind === "air" ? post.universe === "air" : post.universe !== "air");
+        if (published && post) {
+          syncPublicationCard(card, post, current.locale, current.l);
+        } else if (!current.editMode) {
+          // A stale saved card must never reveal cached title or excerpt for a
+          // post that is now private, missing, or in the wrong universe.
+          card.remove();
+          return;
         }
+      } else {
+        ensureCardAction(card, publicationReadLabel(current.locale));
       }
     });
     root.querySelectorAll<HTMLElement>("blockquote.ghost-link-card").forEach((card) => {

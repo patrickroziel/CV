@@ -6,7 +6,7 @@ import { getPublicGhost, ghostShareText } from "@/lib/server/ghost-pages";
 import { getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import type { SocialPost } from "@/lib/types";
 
-export type LinkPreview = { url: string; host: string; title: string; description: string; image: string; ghost: boolean };
+export type LinkPreview = { url: string; host: string; title: string; description: string; image: string; ghost: boolean; category?: string; universe?: "notes" | "air" };
 type Lookup = (hostname: string) => Promise<{ address: string }[]>;
 export type PreviewIo = {
   fetch?: typeof fetch;
@@ -107,6 +107,8 @@ export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promi
         description: preview.description,
         image: preview.image,
         ghost: false,
+        category: preview.category,
+        universe: preview.universe,
       },
     };
   }
@@ -122,5 +124,5 @@ export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promi
   const description = metaContent(page.html, "og:description") || metaContent(page.html, "description");
   const imageRaw = metaContent(page.html, "og:image") || metaContent(page.html, "twitter:image");
   const image = imageRaw ? safeImageSrc(new URL(imageRaw, page.url).toString()) ?? "" : "";
-  return { ok: true, preview: { url: page.url.toString(), host: hostLabel(page.url.toString()), title: title.slice(0, 180), description: description.slice(0, 240), image, ghost: false } };
+  return { ok: true, preview: { url: page.url.toString(), host: hostLabel(page.url.toString()), title: title.slice(0, 180), description: description.slice(0, 240), image, ghost: false, category: "Lien externe" } };
 }

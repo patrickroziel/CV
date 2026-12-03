@@ -1,12 +1,17 @@
 import { getL } from "@/lib/i18n-content";
-import { getNoteSharePhoto } from "@/lib/notes-preview-image";
+import type { MaybeLocalized } from "@/lib/i18n-content";
+import type { Locale } from "@/i18n/locales";
 import { isTeaserPost } from "@/lib/post-publication";
+import { visibleCoverUrl } from "@/lib/post-publication";
 import { shareExcerpt } from "@/lib/post-excerpt";
 import { coercePostCategory } from "@/lib/post-taxonomy";
+import { safeImageSrc } from "@/lib/safe-href";
 import { stripHtml } from "@/lib/sanitize-html";
 import type { SocialPost } from "@/lib/types";
 
 export const SITE_ORIGIN = "https://patrickroziel.com";
+
+type TextResolver = (value: MaybeLocalized) => string;
 
 const OWN_HOSTS = new Set(["patrickroziel.com", "www.patrickroziel.com", "localhost", "127.0.0.1"]);
 
@@ -28,7 +33,8 @@ export function internalPublicationRef(href: string): InternalPublicationRef | n
   } catch {
     return null;
   }
-  const own = trimmed.startsWith("/") || OWN_HOSTS.has(url.hostname.toLowerCase());
+  const relative = trimmed.startsWith("/") && !trimmed.startsWith("//");
+  const own = relative || OWN_HOSTS.has(url.hostname.toLowerCase());
   if (!own) return null;
   const ghost = url.pathname.match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
   if (ghost?.[1]) return { kind: "ghost", slug: ghost[1] };
@@ -49,12 +55,26 @@ export function publicationSourceLabel(post: { id?: string; universe?: string | 
   return "Notes";
 }
 
-export function previewFromPublication(post: SocialPost) {
-  const title = cleanLine(stripHtml(getL(post.title, "fr"))).slice(0, 180);
+export function publicationReadLabel(locale: Locale, universe?: string | null) {
+  const labels: Record<Locale, { notes: string; scope: string }> = {
+    fr: { notes: "Lire la publication", scope: "Lire l’épisode" },
+    en: { notes: "Read publication", scope: "Read episode" },
+    pl: { notes: "Czytaj publikację", scope: "Czytaj odcinek" },
+    es: { notes: "Leer la publicación", scope: "Leer episodio" },
+  };
+  return universe === "air" ? labels[locale].scope : labels[locale].notes;
+}
+
+export function previewFromPublication(
+  post: SocialPost,
+  locale: Locale = "fr",
+  translate: TextResolver = (value) => getL(value, locale)
+) {
+  const title = cleanLine(stripHtml(translate(post.title))).slice(0, 180);
   const subtitle = [post.articleSubtitle, post.subtitle]
-    .map((value) => cleanLine(stripHtml(getL(value, "fr"))))
+    .map((value) => cleanLine(stripHtml(translate(value))))
     .find(Boolean) ?? "";
-  const excerpt = isTeaserPost(post) ? "" : shareExcerpt(getL(post.description, "fr"), 28);
+  const excerpt = isTeaserPost(post) ? "" : shareExcerpt(translate(post.description), 28);
   const host = publicationSourceLabel(post);
   const kind = post.universe === "air" ? "air" : "notes";
   return {
@@ -62,7 +82,87 @@ export function previewFromPublication(post: SocialPost) {
     host,
     title: title || host,
     description: (subtitle || excerpt).slice(0, 240),
-    image: getNoteSharePhoto(post) ?? "",
+    // A card shows a real, explicitly assigned cover only. Inline photos and
+    // video stills are article media, not substitutes for a missing cover.
+    image: safeImageSrc(visibleCoverUrl(post) ?? "") ?? "",
     teaser: isTeaserPost(post),
+    category: coercePostCategory(post),
+    universe: kind as "notes" | "air",
   };
+}
+
+const READ_LINK_LABEL = /^(?:read|lire|leer|czytaj)\s+(?:(?:the|l['’])\s*)?(?:article|publication|episode(?:\s+\d+)?|art[iy]ku[lł]|publikacj[eę]|odcinek(?:\s+\d+)?)$/i;
+// This older Scope layout has three plain paragraphs: series, short synopsis, read link.
+const EPISODE_PREVIEW_MARKUP = /^\s*<p>[^<>]+<\/p>\s*<p>(?!\s*[«"“„])[^<>]{1,240}<\/p>\s*<p>\s*<a\b[^>]*>[^<>]+<\/a>\s*<\/p>\s*$/i;
+
+function normalizedLine(value: string) {
+  return cleanLine(stripHtml(value)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
+}
+
+/**
+ * Recognize only the legacy text-media pattern that explicitly duplicates a
+ * public publication's title/series/description and ends in a read CTA. This
+ * deliberately leaves quotes, prose with a link, and ordinary text cards alone.
+ */
+export function legacyInternalPublicationPost(
+  title: string,
+  body: string,
+  posts: SocialPost[],
+  locale: Locale = "fr",
+  translate: TextResolver = (value) => getL(value, locale)
+): SocialPost | null {
+  if (!body || body.length > 12_000) return null;
+  const anchors = [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)];
+  if (anchors.length !== 1) return null;
+  const href = anchors[0]?.[1]?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+  const ref = href ? internalPublicationRef(href) : null;
+  if (!ref || ref.kind === "ghost") return null;
+  const post = posts.find((item) => item.id === ref.id && item.visible !== false && !isTeaserPost(item) &&
+    (ref.kind === "air" ? item.universe === "air" : item.universe !== "air"));
+  if (!post) return null;
+
+  const cta = normalizedLine(anchors[0]?.[2] ?? "");
+  if (!READ_LINK_LABEL.test(cta)) return null;
+
+  const lines = stripHtml(body).split(/\n+/).map(normalizedLine).filter(Boolean);
+  if (!lines.length || lines.length > 5 || lines[lines.length - 1] !== cta) return null;
+  const contentLines = lines.slice(0, -1);
+  const preview = previewFromPublication(post, locale, translate);
+  const titleLine = normalizedLine(translate(post.title));
+  const separateTitleMatches = Boolean(titleLine && normalizedLine(title) === titleLine);
+  const series = normalizedLine(translate(post.subtitle));
+  const episode = normalizedLine(post.episode ?? "").replace(/^episode\s+/, "");
+  // An author-written synopsis can differ from the linked article's subtitle.
+  // In that case require the exact title, series and numbered episode in both
+  // the source line and the read link, in the standalone legacy card format.
+  if (ref.kind === "air" && separateTitleMatches && series && /^\d+$/.test(episode)
+      && contentLines[0] === `scope — ${series} — episode ${episode}`
+      && cta.match(/\bepisode (\d+)$/)?.[1] === episode && EPISODE_PREVIEW_MARKUP.test(body)) {
+    return post;
+  }
+  const subtitleLines = [post.articleSubtitle, post.subtitle]
+    .map((value) => normalizedLine(translate(value))).filter(Boolean);
+  const descriptionLine = normalizedLine(translate(post.description));
+  const recognized = contentLines.map((line) => {
+    if (line === titleLine) return "title";
+    if (subtitleLines.includes(line) || line === descriptionLine || line === normalizedLine(preview.description)) return "description";
+    if (series && line.includes(series) && (line.includes("scope") || line.includes("episode") || line.includes("serie"))) return "series";
+    if ((line.startsWith("scope") || line.startsWith("notes")) &&
+        (line.includes(normalizedLine(preview.category)) || line.includes("episode") || line.includes("parcours"))) return "source";
+    const category = normalizedLine(preview.category);
+    if (line === category || line.startsWith(`${category} `) || line === normalizedLine(preview.host)) return "source";
+    return "unknown";
+  });
+  // Notes legacy blocks often put the category and its summary in the same
+  // paragraph. That line is correctly classified as the summary above, while
+  // still providing the independent category evidence needed for a safe match.
+  const category = normalizedLine(preview.category);
+  const hasSource = recognized.includes("source") || recognized.includes("series") || contentLines.some((line) =>
+    line === category || line.startsWith(`${category} `) || line === normalizedLine(preview.host) ||
+    ((line.startsWith("scope") || line.startsWith("notes")) &&
+      (line.includes(category) || line.includes("episode") || line.includes("parcours")))
+  );
+  return (recognized.includes("title") || separateTitleMatches) &&
+    hasSource &&
+    !recognized.includes("unknown") ? post : null;
 }

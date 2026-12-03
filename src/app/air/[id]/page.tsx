@@ -53,7 +53,7 @@ export default async function AirArticlePage({ params }: { params: Promise<{ id:
   const article = post && post.universe === "air" ? post : null;
   const air = posts.filter((item) => item.universe === "air");
   return (
-    <main className="relative z-10 min-h-screen pb-24 pt-24 sm:pt-28">
+    <main className="article-reader-page relative z-10 min-h-screen pt-24 sm:pt-28">
       {article ? <ArticleJsonLd post={article} path={`/air/${id}`} section="Scope" /> : null}
       <AirArticle id={id} initialPost={article} seedPosts={air} />
     </main>
