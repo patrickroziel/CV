@@ -41,6 +41,8 @@ export function normalizeEditorialCall<T extends CallMessage>(message: T): T {
   }
   if (file && typeof file === "object" && !Array.isArray(file)) {
     const record = file as Record<string, unknown>;
+    if (record.mime_type === null) delete record.mime_type;
+    if (record.file_name === null) delete record.file_name;
     if (typeof record.download_url !== "string") record.download_url = "";
     if (typeof record.file_id !== "string") record.file_id = "";
     if (typeof record.mime_type !== "string" && mime) record.mime_type = mime;

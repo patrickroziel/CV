@@ -20,7 +20,7 @@ before(()=>{process.env.EDITORIAL_MCP_ENABLED="true";process.env.EDITORIAL_WRITE
 const request=(message:unknown,headers:Record<string,string>={})=>new Request("https://editorial-preview.example/api/editorial/mcp",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json, text/event-stream",...headers},body:JSON.stringify(message)});
 test("MCP initializes anonymously without reading private R2 data",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"integration-test",version:"1"}}}));
-  assert.equal(response.status,200);const data=await response.json();assert.equal(data.result.serverInfo.name,"patrick-roziel-editorial");assert.equal(data.result.serverInfo.version,"1.12.0");assert.equal(response.headers.get("cache-control"),"private, no-store");
+  assert.equal(response.status,200);const data=await response.json();assert.equal(data.result.serverInfo.name,"patrick-roziel-editorial");assert.equal(data.result.serverInfo.version,"1.13.0");assert.equal(response.headers.get("cache-control"),"private, no-store");
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
@@ -50,16 +50,21 @@ test("MCP tool discovery includes OAuth metadata and accurate write annotations"
     assert.equal(importer.inputSchema.properties[field].type,"string");
     assert.equal(importer.inputSchema.properties[field].format,undefined);
   }
-  const attachment=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;required?:string[];additionalProperties?:boolean;properties?:Record<string,{type?:string;format?:string;anyOf?:unknown}>}>}})=>t.name==="editorial_import_file");
+  const attachment=tools.find((t:{name:string;inputSchema:{type?:string;$schema?:string;$defs?:{OpenAIFile?:{type?:string;required?:string[];additionalProperties?:boolean;properties?:Record<string,{type?:string;anyOf?:unknown;format?:string}>}};properties:{file:{$ref?:string;type?:string}};required:string[]}})=>t.name==="editorial_import_file");
+  assert.equal(attachment.inputSchema.type,"object");
+  assert.equal(attachment.inputSchema.$schema,undefined);
   assert.deepEqual(attachment.inputSchema.required,["file"]);
-  const file=attachment.inputSchema.properties.file;
-  assert.equal(file.type,"object");
-  assert.deepEqual(file.required,["download_url","file_id"]);
-  assert.equal(file.additionalProperties,false);
-  assert.equal(file.properties?.download_url.format,undefined);
-  assert.equal(file.properties?.mime_type.type,"string");
-  assert.equal(file.properties?.mime_type.anyOf,undefined);
-  assert.equal(file.required.includes("mime_type"),false);
+  assert.deepEqual(attachment.inputSchema.properties.file,{$ref:"#/$defs/OpenAIFile"});
+  const fileDef=attachment.inputSchema.$defs?.OpenAIFile;
+  assert.equal(fileDef?.type,"object");
+  assert.equal(fileDef?.additionalProperties,false);
+  assert.deepEqual(fileDef?.required,["download_url","file_id"]);
+  for (const field of ["download_url","file_id","mime_type","file_name"]) {
+    assert.equal(fileDef?.properties?.[field].type,"string");
+    assert.equal(fileDef?.properties?.[field].anyOf,undefined);
+    assert.equal(fileDef?.properties?.[field].format,undefined);
+  }
+  assert.equal(fileDef?.required?.includes("mime_type"),false);
   const lookup=tools.find((t:{name:string;inputSchema:{required:string[];properties:Record<string,{type?:string;format?:string}>}})=>t.name==="editorial_get_media");
   assert.deepEqual(lookup.inputSchema.required,["id"]);
   assert.equal(lookup.inputSchema.properties.id.format,undefined);
@@ -115,6 +120,12 @@ test("a ChatGPT file id string is accepted before schema validation",()=>{
   const linked={method:"tools/call",params:{name:"editorial_import_file",arguments:{file:"https://files.oaiusercontent.com/image.png"}}};
   normalizeEditorialCall(linked);
   assert.equal((linked.params.arguments.file as unknown as {download_url:string}).download_url,"https://files.oaiusercontent.com/image.png");
+  const official: { method: string; params: { name: string; arguments: { file: Record<string, unknown> } } } = { method: "tools/call", params: { name: "editorial_import_file", arguments: { file: { download_url: "https://files.oaiusercontent.com/a.png", file_id: "file_abc", mime_type: null, file_name: "photo.png" } } } };
+  normalizeEditorialCall(official);
+  assert.equal(official.params.arguments.file.download_url,"https://files.oaiusercontent.com/a.png");
+  assert.equal(official.params.arguments.file.file_id,"file_abc");
+  assert.equal("mime_type" in official.params.arguments.file,false);
+  assert.equal(official.params.arguments.file.file_name,"photo.png");
   const preview: { method: string; params: { name: string; arguments: Record<string, string> } } = { method: "tools/call", params: { name: "editorial_link_preview", arguments: { url: "https://patrickroziel.com/notes/74d207ec-f487-4c2d-bf27-cc198597a316" } } };
   normalizeEditorialCall(preview);
   assert.equal(preview.params.arguments.id,"");
@@ -141,13 +152,17 @@ test("Editorial V2 is a separate address with the same nineteen tools", async ()
   const response = await v2Post(request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "v2", version: "1" } } }));
   const init = await response.json();
   assert.equal(init.result.serverInfo.name, "Editorial V2");
-  assert.equal(init.result.serverInfo.version, "2.0.0");
+  assert.equal(init.result.serverInfo.version, "2.1.0");
   const listed = await v2Post(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
   const data = await listed.json();
   const names = data.result.tools.map((tool: { name: string }) => tool.name);
   assert.equal(names.length, 19);
   assert.equal(data.result.nextCursor, undefined);
   for (const name of ["editorial_set_cover_video", "editorial_link_preview", "editorial_import_file", "editorial_prepare", "editorial_commit"]) assert.ok(names.includes(name));
+  const imported = data.result.tools.find((tool: { name: string }) => tool.name === "editorial_import_file");
+  assert.deepEqual(imported.inputSchema.properties.file, { $ref: "#/$defs/OpenAIFile" });
+  assert.deepEqual(imported._meta["openai/fileParams"], ["file"]);
+  assert.deepEqual(imported.inputSchema.$defs.OpenAIFile.required, ["download_url", "file_id"]);
   assert.ok(editorialV2Instructions.slice(0, 512).includes("editorial_set_cover_video"));
   assert.equal(isEditorialResource("https://editorial-preview.example/api/editorial/v2/mcp"), true);
   assert.equal(isEditorialResource("https://editorial-preview.example/api/editorial/mcp"), true);

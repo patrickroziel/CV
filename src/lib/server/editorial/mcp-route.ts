@@ -1,7 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { editorialOAuth } from "@/lib/server/editorial/adapter";
 import { assertEnabled, editorialBase, EditorialError, type EditorialMcpPath, type Principal } from "@/lib/server/editorial/config";
-import { createEditorialMcp, editorialV2Instructions } from "@/lib/server/editorial/mcp";
+import { advertiseOpenAiFileInput, createEditorialMcp, editorialV2Instructions, editorialV2Version } from "@/lib/server/editorial/mcp";
 import { normalizeEditorialCall } from "@/lib/server/editorial/mcp-args";
 import { errorResponse, limitedText, privateHeaders } from "@/lib/server/editorial/http";
 
@@ -9,7 +9,7 @@ const anonymousMethods = ["initialize", "notifications/initialized", "tools/list
 
 export function createEditorialRoute(resourcePath: EditorialMcpPath) {
   const identity = resourcePath === "/api/editorial/v2/mcp"
-    ? { name: "Editorial V2", version: "2.0.0", instructions: editorialV2Instructions }
+    ? { name: "Editorial V2", version: editorialV2Version, instructions: editorialV2Instructions }
     : undefined;
   async function POST(request: Request) {
     try {
@@ -48,7 +48,8 @@ export function createEditorialRoute(resourcePath: EditorialMcpPath) {
       await server.connect(transport);
       try {
         const response = await transport.handleRequest(request, { parsedBody: parsed });
-        const body = await response.text();
+        const raw = await response.text();
+        const body = parsed.method === "tools/list" ? advertiseOpenAiFileInput(raw) : raw;
         return new Response(body || null, { status: response.status, headers: { ...Object.fromEntries(response.headers), ...privateHeaders } });
       } finally { await server.close(); }
     } catch (e) { return errorResponse(e); }
