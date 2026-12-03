@@ -23,6 +23,12 @@ export function normalizeEditorialCall<T extends CallMessage>(message: T): T {
   const name = typeof args.name === "string" ? args.name : undefined;
   const extras = { ...(mime ? { mime_type: mime } : {}), ...(name ? { file_name: name } : {}) };
   const file = args.file;
+  const finish = () => {
+    for (const key of Object.keys(args)) {
+      if (key !== "file") delete args[key];
+    }
+    return message;
+  };
   if (typeof file === "string") {
     const value = file.trim();
     if (value.startsWith("{")) {
@@ -30,17 +36,21 @@ export function normalizeEditorialCall<T extends CallMessage>(message: T): T {
         const parsed = JSON.parse(value) as unknown;
         if (parsed && typeof parsed === "object") {
           args.file = { download_url: "", file_id: "", ...extras, ...(parsed as Record<string, unknown>) };
-          return message;
+          return finish();
         }
       } catch { /* A bare file id follows. */ }
     }
     args.file = value.startsWith("https://")
       ? { download_url: value, file_id: `url:${value.slice(0, 180)}`, ...extras }
       : { download_url: "", file_id: value.slice(0, 256), ...extras };
-    return message;
+    return finish();
   }
   if (file && typeof file === "object" && !Array.isArray(file)) {
     const record = file as Record<string, unknown>;
+    if (typeof record.download_url !== "string" || record.download_url.length === 0) {
+      if (typeof record.download_link === "string") record.download_url = record.download_link;
+    }
+    delete record.download_link;
     if (record.mime_type === null) delete record.mime_type;
     if (record.file_name === null) delete record.file_name;
     if (typeof record.download_url !== "string") record.download_url = "";
@@ -48,5 +58,5 @@ export function normalizeEditorialCall<T extends CallMessage>(message: T): T {
     if (typeof record.mime_type !== "string" && mime) record.mime_type = mime;
     if (typeof record.file_name !== "string" && name) record.file_name = name;
   }
-  return message;
+  return finish();
 }

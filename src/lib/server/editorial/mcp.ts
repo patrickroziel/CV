@@ -12,27 +12,28 @@ import { importAuthorizedImage } from "./import-url";
 import { editorialLinkPreview, prepareLinkCardInsertion } from "./link-card";
 import { getImportedMedia } from "./media-lookup";
 
-export const editorialServerVersion = "1.13.0";
-export const editorialV2Version = "2.1.0";
-/** Shape required by OpenAI “Define file inputs”. An inline object is shown to ChatGPT as a string. */
+export const editorialServerVersion = "1.14.0";
+export const editorialV2Version = "2.2.0";
+/**
+ * File object required by OpenAI “Define file inputs”.
+ * The property is inlined. A `$ref` is left unresolved by the ChatGPT
+ * connector and the parameter is then shown, and called, as a bare string.
+ */
+export const openAiFileObject = {
+  type: "object",
+  properties: {
+    download_url: { type: "string" },
+    file_id: { type: "string" },
+    mime_type: { type: "string" },
+    file_name: { type: "string" },
+  },
+  required: ["download_url", "file_id"],
+  additionalProperties: false,
+};
 export const openAiFileInputSchema = {
   type: "object",
-  $defs: {
-    OpenAIFile: {
-      type: "object",
-      properties: {
-        download_url: { type: "string" },
-        file_id: { type: "string" },
-        mime_type: { type: "string" },
-        file_name: { type: "string" },
-      },
-      required: ["download_url", "file_id"],
-      additionalProperties: false,
-    },
-  },
-  properties: {
-    file: { $ref: "#/$defs/OpenAIFile" },
-  },
+  $defs: { OpenAIFile: openAiFileObject },
+  properties: { file: openAiFileObject },
   required: ["file"],
 };
 export function advertiseOpenAiFileInput(body: string) {
@@ -96,7 +97,7 @@ export function createEditorialMcp(principal:Principal|null, identity?:{name:str
   tool("editorial_prepare_upload","Préparer un envoi de média","Obtenir une URL PUT temporaire pour une image, une vidéo ou un PDF jusqu’à 100 Mo. L’envoi crée un nouvel objet et ne peut remplacer aucun média existant. Envoyer ensuite les octets et appeler editorial_complete_upload. Ne jamais placer l’URL PUT dans un article.",{name:z.string().min(1).max(255),contentType:z.string().max(100),size:z.number().int().positive().max(100*1024*1024)},["editorial:media"],false,prepareUpload);
   tool("editorial_complete_upload","Vérifier le média envoyé","Vérifier taille et type du fichier R2 et obtenir son URL publique à intégrer dans les champs média ou le carrousel.",{assetId:z.string().uuid()},["editorial:media"],true,async(p,{assetId})=>completeUpload(p,assetId));
   const chatGptFile=z.object({download_url:z.string().describe("URL temporaire fournie par ChatGPT."),file_id:z.string().describe("Identifiant file_ de la pièce jointe."),mime_type:z.string().optional().describe("Type MIME, omis si inconnu."),file_name:z.string().optional().describe("Nom du fichier, omis si inconnu.")}).strict();
-  tool("editorial_import_file","Importer une pièce jointe","Importer la photographie, la vidéo MP4 ou le PDF joint dans la conversation. file n’est pas une chaîne : ChatGPT y place l’objet fichier, avec download_url et file_id. mime_type et file_name peuvent être omis. Ne pas inventer download_url et ne pas la publier. Une photographie ou un PDF reste privé jusqu’à la publication. Un MP4 ou un WebM de 12 Mo maximum, reconnu comme vidéo, est copié sur media.patrickroziel.com : utiliser coverVideoUrl avec editorial_set_cover_video.",{file:chatGptFile},["editorial:media"],false,importChatGptFile);
+  tool("editorial_import_file","Importer une pièce jointe","Importer la photographie, la vidéo MP4 ou le PDF joint à la conversation. ChatGPT remplit file avec l’objet fichier : download_url et file_id, et éventuellement mime_type et file_name. Ne pas inventer download_url et ne pas la remplacer par une chaîne. Une photographie ou un PDF reste privé jusqu’à la publication. Un MP4 ou un WebM de 12 Mo maximum, reconnu comme vidéo, est copié sur media.patrickroziel.com : utiliser coverVideoUrl avec editorial_set_cover_video.",{file:chatGptFile},["editorial:media"],false,importChatGptFile);
   tool("editorial_import_url","Importer une image par URL","Copier une image HTTPS autorisée vers Cloudflare R2. Les sept paramètres sont obligatoires. Utiliser une chaîne vide pour un champ inconnu. url est l’adresse source. name est le nom du fichier. mime est le type annoncé, le serveur vérifie le fichier réel. alt, caption, credit et license accompagnent l’image. La réponse contient l’URL permanente, inline, marker et cover.",{url:z.string().describe("URL HTTPS de l’image."),name:z.string().describe("Nom du fichier. Chaîne vide si inconnu."),mime:z.string().describe("Type MIME annoncé. Chaîne vide pour le détecter."),alt:z.string().describe("Texte alternatif. Chaîne vide si absent."),caption:z.string().describe("Légende. Chaîne vide si absente."),credit:z.string().describe("Crédit. Chaîne vide si absent."),license:z.string().describe("Licence. Chaîne vide si absente.")},["editorial:media"],false,async(p,args)=>importAuthorizedImage(p,args));
   tool("editorial_get_media","Retrouver un média importé","Retrouver un média déjà copié à partir de son UUID, même si la session d’envoi temporaire est expirée. Ne finalise pas un transfert et ne modifie rien. Renvoie l’URL permanente et les métadonnées lorsqu’elles existent.",{id:z.string().describe("UUID du média importé.")},["editorial:read"],true,async(p,args)=>getImportedMedia(p,args.id));
   tool("editorial_list_lights","Chercher dans Lights","Lister les publications Lights avant de créer une citation. Paramètre obligatoire query : le texte cherché, ou une chaîne vide pour tout voir. Chaque citation renvoie id, quote, author, source et sourceUrl. Ne crée rien et ne modifie rien.",{query:z.string().describe("Texte cherché dans la citation, le nom ou la source. Chaîne vide pour tout voir.")},["editorial:read"],true,async(_p,args)=>{
