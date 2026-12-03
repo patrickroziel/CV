@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
 import { getL } from "@/lib/i18n-content";
+import { isVideoFileUrl } from "@/lib/cover-motion";
 import { stripHtml } from "@/lib/sanitize-html";
 import { firstPostLines } from "@/lib/post-excerpt";
 import { readPublicPortfolio } from "@/lib/server/portfolio-db";
@@ -60,7 +61,7 @@ function validPublicImage(url: unknown): string | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
-        !parsed.hostname.includes(".")) return null;
+        !parsed.hostname.includes(".") || isVideoFileUrl(parsed.toString())) return null;
     return parsed.toString();
   } catch {
     return null;

@@ -11,8 +11,10 @@ import { PostEditButton } from "@/components/medias/PostEditButton";
 import { PostPager } from "@/components/notes/PostPager";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { getNoteSharePhotos } from "@/lib/notes-preview-image";
+import { coverMotionUrl } from "@/lib/cover-motion";
 import { displayImageUrl } from "@/lib/display-image";
 import { isHeldMediaUrl } from "@/lib/blob-upload";
+import { CoverMotion } from "@/components/media/CoverMotion";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -22,14 +24,17 @@ import type { SocialPost } from "@/lib/types";
 
 const FORCE_WHITE_ARTICLE = "adbaf437-0909-4347-a846-7910e702b954";
 
-function ArticleCover({ sources, seriesLabel }: { sources: string[]; seriesLabel?: string }) {
+function ArticleCover({ sources, videoUrl, seriesLabel }: { sources: string[]; videoUrl?: string | null; seriesLabel?: string }) {
   const [index, setIndex] = useState(0);
-  if (index >= sources.length) return null;
   const src = sources[index];
+  const motion = videoUrl?.trim() || "";
+  if (!motion && (!src || index >= sources.length)) return null;
   return (
     <div className="overflow-hidden rounded-t-[1.35rem]">
       <div className="relative aspect-[3/2] sm:aspect-[16/9] lg:aspect-[16/7]">
-        {isHeldMediaUrl(src) ? (
+        {motion ? (
+          <CoverMotion videoUrl={motion} posterUrl={src && !isHeldMediaUrl(src) ? src : null} />
+        ) : isHeldMediaUrl(src) ? (
           <WorkInProgress className="absolute inset-0" />
         ) : (
           <img
@@ -162,7 +167,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
           </div>
         </div>
       ) : (
-        <ArticleCover sources={getNoteSharePhotos(post)} seriesLabel={seriesLabel} />
+        <ArticleCover sources={getNoteSharePhotos(post)} videoUrl={coverMotionUrl(post)} seriesLabel={seriesLabel} />
       )}
       {showNotices && (
         <RichHtml html={airNoticeHtml(post.noticeIntro, AIR_NOTICE_INTRO)} className="px-5 pt-4 italic text-[13.5px] leading-6 text-white/70 sm:px-10" />

@@ -19,12 +19,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: SOCIAL_CRAWLERS,
         allow: ["/", "/api/notes/"],
-        disallow: ["/behind-the-glass", "/branding-preview"],
+        disallow: ["/behind-the-glass", "/branding-preview", "/notes/card-preview", "/air/card-preview", "/work/card-preview", "/lights/card-preview"],
       },
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/behind-the-glass", "/branding-preview"],
+        disallow: ["/api/", "/behind-the-glass", "/branding-preview", "/notes/card-preview", "/air/card-preview", "/work/card-preview", "/lights/card-preview"],
       },
     ],
     sitemap: `${NOTES_ORIGIN}/sitemap.xml`,

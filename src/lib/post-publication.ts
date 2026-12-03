@@ -1,4 +1,5 @@
 import type { SocialPost, SocialPostCoverSource } from "@/lib/types";
+import { isVideoFileUrl } from "@/lib/cover-motion";
 
 export function isTeaserPost(post: { contentHidden?: boolean | null }): boolean {
   return post.contentHidden === true;
@@ -15,7 +16,8 @@ export function visibleCoverUrl(post: {
 }): string | null {
   if (post.coverSource === "wip") return null;
   const url = typeof post.bookCoverUrl === "string" ? post.bookCoverUrl.trim() : "";
-  return url || null;
+  if (!url || isVideoFileUrl(url)) return null;
+  return url;
 }
 
 export const TEASER_LABEL = "Work in progress — en cours d’édition";

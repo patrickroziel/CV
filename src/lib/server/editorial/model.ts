@@ -5,6 +5,7 @@ import type { InlinePostMedia, PortfolioData, SocialPost, Translatable } from "@
 import { getL } from "@/lib/i18n-content";
 import { AIR_CATEGORIES, NOTES_CATEGORIES, coercePostCategory } from "@/lib/post-taxonomy";
 import { EditorialError, editorialBase } from "./config";
+import { isCoverVideoUrl } from "@/lib/cover-motion";
 import { stableJson, versionOf } from "./fingerprint";
 export { stableJson, versionOf, contentHash } from "./fingerprint";
 
@@ -45,6 +46,7 @@ export const changesSchema = z.object({
   episode: z.string().max(40).nullable().optional(), chapterOrder: z.number().int().min(0).max(10000).nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   bookCoverUrl: url.nullable().optional(), bookCoverName: z.string().max(255).nullable().optional(), coverSource: z.enum(["wip", "web", "cloudflare"]).nullable().optional(),
+  coverVideoUrl: url.nullable().optional(), coverVideoName: z.string().max(255).nullable().optional(),
   featuredEmbed: embed.nullable().optional(), youtubeUrl: url.nullable().optional(), inlineMedia: z.array(inline).max(50).optional(),
   removeInlineMedia: inlineIdList.describe("Tableau d’identifiants à supprimer. Le serveur retire aussi leurs marqueurs. Omettre le champ s’il n’y a rien à supprimer."),
   replaceInlineMedia: z.array(z.string()).optional().describe("Identifiants autorisés à changer dans inlineMedia."),
@@ -122,7 +124,7 @@ const normalize = (s: string) => s.normalize("NFKC").toLocaleLowerCase("fr").rep
 function identity(post: SocialPost) { return normalize(`${getL(post.title)} ${getL(post.subtitle)}`); }
 
 function mediaUrls(post: SocialPost): string[] {
-  return [post.bookCoverUrl, post.bookPdfUrl, post.fileUrl, post.youtubeUrl, post.featuredEmbed?.url, post.featuredEmbed?.posterUrl,
+  return [post.bookCoverUrl, post.coverVideoUrl, post.bookPdfUrl, post.fileUrl, post.youtubeUrl, post.featuredEmbed?.url, post.featuredEmbed?.posterUrl,
     ...(post.inlineMedia ?? []).flatMap((m) => m.type === "text" ? [] : m.type === "carousel" ? m.items.map((i) => i.url) : [m.url, m.type === "video" ? m.posterUrl : undefined]),
   ].filter((v): v is string => Boolean(v));
 }
@@ -246,6 +248,10 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
   if (!categories.includes(after.category)) throw new EditorialError("category", "Catégorie incompatible avec cette rubrique.");
   if (input.status) { after.visible = input.status !== "draft"; after.contentHidden = input.status === "wip"; }
   if (!getL(after.title).trim()) throw new EditorialError("title", "Titre requis.");
+  if (after.coverVideoUrl) {
+    if (!isCoverVideoUrl(after.coverVideoUrl)) throw new EditorialError("cover_video", "La couverture animée doit être un MP4 ou un WebM déjà hébergé sur media.patrickroziel.com.");
+    if (after.coverSource === "wip" || !after.bookCoverUrl) throw new EditorialError("cover_video", "Une couverture animée exige une image fixe de secours.");
+  }
   if (statusOf(after) === "published" && !getL(after.description).trim()) throw new EditorialError("body", "Texte requis pour une publication intégrale.");
   const bodyIdentity=(post:SocialPost)=>normalize(sanitizeHtml(getL(post.description),{allowedTags:[],allowedAttributes:{}}));
   const afterBody=bodyIdentity(after);

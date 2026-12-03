@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Dev only. The sandbox and a browser on 127.0.0.1 must be allowed to
+  // open the hot-reload socket, or the page stays as static HTML.
+  allowedDevOrigins: ["127.0.0.1"],
   images: {
     // iPhone Safari does not paint images served as attachments.
     contentDispositionType: "inline",

@@ -8,10 +8,12 @@ import { PostActions } from "@/components/medias/PostActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { stripHtml } from "@/lib/sanitize-html";
 import { getNoteSharePhoto } from "@/lib/notes-preview-image";
+import { coverMotionUrl } from "@/lib/cover-motion";
 import { isTeaserPost, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { displayImageUrl } from "@/lib/display-image";
 import { isHeldMediaUrl } from "@/lib/blob-upload";
 import { WorkInProgress } from "@/components/media/WorkInProgress";
+import { CoverMotion } from "@/components/media/CoverMotion";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
@@ -241,13 +243,16 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
         const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
         return <Fragment key={post.id}>
         <article className="air-surface overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors">
-          <Link href={`/air/${post.id}`} className="group block">
-            <div className="entry-preview relative aspect-[3/2] overflow-hidden bg-gradient-to-br from-sky-900/20 to-sky-700/10 sm:aspect-[16/9] lg:aspect-[16/7]">
-              {post.coverSource === "wip" ? (
-                <WorkInProgress className="blob-wip--fill" />
-              ) : photo ? (
-                isHeldMediaUrl(photo) ? <WorkInProgress className="absolute inset-0" /> : <img src={displayImageUrl(photo, 1200)} alt={title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              ) : <span className="flex h-full items-center justify-center text-7xl font-light text-white/15">Scope.</span>}
+          <div className="group entry-preview relative aspect-[3/2] overflow-hidden bg-gradient-to-br from-sky-900/20 to-sky-700/10 sm:aspect-[16/9] lg:aspect-[16/7]">
+            {post.coverSource === "wip" ? (
+              <WorkInProgress className="blob-wip--fill" />
+            ) : coverMotionUrl(post) ? (
+              <CoverMotion videoUrl={coverMotionUrl(post)!} posterUrl={photo && !isHeldMediaUrl(photo) ? photo : null} mediaClassName="transition-transform duration-700 group-hover:scale-105" />
+            ) : photo ? (
+              isHeldMediaUrl(photo) ? <WorkInProgress className="absolute inset-0" /> : <img src={displayImageUrl(photo, 1200)} alt={title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            ) : <span className="flex h-full items-center justify-center text-7xl font-light text-white/15">Scope.</span>}
+            <Link href={`/air/${post.id}`} className="absolute inset-0 z-[1]" aria-label={title} />
+            <div className="pointer-events-none">
               {seriesLabel ? (
                 <div className="air-cover-series">
                   <AirSeriesLine label={seriesLabel} />
@@ -259,7 +264,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
                 {lead ? <p className="entry-subtitle entry-subtitle--card line-clamp-2">{lead}</p> : null}
               </div>
             </div>
-          </Link>
+          </div>
           <div className="p-4 sm:p-6">
             <AirCardParts postId={post.id} parts={parts} />
             <Link href={`/air/${post.id}`} className="block">

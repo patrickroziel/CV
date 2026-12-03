@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Cloud, FileText, FileUp, ImageIcon, Link2, Loader2, Plus, Save, X } from "lucide-react";
+import { BookOpen, Cloud, FileText, FileUp, Film, ImageIcon, Link2, Loader2, Plus, Save, X } from "lucide-react";
 import type { SocialPost, SocialPostCoverSource, SocialPostFileKind, InlinePostMedia, FeaturedEmbed, MediaItem } from "@/lib/types";
 import { AIR_CATEGORIES, NOTES_CATEGORIES, coercePostCategory, type PostCategory } from "@/lib/post-taxonomy";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,9 @@ import { MediaCarouselEditor } from "@/components/shared/MediaCarouselEditor";
 import { stripHtml } from "@/lib/sanitize-html";
 import { getL, liftToLocalized, setL, type LocalizedString } from "@/lib/i18n-content";
 import { MEDIA_FOLDERS, isR2Url, uploadToBlob } from "@/lib/blob-upload";
+import { inspectCoverVideo, isCoverVideoUrl, webmPlaybackSupport } from "@/lib/cover-motion";
+import { captureVideoPoster, measureLocalVideo, measureVideoUrl } from "@/lib/cover-motion-file";
+import { CoverMotion } from "@/components/media/CoverMotion";
 import { cn } from "@/lib/utils";
 import { featuredEmbedFromInput, normalizeFeaturedEmbed } from "@/lib/featured-embed";
 import { mediaMarker, removeInlineMediaMarker, normalizeInlinePostMedia, normalizeInlineCarouselItems } from "@/lib/post-inline-media";
@@ -34,7 +37,7 @@ type SocialPostFormProps = {
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
-type UploadTarget = "general" | "cover" | "bookPdf" | "inline" | "replace" | null;
+type UploadTarget = "general" | "cover" | "coverVideo" | "bookPdf" | "inline" | "replace" | null;
 
 /** Existing plain-text blocks become editable HTML only when the user edits them. */
 function legacyBlockToEditableHtml(text: string) {
@@ -252,6 +255,11 @@ export function SocialPostForm({
   const [fileName, setFileName] = useState<string | null>(initial?.fileName ?? null);
   const [bookCoverUrl, setBookCoverUrl] = useState<string | null>(initial?.bookCoverUrl ?? null);
   const [bookCoverName, setBookCoverName] = useState<string | null>(initial?.bookCoverName ?? null);
+  const [coverVideoUrl, setCoverVideoUrl] = useState<string | null>(isCoverVideoUrl(initial?.coverVideoUrl) ? initial.coverVideoUrl : null);
+  const [coverVideoName, setCoverVideoName] = useState<string | null>(initial?.coverVideoName ?? null);
+  const [coverVideoNote, setCoverVideoNote] = useState<string | null>(null);
+  const [coverVideoInput, setCoverVideoInput] = useState("");
+  const coverVideoFile = useRef<File | null>(null);
   const [bookPdfUrl, setBookPdfUrl] = useState<string | null>(initial?.bookPdfUrl ?? null);
   const [bookPdfName, setBookPdfName] = useState<string | null>(initial?.bookPdfName ?? null);
   const [contentHidden, setContentHidden] = useState(initial?.contentHidden === true);
@@ -474,6 +482,124 @@ export function SocialPostForm({
     }
   }, [insertInlineMedia, replacingPhotoId]);
 
+  const processCoverVideo = useCallback(async (file: File) => {
+    setError(null);
+    setCoverVideoNote(null);
+    const gate = inspectCoverVideo({ name: file.name, type: file.type, size: file.size, duration: 8, width: 1280, height: 720, webmSupport: webmPlaybackSupport() });
+    if (gate.error && !gate.error.startsWith("Cette vidéo dure") && !gate.error.startsWith("La durée") && !gate.error.startsWith("Image trop")) {
+      setError(gate.error);
+      return;
+    }
+    let measured;
+    try {
+      measured = await measureLocalVideo(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cette vidéo ne peut pas être lue.");
+      return;
+    }
+    const verdict = inspectCoverVideo({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      duration: measured.duration,
+      width: measured.width,
+      height: measured.height,
+      webmSupport: webmPlaybackSupport(),
+    });
+    if (verdict.error) {
+      setError(verdict.error);
+      return;
+    }
+    setCoverVideoNote(verdict.notice);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setUploadTarget("coverVideo");
+    setProgress(0);
+    try {
+      const result = await uploadToBlob(file, {
+        folder: MEDIA_FOLDERS.social,
+        resourceType: "video",
+        onProgress: setProgress,
+        signal: controller.signal,
+      });
+      if (!isCoverVideoUrl(result.url)) {
+        setError("Le fichier a été envoyé, mais son adresse n’est pas une couverture MP4 ou WebM sur media.patrickroziel.com.");
+        return;
+      }
+      coverVideoFile.current = file;
+      setCoverVideoUrl(result.url);
+      setCoverVideoName(file.name);
+      setCoverVideoInput("");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setError(err instanceof Error ? err.message : "Échec de l’envoi de la vidéo.");
+    } finally {
+      setUploadTarget(null);
+      setProgress(0);
+      abortRef.current = null;
+    }
+  }, []);
+
+  const useHostedCoverVideo = async () => {
+    setError(null);
+    const raw = coverVideoInput.trim();
+    if (!isCoverVideoUrl(raw)) {
+      setError("Colle un MP4 ou un WebM déjà hébergé sur media.patrickroziel.com. Il n’y a pas de médiathèque séparée : c’est le lien du fichier.");
+      return;
+    }
+    setUploadTarget("coverVideo");
+    try {
+      const measured = await measureVideoUrl(raw);
+      const verdict = inspectCoverVideo({
+        name: raw,
+        type: raw.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4",
+        size: 1,
+        duration: measured.duration,
+        width: measured.width,
+        height: measured.height,
+        webmSupport: webmPlaybackSupport(),
+      });
+      if (verdict.error) {
+        setError(verdict.error);
+        return;
+      }
+      setCoverVideoNote(`${verdict.notice ? `${verdict.notice} ` : ""}La taille d’une vidéo déjà en ligne n’est pas revérifiée ici. Reste sous 12 Mo.`);
+      coverVideoFile.current = null;
+      setCoverVideoUrl(raw);
+      setCoverVideoName(raw.split("/").pop() ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de lire cette vidéo.");
+    } finally {
+      setUploadTarget(null);
+    }
+  };
+
+  const useVideoFrameAsPoster = async () => {
+    const file = coverVideoFile.current;
+    if (!file) {
+      setError("Pour extraire une image, réimporte la vidéo depuis cet appareil. Une vidéo déjà en ligne ne peut pas être dessinée ici sans la télécharger à nouveau.");
+      return;
+    }
+    setError(null);
+    setUploadTarget("cover");
+    setProgress(0);
+    try {
+      const blob = await captureVideoPoster(file);
+      const poster = new File([blob], `${file.name.replace(/\.[^.]+$/, "")}-poster.jpg`, { type: "image/jpeg" });
+      const result = await uploadToBlob(poster, { folder: MEDIA_FOLDERS.social, resourceType: "image", onProgress: setProgress });
+      setBookCoverUrl(result.url);
+      setBookCoverName(poster.name);
+      setCloudCoverInput(result.url);
+      setCoverChoice("cloudflare");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d’extraire l’image fixe.");
+    } finally {
+      setUploadTarget(null);
+      setProgress(0);
+    }
+  };
+
   const resolveCover = (): {
     coverSource: SocialPostCoverSource | null;
     bookCoverUrl: string | null;
@@ -507,6 +633,14 @@ export function SocialPostForm({
       setError(cover.error);
       return null;
     }
+    if (coverVideoUrl && !isCoverVideoUrl(coverVideoUrl)) {
+      setError("La couverture animée doit être un MP4 ou un WebM sur media.patrickroziel.com.");
+      return null;
+    }
+    if (coverVideoUrl && (cover.coverSource === "wip" || !cover.bookCoverUrl)) {
+      setError("Une couverture animée a besoin d’une image fixe de secours. Choisis une photo, pas le visuel Work in progress. Cette image sert aussi avant la lecture, si l’animation est bloquée, dans les petits aperçus et sur les réseaux sociaux.");
+      return null;
+    }
     const parsedOrder = !isBook || !chapterOrder.trim()
       ? null
       : /^\d{1,4}$/.test(chapterOrder.trim())
@@ -532,6 +666,8 @@ export function SocialPostForm({
     fileName: fileUrl ? fileName : null,
     bookCoverUrl: cover.bookCoverUrl,
     bookCoverName: cover.bookCoverName,
+    coverVideoUrl: coverVideoUrl && isCoverVideoUrl(coverVideoUrl) ? coverVideoUrl : null,
+    coverVideoName: coverVideoUrl ? coverVideoName : null,
     bookPdfUrl,
     bookPdfName,
     coverSource: cover.coverSource,
@@ -579,6 +715,7 @@ export function SocialPostForm({
         Boolean(legacyFeatured) ||
         fileUrl ||
         bookCoverUrl ||
+        coverVideoUrl ||
         bookPdfUrl
     );
     if (!hasSomething) {
@@ -1202,6 +1339,60 @@ export function SocialPostForm({
               )}
             </div>
           )}
+          <div className="mt-2 grid gap-2 rounded-xl border border-white/10 bg-black/20 p-3">
+            <Label>Couverture animée (facultatif)</Label>
+            <p className="text-xs leading-5 text-zinc-500">
+              Courte vidéo muette de 6 à 10 secondes, de préférence en MP4 H.264. Le WebM VP8 ou VP9 est aussi accepté : il est lu ici seulement si ce navigateur le décode, dont Safari depuis iOS et iPadOS 17.4. Sinon la photo fixe reste. Maximum 12 Mo. Elle occupe exactement la place de la photo dans l’article et les grandes cartes, en boucle, sans lecteur. Les petits aperçus, les cartes d’articles et les partages restent sur l’image fixe. Aucune médiathèque : tu importes un fichier, ou tu colles un lien media.patrickroziel.com déjà en ligne.
+            </p>
+            <FilePicker
+              label="Importer une vidéo"
+              accept="video/mp4,video/webm,.mp4,.webm"
+              value={coverVideoUrl}
+              fileName={coverVideoName}
+              uploading={uploadTarget === "coverVideo"}
+              progress={progress}
+              onPick={(file) => void processCoverVideo(file)}
+              onClear={() => {
+                setCoverVideoUrl(null);
+                setCoverVideoName(null);
+                setCoverVideoNote(null);
+                coverVideoFile.current = null;
+              }}
+              icon={Film}
+            />
+            <Label htmlFor="cover-video-url">Ou une vidéo déjà sur Cloudflare</Label>
+            <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+              <Input
+                id="cover-video-url"
+                value={coverVideoInput}
+                onChange={(event) => setCoverVideoInput(event.target.value)}
+                placeholder="https://media.patrickroziel.com/….mp4"
+                inputMode="url"
+              />
+              <Button type="button" variant="secondary" disabled={uploadTarget !== null} onClick={() => void useHostedCoverVideo()}>
+                Utiliser
+              </Button>
+            </div>
+            {coverVideoNote ? <p className="text-xs leading-5 text-amber-100/80">{coverVideoNote}</p> : null}
+            {coverVideoUrl ? (
+              <div className="relative aspect-[16/7] overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                <CoverMotion intent="edit" videoUrl={coverVideoUrl} posterUrl={bookCoverUrl} />
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" disabled={!coverVideoFile.current || uploadTarget !== null} onClick={() => void useVideoFrameAsPoster()}>
+                Prendre la première image comme photo fixe
+              </Button>
+              {coverVideoUrl ? (
+                <Button type="button" variant="ghost" onClick={() => { setCoverVideoUrl(null); setCoverVideoName(null); setCoverVideoNote(null); coverVideoFile.current = null; }}>
+                  Revenir à la photo fixe
+                </Button>
+              ) : null}
+            </div>
+            <p className="text-xs leading-5 text-zinc-500">
+              La boucle est celle du navigateur : aucun fondu, aucun écran noir n’est ajouté. La continuité dépend du fichier, dont la dernière image doit rejoindre la première. Safari peut laisser un très court écart que le site ne peut pas supprimer.
+            </p>
+          </div>
         </div>
       </div>
       {isBook ? (
