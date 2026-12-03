@@ -40,6 +40,20 @@ const notDrinking = {
 } as unknown as SocialPost;
 
 const withoutCover = { ...sixWeeks, bookCoverUrl: null };
+
+export function ReferenceCardCanvas({ device }: { device: "phone" | "tablet" }) {
+  return (
+    <main className={`mx-auto min-h-screen space-y-3 px-3 py-5 ${device === "phone" ? "max-w-[390px]" : "max-w-[768px]"}`}>
+      <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-50/70">Références de l’article · Notes et Scope</p>
+      <InternalPublicationCard post={scope} />
+      <InternalPublicationCard post={sixWeeks} />
+      <InternalPublicationCard post={notDrinking} />
+      <p className="px-1 pt-3 text-[10px] uppercase tracking-wide text-white/55">Test sans miniature</p>
+      <InternalPublicationCard post={withoutCover} />
+    </main>
+  );
+}
+
 export default function EditorialCardDesignPreview() {
   return (
     <main className="mx-auto min-h-screen max-w-3xl space-y-8 px-5 py-16">
@@ -54,6 +68,28 @@ export default function EditorialCardDesignPreview() {
         <InternalPublicationCard post={scope} />
         <InternalPublicationCard post={sixWeeks} />
         <InternalPublicationCard post={notDrinking} />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-sm font-medium opacity-70">Aperçu compact · iPhone (viewport 390 px)</h2>
+        <iframe
+          title="Aperçu des cartes à la largeur d’un iPhone"
+          src="/notes/card-preview/phone"
+          width="390"
+          height="800"
+          className="max-w-full rounded-[1.6rem] border border-white/20 bg-black shadow-2xl"
+        />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-sm font-medium opacity-70">Aperçu compact · iPad (viewport 768 px)</h2>
+        <iframe
+          title="Aperçu des cartes à la largeur d’un iPad"
+          src="/notes/card-preview/tablet"
+          width="768"
+          height="850"
+          className="max-w-full rounded-[1.6rem] border border-white/20 bg-black shadow-2xl"
+        />
       </section>
 
       <section className="space-y-3">
