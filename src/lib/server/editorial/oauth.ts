@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { EditorialError, SCOPES, editorialBase, resourceUrl, type Principal } from "./config";
+import { EditorialError, SCOPES, editorialBase, isEditorialResource, resourceUrl, type Principal } from "./config";
 import { opaque, sha256 } from "./crypto";
 import type { EditorialStore } from "./service";
 
@@ -17,7 +17,7 @@ export function authorizationMetadata() {
   const base=editorialBase();
   return { issuer:base, authorization_endpoint:`${base}/api/editorial/oauth/authorize`, token_endpoint:`${base}/api/editorial/oauth/token`, registration_endpoint:`${base}/api/editorial/oauth/register`, revocation_endpoint:`${base}/api/editorial/oauth/revoke`, response_types_supported:["code"], grant_types_supported:["authorization_code","refresh_token"], token_endpoint_auth_methods_supported:["none"], code_challenge_methods_supported:["S256"], scopes_supported:SCOPES, authorization_response_iss_parameter_supported:true };
 }
-export function protectedResourceMetadata() { return { resource:resourceUrl(), authorization_servers:[editorialBase()], scopes_supported:SCOPES.filter((s)=>s!=="offline_access"), bearer_methods_supported:["header"] }; }
+export function protectedResourceMetadata(resource = resourceUrl()) { return { resource, authorization_servers:[editorialBase()], scopes_supported:SCOPES.filter((s)=>s!=="offline_access"), bearer_methods_supported:["header"] }; }
 
 export class EditorialOAuth {
   constructor(private store: EditorialStore) {}
@@ -49,13 +49,14 @@ export class EditorialOAuth {
     const redirectUri=params.get("redirect_uri")??"";
     if (!client.redirectUris.includes(redirectUri)) throw new EditorialError("invalid_redirect_uri","URI de retour invalide.");
     if (params.get("response_type")!=="code" || params.get("code_challenge_method")!=="S256" || !idPattern.test(params.get("code_challenge")??"")) throw new EditorialError("invalid_request","Code et PKCE S256 requis.");
-    if (params.get("resource")!==resourceUrl()) throw new EditorialError("invalid_target","Ressource OAuth incorrecte.");
+    const resource=params.get("resource")??"";
+    if (!isEditorialResource(resource)) throw new EditorialError("invalid_target","Ressource OAuth incorrecte.");
     const requested=scopes(params.get("scope")??"");
     if (!requested.length || requested.some((s)=>!(SCOPES as readonly string[]).includes(s))) throw new EditorialError("invalid_scope","Périmètre éditorial invalide.");
     const state=params.get("state")??"";
     if (!state || state.length>2048) throw new EditorialError("invalid_request","État OAuth requis.");
     const id=opaque();
-    const authorization: Authorization={clientId:client.id,redirectUri,state,resource:resourceUrl(),challenge:params.get("code_challenge")!,scopes:requested,expiresAt:Date.now()+10*60000};
+    const authorization: Authorization={clientId:client.id,redirectUri,state,resource,challenge:params.get("code_challenge")!,scopes:requested,expiresAt:Date.now()+10*60000};
     await this.store.write(`editorial-authorization-${sha256(id)}`,authorization,null);
     return id;
   }
@@ -118,13 +119,14 @@ export class EditorialOAuth {
   }
   async token(form: URLSearchParams) {
     const client=await this.client(form.get("client_id")??"");
-    if (form.get("resource")!==resourceUrl()) throw new EditorialError("invalid_target","Ressource OAuth incorrecte.");
+    const resource=form.get("resource")??"";
+    if (!isEditorialResource(resource)) throw new EditorialError("invalid_target","Ressource OAuth incorrecte.");
     if (form.get("grant_type")==="authorization_code") {
       const code=form.get("code")??"", verifier=form.get("code_verifier")??"";
       if (!idPattern.test(code) || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) throw invalid();
       const record=await this.store.read<Code>(`editorial-code-${sha256(code)}`);
       const challenge=Buffer.from(sha256(verifier),"hex").toString("base64url");
-      if (!record || record.value.used || record.value.expiresAt<Date.now() || record.value.clientId!==client.id || record.value.redirectUri!==form.get("redirect_uri") || record.value.resource!==resourceUrl() || !equal(record.value.challenge,challenge)) throw invalid();
+      if (!record || record.value.used || record.value.expiresAt<Date.now() || record.value.clientId!==client.id || record.value.redirectUri!==form.get("redirect_uri") || record.value.resource!==resource || !equal(record.value.challenge,challenge)) throw invalid();
       await this.store.write(`editorial-code-${sha256(code)}`,{...record.value,used:true},record.etag);
       const grantId=opaque();
       const grant: Grant={subject:"307225840",clientId:client.id,scopes:record.value.scopes,expiresAt:Date.now()+30*86400000,revoked:false};

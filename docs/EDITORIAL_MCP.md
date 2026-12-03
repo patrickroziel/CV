@@ -6,6 +6,8 @@
 
 Le serveur MCP distant est intégré à Next.js, à `/api/editorial/mcp`, en HTTP Streamable sans sessions mémoire. Il réutilise R2 et Vercel. Aucun service supplémentaire ni appel à une API de génération payante n'est nécessaire. La consommation habituelle R2/Vercel reste soumise aux quotas des comptes existants.
 
+L’adresse historique `https://patrickroziel.com/api/editorial/mcp` annonce dix-neuf outils en une seule réponse, sans page suivante. ChatGPT peut garder le catalogue de la première installation. Editorial V2 est un second point d’entrée, `https://patrickroziel.com/api/editorial/v2/mcp`, avec la même base, la même authentification et les mêmes sauvegardes. Son nom annoncé est `Editorial V2`, version `2.0.0`. Aucune donnée n’est copiée.
+
 OAuth 2.1 utilise la connexion GitHub du back-office, réservée à l'ID stable `307225840`, puis un consentement propre au connecteur. Les jetons GitHub ne sont jamais transmis à ChatGPT. Les jetons éditoriaux opaques expirent au bout de 15 minutes ; les refresh tokens sont renouvelés à chaque usage, pendant 30 jours maximum, avec révocation de la connexion en cas de réutilisation détectée. Les codes sont à usage unique, avec PKCE S256, URI de retour exacte, état, émetteur et audience contrôlés.
 
 Les seuls objets modifiables par les outils sont les publications de `socialPosts` dans Notes et Scope et les nouveaux fichiers éditoriaux. Pas de suppression. Les données Work, Lights, profil, commentaires et likes sont exclues des outils. Les réactions restent dans leur document existant, jamais réécrit par le connecteur.

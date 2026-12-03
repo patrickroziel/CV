@@ -15,7 +15,15 @@ export function editorialBase() {
     throw new EditorialError("configuration", "Origine éditoriale HTTPS invalide.", 503);
   return url.origin;
 }
-export const resourceUrl = () => `${editorialBase()}/api/editorial/mcp`;
+export const EDITORIAL_MCP_PATHS = ["/api/editorial/mcp", "/api/editorial/v2/mcp"] as const;
+export type EditorialMcpPath = typeof EDITORIAL_MCP_PATHS[number];
+export function editorialResource(path: EditorialMcpPath = "/api/editorial/mcp") {
+  return `${editorialBase()}${path}`;
+}
+export function isEditorialResource(value: string | null | undefined) {
+  return EDITORIAL_MCP_PATHS.some((path) => value === editorialResource(path));
+}
+export const resourceUrl = () => editorialResource("/api/editorial/mcp");
 export function assertEnabled(write = false) {
   if (process.env.EDITORIAL_MCP_ENABLED !== "true") throw new EditorialError("disabled", "Connecteur éditorial désactivé.", 503);
   if (!process.env.EDITORIAL_CRYPTO_KEY) throw new EditorialError("configuration", "Chiffrement éditorial non configuré.", 503);
