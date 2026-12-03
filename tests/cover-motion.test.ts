@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acquireCoverSlot, browserCanPlayCover, coverMotionUrl, inspectCoverVideo, isCoverVideoUrl, resetCoverSlots, webmPlaybackSupport } from "../src/lib/cover-motion";
+import { acquireCoverSlot, browserCanPlayCover, coverMotionUrl, coverVideoHeaderMatches, coverVideoImportPlan, inspectCoverVideo, isCoverVideoUrl, resetCoverSlots, webmPlaybackSupport } from "../src/lib/cover-motion";
+import { buildPost, versionOf } from "../src/lib/server/editorial/model";
 import { previewFromPublication } from "../src/lib/internal-publication";
 import { visibleCoverUrl } from "../src/lib/post-publication";
 import { normalizeSocialPost } from "../src/lib/storage";
@@ -64,4 +65,35 @@ test("existing posts without a video stay unchanged by normalization", () => {
   const cleared = normalizeSocialPost({ ...stored, coverVideoUrl: null, coverVideoName: null } as Partial<SocialPost>, 0);
   assert.equal(cleared?.bookCoverUrl, still);
   assert.equal(cleared?.coverVideoUrl, null);
+});
+
+test("a cover video can be set, replaced or removed without changing the still photograph", () => {
+  const id = "74d207ec-f487-4c2d-bf27-cc198597a316";
+  const before = { id, universe: "notes", title: "Titre", description: "Texte", date: "2026-01-01", youtubeUrl: null, fileUrl: null, fileKind: null, fileName: null, tags: [], visible: true, order: 0, bookCoverUrl: still, bookCoverName: "cover.jpg", coverSource: "cloudflare", coverVideoUrl: motion, coverVideoName: "cover.mp4" } as SocialPost;
+  const data = { socialPosts: [before] } as Parameters<typeof buildPost>[0];
+  const version = versionOf(before);
+  const replaced = buildPost(data, { operation: "update", id, expectedVersion: version, changes: { coverVideoUrl: "https://media.patrickroziel.com/patrick-roziel/social/other.webm", coverVideoName: "other.webm" } }).after;
+  assert.equal(replaced.bookCoverUrl, still);
+  assert.equal(replaced.coverVideoUrl, "https://media.patrickroziel.com/patrick-roziel/social/other.webm");
+  const removed = buildPost(data, { operation: "update", id, expectedVersion: version, changes: { coverVideoUrl: "", coverVideoName: "" } }).after;
+  assert.equal(removed.bookCoverUrl, still);
+  assert.equal(removed.bookCoverName, "cover.jpg");
+  assert.equal(removed.coverVideoUrl, null);
+  assert.equal(removed.coverVideoName, null);
+  const kept = buildPost(data, { operation: "update", id, expectedVersion: version, changes: { title: "Titre revu" } }).after;
+  assert.equal(kept.coverVideoUrl, motion);
+  assert.equal(kept.bookCoverUrl, still);
+  assert.throws(() => buildPost(data, { operation: "update", id, expectedVersion: version, changes: { coverVideoUrl: "https://patrickroziel.com/api/editorial/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/loop.mp4" } }), /media\.patrickroziel\.com/);
+});
+
+test("an imported MP4 can target the public cover host and a private asset URL cannot", () => {
+  const header = new Uint8Array(12);
+  header.set([0, 0, 0, 0, 102, 116, 121, 112], 0);
+  assert.equal(coverVideoHeaderMatches(header, "mp4"), true);
+  assert.deepEqual(coverVideoImportPlan({ name: "loop.mp4", mime: "video/mp4", size: 200_000 }), { extension: "mp4", contentType: "video/mp4" });
+  assert.equal("refused" in (coverVideoImportPlan({ name: "long.mp4", mime: "video/mp4", size: 13 * 1024 * 1024 }) ?? {}), true);
+  assert.equal(coverVideoImportPlan({ name: "note.png", mime: "image/png", size: 2000 }), null);
+  const url = "https://media.patrickroziel.com/patrick-roziel/social/abc.mp4";
+  assert.equal(isCoverVideoUrl(url), true);
+  assert.equal(isCoverVideoUrl("https://patrickroziel.com/api/editorial/assets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/loop.mp4"), false);
 });

@@ -46,7 +46,8 @@ export const changesSchema = z.object({
   episode: z.string().max(40).nullable().optional(), chapterOrder: z.number().int().min(0).max(10000).nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   bookCoverUrl: url.nullable().optional(), bookCoverName: z.string().max(255).nullable().optional(), coverSource: z.enum(["wip", "web", "cloudflare"]).nullable().optional(),
-  coverVideoUrl: url.nullable().optional(), coverVideoName: z.string().max(255).nullable().optional(),
+  coverVideoUrl: z.string().optional().describe("Couverture animée. URL https déjà sur media.patrickroziel.com, fichier .mp4 ou .webm. Chaîne vide pour retirer seulement la vidéo. Omettre pour la conserver. Ne modifie pas la photographie fixe."),
+  coverVideoName: z.string().optional().describe("Nom du fichier de la couverture animée. Chaîne vide avec une URL vide pour l’effacer. Omettre pour le conserver."),
   featuredEmbed: embed.nullable().optional(), youtubeUrl: url.nullable().optional(), inlineMedia: z.array(inline).max(50).optional(),
   removeInlineMedia: inlineIdList.describe("Tableau d’identifiants à supprimer. Le serveur retire aussi leurs marqueurs. Omettre le champ s’il n’y a rien à supprimer."),
   replaceInlineMedia: z.array(z.string()).optional().describe("Identifiants autorisés à changer dans inlineMedia."),
@@ -236,8 +237,19 @@ export function buildPost(data: PortfolioData, input: PrepareInput): { before: S
     if (input.changes[field] !== undefined) for (const text of values(input.changes[field])) validateRichText(text);
   for (const item of input.changes.inlineMedia ?? []) if (item.type === "text" && item.format === "rich") validateRichText(item.body);
 const base: SocialPost = before ?? { id: input.id, universe: input.section === "scope" ? "air" : "notes", title: "", description: "", date: new Date().toISOString().slice(0,10), youtubeUrl: null, fileUrl: null, fileKind: null, fileName: null, tags: [], visible: false, order: Math.min(0, ...data.socialPosts.map((p) => p.order)) - 1 };
-  const { removeInlineMedia: changeRemove, replaceInlineMedia: changeReplace, ...contentChanges } = input.changes;
-  const after = { ...base, ...contentChanges } as SocialPost;
+  const { removeInlineMedia: changeRemove, replaceInlineMedia: changeReplace, coverVideoUrl: rawCoverVideo, coverVideoName: rawCoverVideoName, ...contentChanges } = input.changes;
+  let coverVideoUrl: string | null | undefined = rawCoverVideo;
+  let coverVideoName: string | null | undefined = rawCoverVideoName;
+  if (rawCoverVideo !== undefined) {
+    const value = rawCoverVideo.trim();
+    coverVideoUrl = value || null;
+    if (!value) coverVideoName = null;
+  }
+  if (coverVideoName !== undefined && coverVideoName !== null) {
+    const name = coverVideoName.trim().slice(0, 255);
+    coverVideoName = name || null;
+  }
+  const after = { ...base, ...contentChanges, ...(coverVideoUrl !== undefined ? { coverVideoUrl } : {}), ...(coverVideoName !== undefined ? { coverVideoName } : {}) } as SocialPost;
   // A locale patch updates only supplied locales. Other translations remain byte-for-byte intact.
   for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const) {
     const value = input.changes[field];

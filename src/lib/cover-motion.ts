@@ -171,3 +171,22 @@ export function browserCanPlayCover(url: string): boolean {
   const mp4 = video.canPlayType('video/mp4; codecs="avc1.42E01E"') || video.canPlayType("video/mp4");
   return mp4 !== "";
 }
+
+/** Whether an imported file can become a public looping cover. Null means it is not a cover file. */
+export function coverVideoImportPlan(input: { name: string; mime: string; size: number }): { extension: "mp4" | "webm"; contentType: "video/mp4" | "video/webm" } | { refused: string } | null {
+  const name = input.name.toLowerCase();
+  const mime = input.mime.toLowerCase().split(";")[0]?.trim() ?? "";
+  const fromName = name.endsWith(".webm") ? "webm" : name.endsWith(".mp4") ? "mp4" : "";
+  const fromMime = mime === "video/webm" ? "webm" : mime === "video/mp4" ? "mp4" : "";
+  const extension = (fromName || fromMime) as "mp4" | "webm" | "";
+  if (!extension) return null;
+  if (fromName && fromMime && fromName !== fromMime) return { refused: "L’extension et le type du fichier ne correspondent pas." };
+  if (!Number.isFinite(input.size) || input.size <= 0) return { refused: "Ce fichier vidéo est vide." };
+  if (input.size > COVER_VIDEO_MAX_BYTES) return { refused: "Cette vidéo dépasse 12 Mo. Une couverture animée doit rester sous cette limite pour être lue depuis media.patrickroziel.com." };
+  return { extension, contentType: extension === "mp4" ? "video/mp4" : "video/webm" };
+}
+
+export function coverVideoHeaderMatches(bytes: Uint8Array, extension: "mp4" | "webm") {
+  if (extension === "webm") return bytes.length > 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  return bytes.length >= 12 && String.fromCharCode(bytes[4] ?? 0, bytes[5] ?? 0, bytes[6] ?? 0, bytes[7] ?? 0) === "ftyp";
+}

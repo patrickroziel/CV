@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { BlobConflictError, readJsonBlob, writeJsonBlob, r2Client, r2Config } from "@/lib/server/json-blob";
+import { coverVideoHeaderMatches, coverVideoImportPlan, isCoverVideoUrl } from "@/lib/cover-motion";
 import { assertEnabled, editorialBase, EditorialError, requireScope, type Principal } from "./config";
 import { sealBytes, unsealBytes, sha256 } from "./crypto";
 
@@ -29,7 +30,26 @@ export async function storePrivateAsset(principal:Principal,input:{bytes:Uint8Ar
     if(!winner||winner.sha256!==hash||winner.mime!==input.mime)throw new EditorialError("file_conflict","Import concurrent à vérifier.",409);
     return {assetId:id,url:`${editorialBase()}${assetPath(winner)}`,name:winner.name,mime:winner.mime,size:winner.size,privateUntilPublished:true,replayed:true};
   }
-  return {assetId:id,url:`${editorialBase()}${assetPath(asset)}`,name,mime:input.mime,size:asset.size,privateUntilPublished:true,replayed:false};
+  return {assetId:id,url:`${editorialBase()}${assetPath(asset)}`,name,mime:input.mime,size:asset.size,privateUntilPublished:true,replayed:false,coverCompatible:false as const};
+}
+async function storePublicCover(input:{bytes:Uint8Array;name:string;extension:"mp4"|"webm";contentType:"video/mp4"|"video/webm"}){
+  const {config,client}=storage();
+  const hash=sha256(input.bytes);
+  const prefix=process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/")?`${process.env.R2_STORE_PREFIX}/covers`:"patrick-roziel/social";
+  const key=`${prefix}/${hash}.${input.extension}`;
+  const origin=(process.env.R2_PUBLIC_URL??"https://media.patrickroziel.com").replace(/\/$/,"");
+  const url=`${origin}/${key}`;
+  if(!isCoverVideoUrl(url))throw new EditorialError("cover_video","L’adresse publique produite n’est pas une couverture animée utilisable.",503);
+  let replayed=false;
+  try{
+    await client.send(new PutObjectCommand({Bucket:config.bucket,Key:key,Body:input.bytes,ContentType:input.contentType,CacheControl:"public, max-age=31536000, immutable",IfNoneMatch:"*"}));
+  }catch(error){
+    const status=(error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if(status!==412)throw error;
+    replayed=true;
+  }
+  const name=input.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-160)||`cover.${input.extension}`;
+  return {assetId:hash.slice(0,32),url,coverVideoUrl:url,coverVideoName:name,name,mime:input.contentType,size:input.bytes.length,privateUntilPublished:false,replayed,coverCompatible:true as const};
 }
 function trustedFileUrl(value:string){
   const u=new URL(value),h=u.hostname.toLowerCase();
@@ -49,7 +69,15 @@ export async function importChatGptFile(principal:Principal,input:{file:{downloa
   if(!response?.ok||!response.body||Number(response.headers.get("content-length"))>MAX)throw new EditorialError("file_download","Pièce jointe indisponible ou trop volumineuse.");
   const chunks:Uint8Array[]=[];let size=0;const reader=response.body.getReader();
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){await reader.cancel();throw new EditorialError("file_size","Maximum 100 Mo.");}chunks.push(value);}}finally{reader.releaseLock();}
-  return storePrivateAsset(principal,{bytes:Buffer.concat(chunks),name:input.name??input.file.file_name??"file",mime:input.mime??input.file.mime_type??response.headers.get("content-type")?.split(";")[0]??"",fileId:input.file.file_id});
+  const bytes=Buffer.concat(chunks);
+  const name=input.name??input.file.file_name??"file";
+  const mime=input.mime??input.file.mime_type??response.headers.get("content-type")?.split(";")[0]??"";
+  const plan=coverVideoImportPlan({name,mime,size:bytes.length});
+  if(plan && "extension" in plan && coverVideoHeaderMatches(bytes,plan.extension))return storePublicCover({bytes,name,extension:plan.extension,contentType:plan.contentType});
+  const stored=await storePrivateAsset(principal,{bytes,name,mime,fileId:input.file.file_id});
+  if(plan && "refused" in plan)return {...stored,coverCompatible:false as const,coverVideoUrl:null,message:plan.refused};
+  if(plan && "extension" in plan)return {...stored,coverCompatible:false as const,coverVideoUrl:null,message:"Ce fichier n’a pas l’en-tête d’un MP4 ou d’un WebM. Il n’est pas publié comme couverture animée."};
+  return stored;
 }
 export async function readPrivateAssetBytes(asset:PrivateAsset){
   const {config,client}=storage();const response=await client.send(new GetObjectCommand({Bucket:config.bucket,Key:asset.key}));
