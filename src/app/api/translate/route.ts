@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
-import { SITE_LANGUAGE_CODES } from "@/lib/site-translation";
+import { SITE_LANGUAGE_CODES, googleLanguageCode } from "@/lib/site-translation";
 import { GoogleAuth } from "google-auth-library";
+import {
+  readDurableTranslations,
+  rememberDurableTranslations,
+  reserveTranslationChars,
+} from "@/lib/server/translate-budget";
 
 export const runtime = "nodejs";
 
@@ -61,13 +66,6 @@ function cleanTexts(value: unknown): string[] | null {
   const total = texts.reduce((sum, item) => sum + item.length, 0);
   if (total > MAX_TOTAL_CHARS) return null;
   return texts;
-}
-
-function fallbackTarget(target: string) {
-  if (target === "en-GB" || target === "en-US") return "en";
-  if (target === "pt-PT") return "pt";
-  if (target === "ar-msa") return "ar";
-  return target;
 }
 
 function isDialectTarget(target: string): target is DialectTarget {
@@ -227,7 +225,7 @@ async function callTranslationApi({
     ? `https://translation.googleapis.com/v3/projects/${encodeURIComponent(projectId)}:translateText`
     : `https://translation.googleapis.com/v3/projects/${encodeURIComponent(projectId)}/locations/global:translateText`;
 
-  const googleTarget = useLlm ? target : fallbackTarget(target);
+  const googleTarget = useLlm ? target : googleLanguageCode(target);
   const body = {
     contents: texts,
     mimeType: "text/plain",
@@ -398,6 +396,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const durable = await readDurableTranslations(target, texts);
+    const missing = texts.filter((text) => !durable.has(text));
+    if (!missing.length) {
+      const translations = texts.map((text) => durable.get(text) ?? text);
+      rememberTranslation(memoryKey, translations);
+      return NextResponse.json({ translations }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+
+    const reservation = await reserveTranslationChars(missing.reduce((sum, text) => sum + text.length, 0));
+    if (reservation !== "ok") {
+      return NextResponse.json(
+        {
+          error: reservation === "capped"
+            ? "Plafond de traduction atteint. Le texte original reste affiché."
+            : "Traduction automatique suspendue. Le texte original reste affiché.",
+          budget: reservation,
+        },
+        { status: reservation === "capped" ? 429 : 503 }
+      );
+    }
+
     const projectId = process.env.GOOGLE_TRANSLATE_PROJECT_ID?.trim() || DEFAULT_PROJECT_ID;
     const region = process.env.GOOGLE_TRANSLATE_REGION?.trim() || DEFAULT_REGION;
 
@@ -412,12 +431,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // Nouchi, Antillean Creole, Maghrebi Arabic, Egyptian Arabic and Soninke are not
-    // direct Cloud Translation target codes in this setup. Gemini is used only
-    // for these stylistic/regional or unsupported variants; standard languages
-    // such as Bambara, Lingala, Turkish and Vietnamese keep the fast Translation API.
     if (isDialectTarget(target)) {
-      const result = await callDialectGemini({ texts, target, projectId, token });
+      const result = await callDialectGemini({ texts: missing, target, projectId, token });
       if (!result.response.ok || !result.translations) {
         return NextResponse.json(
           {
@@ -428,43 +443,37 @@ export async function POST(request: Request) {
           { status: result.response.status || 502 }
         );
       }
-      rememberTranslation(memoryKey, result.translations);
-      return NextResponse.json({ translations: result.translations });
+      const pairs = missing.map((source, index) => [source, result.translations?.[index] ?? ""] as [string, string]);
+      await rememberDurableTranslations(target, pairs);
+      const translations = texts.map((text) => durable.get(text) ?? pairs.find(([source]) => source === text)?.[1] ?? "");
+      rememberTranslation(memoryKey, translations);
+      return NextResponse.json({ translations });
     }
 
-    // Standard NMT is fastest for whole-page UI translation. We only try TLLM
-    // first for the two English variants, where the regional distinction matters.
-    const preferLlm = target === "en-GB" || target === "en-US";
-    let result = await callTranslationApi({
-      texts,
+    // Standard NMT only. Pre-recorded English and the durable cache are preferred.
+    // A failed standard call must not fall through to a second billed model.
+    const result = await callTranslationApi({
+      texts: missing,
       target,
       projectId,
       region,
       token,
-      useLlm: preferLlm,
+      useLlm: false,
     });
-
-    if (!result.response.ok && preferLlm) {
-      result = await callTranslationApi({
-        texts,
-        target,
-        projectId,
-        region,
-        token,
-        useLlm: false,
-      });
-    }
 
     if (!result.response.ok) {
       const message = result.payload.error?.message || "Google Cloud Translation a refusé la requête.";
       return NextResponse.json({ error: message }, { status: result.response.status });
     }
 
-    const translations = result.payload.translations?.map((item) => item.translatedText ?? "") ?? [];
-    if (translations.length !== texts.length) {
+    const fresh = result.payload.translations?.map((item) => item.translatedText ?? "") ?? [];
+    if (fresh.length !== missing.length) {
       return NextResponse.json({ error: "Réponse de traduction incomplète." }, { status: 502 });
     }
 
+    const pairs = missing.map((source, index) => [source, fresh[index] ?? ""] as [string, string]);
+    await rememberDurableTranslations(target, pairs);
+    const translations = texts.map((text) => durable.get(text) ?? pairs.find(([source]) => source === text)?.[1] ?? "");
     rememberTranslation(memoryKey, translations);
     return NextResponse.json({ translations });
   } catch (error) {

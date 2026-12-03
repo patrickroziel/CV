@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
-import { SITE_LANGUAGE_CODES, SITE_LANGUAGE_STORAGE_KEY } from "@/lib/site-translation";
+import { SITE_LANGUAGE_STORAGE_KEY, canonicalSiteLanguage, parseStoredPreference } from "@/lib/site-translation";
 
 type ResponseState = { available?: boolean; count?: number; liked?: boolean };
 type PublicComment = { id: string; name: string; body: string; createdAt: string };
@@ -49,9 +49,17 @@ const SHARE_MENU: { id: ShareTarget; label: string }[] = [
 ];
 
 function selectedLanguage() {
-  const raw = localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY);
-  const lang = raw === "en" || raw === "en-GB" ? "en-US" : raw;
-  return lang && lang !== "fr" && SITE_LANGUAGE_CODES.has(lang) ? lang : null;
+  if (typeof document !== "undefined") {
+    const active = canonicalSiteLanguage(document.documentElement.dataset.translationLanguage);
+    if (active && active !== "fr") return active;
+  }
+  try {
+    const stored = parseStoredPreference(localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY));
+    if (stored?.mode === "manual" && stored.code !== "fr") return stored.code;
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function articleShareUrl(sharePath: string, postId: string) {

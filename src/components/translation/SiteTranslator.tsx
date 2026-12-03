@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Languages, LoaderCircle } from "lucide-react";
 import {
@@ -10,10 +10,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  AUTOMATIC_LANGUAGE,
   DEFAULT_SITE_LANGUAGE,
-  getSiteLanguage,
-  SITE_LANGUAGES,
   SITE_LANGUAGE_STORAGE_KEY,
+  documentLanguage,
+  getSiteLanguage,
+  languageChoices,
+  parseStoredPreference,
+  preferenceMatchesQuery,
+  resolveDisplayLanguage,
+  serializePreference,
+  type LanguagePreference,
 } from "@/lib/site-translation";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { cn } from "@/lib/utils";
@@ -27,10 +34,43 @@ function rememberLanguageInLink(code: string) {
   if (next !== current) window.history.replaceState(window.history.state, "", next);
 }
 
+function readBrowserLanguages() {
+  const list = Array.isArray(navigator.languages) ? [...navigator.languages] : [];
+  if (navigator.language) list.push(navigator.language);
+  return list;
+}
+
+function readPreference(): LanguagePreference | null {
+  try {
+    return parseStoredPreference(localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function writePreference(preference: LanguagePreference) {
+  try {
+    localStorage.setItem(SITE_LANGUAGE_STORAGE_KEY, serializePreference(preference));
+  } catch {
+    // Private mode keeps the choice in memory for this visit.
+  }
+}
+
+function isAutomatedVisitor() {
+  const ua = navigator.userAgent || "";
+  return /googlebot|bingbot|duckduckbot|baiduspider|yandex|facebookexternalhit|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|applebot|petalbot|ahrefs|semrush|dotbot|crawler|spider|headlesschrome|gptbot|claudebot|bytespider|google-inspectiontool/i.test(ua);
+}
+
+function publishLanguage(code: string) {
+  document.documentElement.lang = documentLanguage(code);
+  document.documentElement.dataset.translationLanguage = code;
+}
+
 const TRANSLATABLE_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"] as const;
 const CACHE_KEY = "patrick-google-translation-cache-v1";
 const ENGLISH_TARGETS = new Set(["en", "en-GB", "en-US"]);
 let englishPackPromise: Promise<Record<string, string>> | null = null;
+let paidTranslationBlocked = false;
 
 function loadEnglishPack() {
   englishPackPromise ??= import("@/i18n/english-pack.json").then((mod) => mod.default as Record<string, string>);
@@ -52,7 +92,6 @@ const EXCLUDED_SELECTOR = [
   "code",
   "pre",
   "textarea",
-  "[contenteditable='true']",
   "[data-no-translate]",
   "[translate='no']",
 ].join(",");
@@ -60,9 +99,17 @@ const EXCLUDED_SELECTOR = [
 const originalText = new WeakMap<Text, string>();
 const originalAttributes = new WeakMap<Element, Map<string, string>>();
 
+type PreferenceMode = "auto" | "manual" | "url";
 type TranslationTarget =
   | { kind: "text"; node: Text; original: string }
   | { kind: "attribute"; element: Element; attribute: string; original: string };
+
+class TranslationPaused extends Error {
+  constructor() {
+    super("paused");
+    this.name = "TranslationPaused";
+  }
+}
 
 function hasLetters(value: string) {
   return /\p{L}/u.test(value);
@@ -70,7 +117,11 @@ function hasLetters(value: string) {
 
 function shouldSkipElement(element: Element | null) {
   if (!element) return true;
-  return Boolean(element.closest(EXCLUDED_SELECTOR));
+  if (element.closest(EXCLUDED_SELECTOR)) return true;
+  const editable = element.closest("[contenteditable]");
+  if (editable && editable.getAttribute("contenteditable") !== "false") return true;
+  if (element.closest("input, textarea, select, option")) return true;
+  return false;
 }
 
 function addElementAttributes(element: Element, targets: TranslationTarget[]) {
@@ -141,6 +192,23 @@ function collectTargetsFromRoots(roots: ParentNode[]) {
   return targets;
 }
 
+function restoreDocument() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let current: Node | null;
+  while ((current = walker.nextNode())) {
+    const node = current as Text;
+    const original = originalText.get(node);
+    if (original != null && node.nodeValue !== original) node.nodeValue = original;
+  }
+  document.querySelectorAll("*").forEach((element) => {
+    const stored = originalAttributes.get(element);
+    if (!stored) return;
+    for (const [attribute, original] of stored) {
+      if (element.getAttribute(attribute) !== original) element.setAttribute(attribute, original);
+    }
+  });
+}
+
 function loadCache(): Record<string, Record<string, string>> {
   try {
     const raw = sessionStorage.getItem(CACHE_KEY);
@@ -171,13 +239,18 @@ function decodeEntities(value: string) {
 }
 
 async function requestTranslations(texts: string[], target: string, signal: AbortSignal) {
+  if (paidTranslationBlocked) throw new TranslationPaused();
   const response = await fetch("/api/translate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ texts, target }),
     signal,
   });
-  const payload = (await response.json()) as { translations?: string[]; error?: string };
+  if (response.status === 429 || response.status === 503) {
+    paidTranslationBlocked = true;
+    throw new TranslationPaused();
+  }
+  const payload = (await response.json().catch(() => ({}))) as { translations?: string[]; error?: string };
   if (!response.ok || !payload.translations) {
     throw new Error(payload.error || "Traduction indisponible");
   }
@@ -239,9 +312,10 @@ async function translateBatches({
 }) {
   let nextIndex = 0;
   let firstError: Error | null = null;
+  let paused = false;
 
   const worker = async () => {
-    while (!signal.aborted) {
+    while (!signal.aborted && !paused) {
       const index = nextIndex++;
       if (index >= batches.length) return;
       const batch = batches[index];
@@ -250,6 +324,10 @@ async function translateBatches({
         batch.forEach((source, itemIndex) => onTranslated(source, translated[itemIndex] ?? source));
       } catch (error) {
         if (signal.aborted) return;
+        if (error instanceof TranslationPaused) {
+          paused = true;
+          return;
+        }
         if (!firstError) {
           firstError = error instanceof Error ? error : new Error("Traduction partiellement indisponible");
         }
@@ -267,11 +345,15 @@ async function translateBatches({
 
 export function SiteTranslator({ className, tone = "site" }: { className?: string; tone?: "site" | "ghost" }) {
   const pathname = usePathname();
-  const { setLocale } = usePortfolio();
+  const { setLocale, editMode } = usePortfolio();
   const [languageCode, setLanguageCode] = useState(DEFAULT_SITE_LANGUAGE);
+  const [preferenceMode, setPreferenceMode] = useState<PreferenceMode>("auto");
+  const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const languageRef = useRef(DEFAULT_SITE_LANGUAGE);
+  const editModeRef = useRef(false);
+  const bootedRef = useRef(false);
   const mutationTimerRef = useRef<number | null>(null);
   const navigationTimerRef = useRef<number | null>(null);
   const requestIdRef = useRef(0);
@@ -281,6 +363,15 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   const previousPathnameRef = useRef(pathname);
 
   const language = useMemo(() => getSiteLanguage(languageCode), [languageCode]);
+  const choices = useMemo(
+    () => languageChoices().filter((item) => preferenceMatchesQuery(query, item)),
+    [query],
+  );
+  const automaticVisible = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase("fr");
+    if (!needle) return true;
+    return ["automatique", "automatic", "auto", "appareil", "device", "langue"].some((word) => word.includes(needle) || needle.includes(word));
+  }, [query]);
 
   const syncContentLocale = useCallback((code: string) => {
     setLocale(ENGLISH_TARGETS.has(code) ? "en" : "fr");
@@ -288,6 +379,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   const translateTargets = useCallback(
     async (targets: TranslationTarget[], target: string, quiet = false, restoreFirst = false) => {
+      if (editModeRef.current || isAutomatedVisitor()) return;
       if (!targets.length) return;
       const requestId = ++requestIdRef.current;
 
@@ -298,11 +390,16 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
       const controller = quiet ? new AbortController() : abortRef.current ?? new AbortController();
 
       if (restoreFirst) restoreTargets(targets);
+      publishLanguage(target);
 
       if (target === DEFAULT_SITE_LANGUAGE) {
-        document.documentElement.lang = "fr";
-        document.documentElement.dataset.translationLanguage = "fr";
         setError(null);
+        setBusy(false);
+        return;
+      }
+
+      if (paidTranslationBlocked) {
+        setError("Traduction automatique en pause. Le texte original reste affiché.");
         setBusy(false);
         return;
       }
@@ -318,7 +415,6 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         const missing = unique.filter((text) => languageCache[text] == null);
         const batches = buildBatches(missing);
 
-        // Apply anything already cached immediately so the page starts changing at once.
         applyCachedTranslations(targets, languageCache);
 
         const batchError = await translateBatches({
@@ -326,25 +422,26 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
           target,
           signal: controller.signal,
           onTranslated: (source, translated) => {
-            languageCache[source] = translated;
+            if (typeof translated === "string") languageCache[source] = translated;
           },
         });
 
-        if (controller.signal.aborted || languageRef.current !== target) return;
+        if (controller.signal.aborted || languageRef.current !== target || editModeRef.current) return;
         if (!quiet && requestId !== requestIdRef.current) return;
 
         cache[target] = languageCache;
         saveCache(cache);
         applyCachedTranslations(targets, languageCache);
+        publishLanguage(target);
 
-        document.documentElement.lang = target;
-        document.documentElement.dataset.translationLanguage = target;
-
-        if (batchError) {
+        if (paidTranslationBlocked) {
+          setError("Traduction automatique en pause. Le texte original reste affiché.");
+        } else if (batchError) {
           setError("Certaines parties n’ont pas encore pu être traduites. Le reste de la page reste utilisable.");
         }
       } finally {
         translatingRef.current = false;
+        if (editModeRef.current) restoreDocument();
         if (!quiet && requestId === requestIdRef.current) setBusy(false);
       }
     },
@@ -353,6 +450,11 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   const translateCurrentPage = useCallback(
     async (target: string, quiet = false) => {
+      if (editModeRef.current) {
+        restoreDocument();
+        publishLanguage(DEFAULT_SITE_LANGUAGE);
+        return;
+      }
       const targets = collectTargets();
       await translateTargets(targets, target, quiet, true);
     },
@@ -360,7 +462,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   );
 
   const translatePendingRoots = useCallback(async () => {
-    if (languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
+    if (editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
     const roots = Array.from(pendingRootsRef.current);
     pendingRootsRef.current.clear();
     if (!roots.length) return;
@@ -369,25 +471,47 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   }, [translateTargets]);
 
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("lang");
-    const requested = fromUrl === "en" || fromUrl === "en-GB" ? "en-US" : fromUrl;
-    const savedRaw = localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY) || DEFAULT_SITE_LANGUAGE;
-    const saved = savedRaw === "en-GB" ? "en-US" : savedRaw;
-    const preferred = requested && SITE_LANGUAGES.some((item) => item.code === requested) ? requested : saved;
-    const initial = SITE_LANGUAGES.some((item) => item.code === preferred) ? preferred : DEFAULT_SITE_LANGUAGE;
-    if (requested && initial === requested) localStorage.setItem(SITE_LANGUAGE_STORAGE_KEY, initial);
-    languageRef.current = initial;
-    setLanguageCode(initial);
-    syncContentLocale(initial);
-    rememberLanguageInLink(initial);
-    window.setTimeout(() => void translateCurrentPage(initial), 180);
-    return () => abortRef.current?.abort();
-  }, [translateCurrentPage, syncContentLocale]);
+    if (isAutomatedVisitor() || pathname.startsWith("/behind-the-glass")) return;
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    const stored = readPreference();
+    const resolved = resolveDisplayLanguage({
+      urlLang,
+      stored,
+      browserLanguages: readBrowserLanguages(),
+    });
+    languageRef.current = resolved.code;
+    setLanguageCode(resolved.code);
+    setPreferenceMode(resolved.source === "url" ? "url" : stored?.mode === "manual" ? "manual" : "auto");
+    syncContentLocale(resolved.code);
+    publishLanguage(resolved.code);
+    const timer = window.setTimeout(() => void translateCurrentPage(resolved.code), 120);
+    bootedRef.current = true;
+    return () => {
+      window.clearTimeout(timer);
+      abortRef.current?.abort();
+    };
+    // Resolved once per page load. Client navigations keep the same choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useLayoutEffect(() => {
+    editModeRef.current = editMode;
+    if (!bootedRef.current) return;
+    if (editMode) {
+      abortRef.current?.abort();
+      restoreDocument();
+      publishLanguage(DEFAULT_SITE_LANGUAGE);
+      return;
+    }
+    if (languageRef.current !== DEFAULT_SITE_LANGUAGE && !paidTranslationBlocked) {
+      window.setTimeout(() => void translateCurrentPage(languageRef.current, true), 40);
+    }
+  }, [editMode, translateCurrentPage]);
 
   useEffect(() => {
     if (previousPathnameRef.current === pathname) return;
     previousPathnameRef.current = pathname;
-    if (languageRef.current === DEFAULT_SITE_LANGUAGE) return;
+    if (editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE) return;
     if (navigationTimerRef.current) window.clearTimeout(navigationTimerRef.current);
     if (mutationTimerRef.current) window.clearTimeout(mutationTimerRef.current);
     pendingRootsRef.current.clear();
@@ -398,7 +522,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   useEffect(() => {
     const observer = new MutationObserver((records) => {
-      if (languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
+      if (editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
 
       for (const record of records) {
         for (const node of record.addedNodes) {
@@ -426,29 +550,44 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   }, [translatePendingRoots]);
 
   const chooseLanguage = (next: string) => {
+    const manual = next !== AUTOMATIC_LANGUAGE;
+    const resolved = manual
+      ? next
+      : resolveDisplayLanguage({
+          urlLang: null,
+          stored: { mode: "auto" },
+          browserLanguages: readBrowserLanguages(),
+        }).code;
+    writePreference(manual ? { mode: "manual", code: resolved } : { mode: "auto" });
+    rememberLanguageInLink(manual ? resolved : DEFAULT_SITE_LANGUAGE);
     abortRef.current?.abort();
-    languageRef.current = next;
-    setLanguageCode(next);
-    localStorage.setItem(SITE_LANGUAGE_STORAGE_KEY, next);
-    rememberLanguageInLink(next);
-    syncContentLocale(next);
-    window.setTimeout(() => void translateCurrentPage(next), 180);
+    languageRef.current = resolved;
+    setLanguageCode(resolved);
+    setPreferenceMode(manual ? "manual" : "auto");
+    syncContentLocale(resolved);
+    publishLanguage(resolved);
+    window.setTimeout(() => void translateCurrentPage(resolved), 40);
   };
 
+  const menuTone = tone === "ghost" ? "focus:bg-[#e7d3ae]/10" : "focus:bg-cyan-100/[0.08]";
+  const activeTone = tone === "ghost" ? "bg-[#e7d3ae]/12 text-[#f6efe4]" : "bg-cyan-100/[0.09] text-cyan-50";
+
   return (
-    <div className={cn("relative", className)} data-no-translate="true" translate="no">
+    <div className={cn("relative", className)} data-no-translate="true" translate="no" data-language-mode={preferenceMode} data-language={languageCode}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             className={cn(
-              "translation-trigger inline-flex items-center gap-2 text-zinc-100 transition-colors",
+              "translation-trigger inline-flex max-w-full items-center gap-2 text-zinc-100 transition-colors",
               tone === "ghost"
                 ? "ghost-tone h-10 rounded-full px-3.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f6efe4]"
                 : "glass-chip inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold tracking-wide text-zinc-100 transition hover:bg-white/10 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs"
             )}
-            aria-label={`Langue : ${language.label}. Traduction automatique Google`}
-            title="Traduction automatique Google"
+            aria-label={preferenceMode === "auto"
+              ? `Langue automatique : ${language.nativeLabel}. Automatic language`
+              : `Langue : ${language.nativeLabel}`}
+            title={preferenceMode === "auto" ? "Automatique — langue de l’appareil" : language.nativeLabel}
           >
             {busy ? (
               <LoaderCircle className={cn("h-3.5 w-3.5 animate-spin", tone === "ghost" ? "text-[#e7d3ae]" : "text-cyan-200")} />
@@ -456,8 +595,8 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
               <Languages className={cn(tone === "ghost" ? "h-3.5 w-3.5 text-[#e7d3ae]" : "h-3 w-3 text-cyan-200 sm:h-3.5 sm:w-3.5")} />
             )}
             <span aria-hidden className="text-[13px] leading-none">{language.flag}</span>
-            <span className={cn("max-w-[8rem] truncate", tone === "ghost" ? "inline" : "hidden sm:inline")}>
-              {tone === "ghost" ? (languageCode === "fr" ? "Traduire" : language.nativeLabel) : language.nativeLabel}
+            <span className={cn("max-w-[7.5rem] truncate", tone === "ghost" ? "inline" : "hidden sm:inline")}>
+              {tone === "ghost" && languageCode === "fr" && preferenceMode !== "auto" ? "Traduire" : language.nativeLabel}
             </span>
           </button>
         </DropdownMenuTrigger>
@@ -468,7 +607,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
           data-no-translate="true"
           translate="no"
           className={cn(
-            "translation-menu max-h-[72vh] w-[min(92vw,20rem)] overflow-y-auto p-1.5 shadow-2xl",
+            "translation-menu max-h-[min(60dvh,24rem)] w-[min(92vw,20rem)] overflow-y-auto overflow-x-hidden p-1.5 shadow-2xl",
             tone === "ghost"
               ? "ghost-tone border-[#d6ba8c]/30 bg-[#07080e]/95"
               : "border-cyan-100/15 bg-[#031014]/94"
@@ -478,19 +617,38 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
             <div className={cn("text-[10px] font-semibold uppercase tracking-[0.2em]", tone === "ghost" ? "text-[#e7d3ae]/70" : "text-cyan-100/45")}>
               {tone === "ghost" ? "Traduire cette page" : "Traduire le site"}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-400">Traduction automatique · Google</div>
+            <div className="mt-1 text-[11px] leading-snug text-zinc-400">
+              {preferenceMode === "url" ? "Lien partagé · Shared link" : "Automatique · Automatic"}
+            </div>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
+              placeholder="Rechercher · Search"
+              aria-label="Rechercher une langue. Search for a language"
+              className="translation-search mt-2 h-9 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 text-[13px] text-zinc-100 outline-none placeholder:text-zinc-500"
+            />
           </div>
-          {SITE_LANGUAGES.map((item) => {
-            const active = item.code === languageCode;
+          {automaticVisible && (
+            <DropdownMenuItem
+              onSelect={() => chooseLanguage(AUTOMATIC_LANGUAGE)}
+              className={cn("min-h-10 cursor-pointer justify-between px-2.5 py-2", menuTone, preferenceMode === "auto" && activeTone)}
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium">Automatique</span>
+                <span className="block truncate text-[10px] text-zinc-500">Automatic — device language</span>
+              </span>
+              {preferenceMode === "auto" && <Check className={cn("h-3.5 w-3.5 shrink-0", tone === "ghost" ? "text-[#e7d3ae]" : "text-cyan-200")} />}
+            </DropdownMenuItem>
+          )}
+          {choices.map((item) => {
+            const active = item.code === languageCode && preferenceMode !== "auto";
             return (
               <DropdownMenuItem
                 key={item.code}
                 onSelect={() => chooseLanguage(item.code)}
-                className={cn(
-                  "min-h-10 cursor-pointer justify-between px-2.5 py-2",
-                  tone === "ghost" ? "focus:bg-[#e7d3ae]/10" : "focus:bg-cyan-100/[0.08]",
-                  active && (tone === "ghost" ? "bg-[#e7d3ae]/12 text-[#f6efe4]" : "bg-cyan-100/[0.09] text-cyan-50")
-                )}
+                className={cn("min-h-10 cursor-pointer justify-between px-2.5 py-2", menuTone, active && activeTone)}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="text-base leading-none">{item.flag}</span>

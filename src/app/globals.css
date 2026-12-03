@@ -991,6 +991,19 @@ html.site-translating footer {
 .translation-menu {
   scrollbar-width: thin;
   scrollbar-color: rgba(165, 243, 252, 0.22) transparent;
+  max-width: calc(100vw - 1rem);
+  overflow-x: hidden;
+}
+
+.translation-search {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Arabic text stays readable without mirroring the four universes or the docks. */
+html[lang="ar"] :is(p, li, h1, h2, h3, h4, blockquote, figcaption) {
+  unicode-bidi: plaintext;
 }
 
 @media (prefers-reduced-motion: reduce) {
