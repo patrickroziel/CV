@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { SITE_LANGUAGE_CODES, googleLanguageCode } from "@/lib/site-translation";
 import { GoogleAuth } from "google-auth-library";
 import {
+  dialectCoverageComplete,
+  planTranslation,
+  stitchTranslations,
+} from "@/lib/translation-shield";
+import { TRANSLATE_MAX_BODY } from "@/lib/translate-guard";
+import {
   readDurableTranslations,
   rememberDurableTranslations,
   reserveTranslationChars,
@@ -352,8 +358,10 @@ async function callDialectGemini({
 }
 
 const translationMemory = new Map<string, { at: number; translations: string[] }>();
+const inflightTranslations = new Map<string, Promise<{ status: number; body: Record<string, unknown>; headers?: Record<string, string> }>>();
 const TRANSLATION_TTL = 6 * 60 * 60 * 1000;
 const TRANSLATION_MAX = 400;
+let budgetCappedUntil = 0;
 
 function translationKey(target: string, texts: string[]) {
   return `${target}\n${texts.join("\u0001")}`;
@@ -377,9 +385,109 @@ function rememberTranslation(key: string, translations: string[]) {
   translationMemory.set(key, { at: Date.now(), translations });
 }
 
+function jsonOutcome(status: number, body: Record<string, unknown>, extra?: Record<string, string>) {
+  return { status, body, headers: { "Cache-Control": "private, no-store", ...extra } };
+}
+
+function cappedBody(texts: string[], durable: Map<string, string>) {
+  return jsonOutcome(429, {
+    error: "Plafond de traduction atteint. Le texte original reste affiché.",
+    budget: "capped",
+    translations: texts.map((text) => durable.get(text) ?? ""),
+  }, { "Retry-After": "3600" });
+}
+
+async function translateMissing(request: Request, texts: string[], target: string, memoryKey: string) {
+  const durable = await readDurableTranslations(target, texts);
+  const missing = texts.filter((text) => !durable.has(text));
+  if (!missing.length) {
+    const translations = texts.map((text) => durable.get(text) ?? text);
+    rememberTranslation(memoryKey, translations);
+    return jsonOutcome(200, { translations });
+  }
+
+  if (isDialectTarget(target)) {
+    const translations = texts.map((text) => durable.get(text) || text);
+    rememberTranslation(memoryKey, translations);
+    return jsonOutcome(200, {
+      translations,
+      dialect: "cache-only",
+      complete: dialectCoverageComplete(texts, translations),
+    });
+  }
+
+  if (Date.now() < budgetCappedUntil) return cappedBody(texts, durable);
+
+  const plans = missing.map((text) => planTranslation(text));
+  const billable = plans.flatMap((plan) => plan.billable);
+  if (!billable.length) {
+    const translations = texts.map((text) => durable.get(text) ?? text);
+    rememberTranslation(memoryKey, translations);
+    return jsonOutcome(200, { translations });
+  }
+
+  const reservation = await reserveTranslationChars(billable.reduce((sum, part) => sum + part.length, 0));
+  if (reservation !== "ok") {
+    if (reservation === "capped") budgetCappedUntil = Date.now() + 60_000;
+    return reservation === "capped"
+      ? cappedBody(texts, durable)
+      : jsonOutcome(503, {
+          error: "Traduction automatique suspendue. Le texte original reste affiché.",
+          budget: reservation,
+        });
+  }
+
+  const projectId = process.env.GOOGLE_TRANSLATE_PROJECT_ID?.trim() || DEFAULT_PROJECT_ID;
+  const region = process.env.GOOGLE_TRANSLATE_REGION?.trim() || DEFAULT_REGION;
+
+  let token: string;
+  try {
+    token = await getAccessToken(request);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "Authentification Google Cloud indisponible.";
+    return jsonOutcome(503, { error: `Authentification Google Cloud indisponible. ${detail}` });
+  }
+
+  const result = await callTranslationApi({
+    texts: billable,
+    target,
+    projectId,
+    region,
+    token,
+    useLlm: false,
+  });
+
+  if (!result.response.ok) {
+    const message = result.payload.error?.message || "Google Cloud Translation a refusé la requête.";
+    return jsonOutcome(result.response.status, { error: message });
+  }
+
+  const fresh = result.payload.translations?.map((item) => item.translatedText ?? "") ?? [];
+  if (fresh.length !== billable.length) {
+    return jsonOutcome(502, { error: "Réponse de traduction incomplète." });
+  }
+
+  const stitched = stitchTranslations(missing, fresh);
+  const pairs = missing.map((source, index) => [source, stitched[index] ?? ""] as [string, string]);
+  await rememberDurableTranslations(target, pairs);
+  let cursor = 0;
+  const translations = texts.map((text) => (durable.has(text) ? durable.get(text) ?? "" : stitched[cursor++] ?? ""));
+  rememberTranslation(memoryKey, translations);
+  return jsonOutcome(200, { translations });
+}
+
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { texts?: unknown; target?: unknown };
+    const raw = await request.text();
+    if (raw.length > TRANSLATE_MAX_BODY) {
+      return NextResponse.json({ error: "Requête de traduction trop volumineuse." }, { status: 413, headers: { "Cache-Control": "private, no-store" } });
+    }
+    let body: { texts?: unknown; target?: unknown };
+    try {
+      body = JSON.parse(raw) as { texts?: unknown; target?: unknown };
+    } catch {
+      return NextResponse.json({ error: "Requête de traduction invalide." }, { status: 400 });
+    }
     const texts = cleanTexts(body.texts);
     const target = typeof body.target === "string" ? body.target : "";
 
@@ -390,88 +498,18 @@ export async function POST(request: Request) {
     const memoryKey = translationKey(target, texts);
     const remembered = cachedTranslation(memoryKey);
     if (remembered) {
-      return NextResponse.json(
-        { translations: remembered },
-        { headers: { "Cache-Control": "private, no-store" } }
-      );
+      return NextResponse.json({ translations: remembered }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
-    const durable = await readDurableTranslations(target, texts);
-    const missing = texts.filter((text) => !durable.has(text));
-    if (!missing.length) {
-      const translations = texts.map((text) => durable.get(text) ?? text);
-      rememberTranslation(memoryKey, translations);
-      return NextResponse.json({ translations }, { headers: { "Cache-Control": "private, no-store" } });
+    const pending = inflightTranslations.get(memoryKey);
+    const outcome = pending ?? translateMissing(request, texts, target, memoryKey);
+    if (!pending) {
+      inflightTranslations.set(memoryKey, outcome.finally(() => {
+        inflightTranslations.delete(memoryKey);
+      }));
     }
-
-    // Maghrebi Arabic is not a standard NMT language. Gemini is billed separately
-    // from the Cloud Translation credit, so new calls stay off. Cached strings
-    // are still returned; anything else stays in the original French.
-    if (isDialectTarget(target)) {
-      const translations = texts.map((text) => durable.get(text) || text);
-      rememberTranslation(memoryKey, translations);
-      return NextResponse.json(
-        { translations, dialect: "cache-only" },
-        { headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
-
-    const reservation = await reserveTranslationChars(missing.reduce((sum, text) => sum + text.length, 0));
-    if (reservation !== "ok") {
-      return NextResponse.json(
-        {
-          error: reservation === "capped"
-            ? "Plafond de traduction atteint. Le texte original reste affiché."
-            : "Traduction automatique suspendue. Le texte original reste affiché.",
-          budget: reservation,
-          ...(reservation === "capped"
-            ? { translations: texts.map((text) => durable.get(text) ?? "") }
-            : {}),
-        },
-        { status: reservation === "capped" ? 429 : 503 }
-      );
-    }
-
-    const projectId = process.env.GOOGLE_TRANSLATE_PROJECT_ID?.trim() || DEFAULT_PROJECT_ID;
-    const region = process.env.GOOGLE_TRANSLATE_REGION?.trim() || DEFAULT_REGION;
-
-    let token: string;
-    try {
-      token = await getAccessToken(request);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : "Authentification Google Cloud indisponible.";
-      return NextResponse.json(
-        { error: `Authentification Google Cloud indisponible. ${detail}` },
-        { status: 503 }
-      );
-    }
-
-    // Standard NMT only. Pre-recorded English and the durable cache are preferred.
-    // A failed standard call must not fall through to a second billed model.
-    const result = await callTranslationApi({
-      texts: missing,
-      target,
-      projectId,
-      region,
-      token,
-      useLlm: false,
-    });
-
-    if (!result.response.ok) {
-      const message = result.payload.error?.message || "Google Cloud Translation a refusé la requête.";
-      return NextResponse.json({ error: message }, { status: result.response.status });
-    }
-
-    const fresh = result.payload.translations?.map((item) => item.translatedText ?? "") ?? [];
-    if (fresh.length !== missing.length) {
-      return NextResponse.json({ error: "Réponse de traduction incomplète." }, { status: 502 });
-    }
-
-    const pairs = missing.map((source, index) => [source, fresh[index] ?? ""] as [string, string]);
-    await rememberDurableTranslations(target, pairs);
-    const translations = texts.map((text) => durable.get(text) ?? pairs.find(([source]) => source === text)?.[1] ?? "");
-    rememberTranslation(memoryKey, translations);
-    return NextResponse.json({ translations });
+    const result = await outcome;
+    return NextResponse.json(result.body, { status: result.status, headers: result.headers });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Impossible de traduire cette page.";
     return NextResponse.json({ error: message }, { status: 500 });

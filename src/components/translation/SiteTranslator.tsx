@@ -23,6 +23,7 @@ import {
   isProtectedBrandLabel,
   type LanguagePreference,
 } from "@/lib/site-translation";
+import { hasTranslatableProse } from "@/lib/translation-shield";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,7 @@ const CACHE_KEY = "patrick-google-translation-cache-v1";
 const ENGLISH_TARGETS = new Set(["en", "en-GB", "en-US"]);
 let englishPackPromise: Promise<Record<string, string>> | null = null;
 let paidTranslationBlocked = false;
+let rateCooldownUntil = 0;
 
 function loadEnglishPack() {
   englishPackPromise ??= import("@/i18n/english-pack.json").then((mod) => mod.default as Record<string, string>);
@@ -111,6 +113,30 @@ class TranslationPaused extends Error {
     super("paused");
     this.name = "TranslationPaused";
   }
+}
+
+class BurstLimited extends Error {
+  constructor() {
+    super("Trop de textes d’un coup. Une partie reste en français pour le moment.");
+    this.name = "BurstLimited";
+  }
+}
+
+function waitForRetry(seconds: number, signal: AbortSignal) {
+  const ms = Math.min(8_000, Math.max(0, seconds) * 1000);
+  if (signal.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+  if (ms === 0) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function hasLetters(value: string) {
@@ -247,24 +273,50 @@ function decodeEntities(value: string) {
 
 async function requestTranslations(texts: string[], target: string, signal: AbortSignal) {
   if (paidTranslationBlocked) throw new TranslationPaused();
-  const response = await fetch("/api/translate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ texts, target }),
-    signal,
-  });
-  const payload = (await response.json().catch(() => ({}))) as { translations?: unknown; error?: string };
-  if (response.status === 429 || response.status === 503) {
-    paidTranslationBlocked = true;
-    if (response.status === 429 && Array.isArray(payload.translations)) {
-      return payload.translations.map((item) => (typeof item === "string" ? decodeEntities(item) : ""));
+  if (Date.now() < rateCooldownUntil) throw new BurstLimited();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texts, target }),
+      signal,
+    });
+    const payload = (await response.json().catch(() => ({}))) as {
+      translations?: unknown;
+      error?: string;
+      budget?: string;
+      dialect?: string;
+      complete?: boolean;
+    };
+    if (response.status === 429 && payload.budget === "rate") {
+      const header = Number(response.headers.get("Retry-After"));
+      const retryAfter = Number.isFinite(header) && header > 0 ? header : 2;
+      if (retryAfter <= 15 && attempt < 2) {
+        await waitForRetry(retryAfter, signal);
+        continue;
+      }
+      rateCooldownUntil = Date.now() + Math.min(15, retryAfter) * 1000;
+      throw new BurstLimited();
     }
-    throw new TranslationPaused();
+    if (response.status === 429 || response.status === 503) {
+      paidTranslationBlocked = true;
+      if (response.status === 429 && Array.isArray(payload.translations)) {
+        return {
+          translations: payload.translations.map((item) => (typeof item === "string" ? decodeEntities(item) : "")),
+          incompleteDialect: false,
+        };
+      }
+      throw new TranslationPaused();
+    }
+    if (!response.ok || !Array.isArray(payload.translations)) {
+      throw new Error(payload.error || "Traduction indisponible");
+    }
+    return {
+      translations: payload.translations.map((item) => (typeof item === "string" ? decodeEntities(item) : "")),
+      incompleteDialect: payload.dialect === "cache-only" && payload.complete === false,
+    };
   }
-  if (!response.ok || !Array.isArray(payload.translations)) {
-    throw new Error(payload.error || "Traduction indisponible");
-  }
-  return payload.translations.map((item) => (typeof item === "string" ? decodeEntities(item) : ""));
+  throw new BurstLimited();
 }
 
 function applyValue(target: TranslationTarget, value: string) {
@@ -321,8 +373,9 @@ async function translateBatches({
   onTranslated: (source: string, translated: string) => void;
 }) {
   let nextIndex = 0;
-  let firstError: Error | null = null;
+  const failure: { error: Error | null } = { error: null };
   let paused = false;
+  let incompleteDialect = false;
 
   const worker = async () => {
     while (!signal.aborted && !paused) {
@@ -330,16 +383,17 @@ async function translateBatches({
       if (index >= batches.length) return;
       const batch = batches[index];
       try {
-        const translated = await requestTranslations(batch, target, signal);
-        batch.forEach((source, itemIndex) => onTranslated(source, translated[itemIndex] ?? source));
+        const result = await requestTranslations(batch, target, signal);
+        if (result.incompleteDialect) incompleteDialect = true;
+        batch.forEach((source, itemIndex) => onTranslated(source, result.translations[itemIndex] ?? source));
       } catch (error) {
         if (signal.aborted) return;
         if (error instanceof TranslationPaused) {
           paused = true;
           return;
         }
-        if (!firstError) {
-          firstError = error instanceof Error ? error : new Error("Traduction partiellement indisponible");
+        if (!failure.error) {
+          failure.error = error instanceof Error ? error : new Error("Traduction partiellement indisponible");
         }
       }
     }
@@ -350,7 +404,7 @@ async function translateBatches({
     () => worker()
   );
   await Promise.all(workers);
-  return firstError;
+  return { error: failure.error, incompleteDialect };
 }
 
 export function SiteTranslator({ className, tone = "site" }: { className?: string; tone?: "site" | "ghost" }) {
@@ -361,6 +415,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [partialNotice, setPartialNotice] = useState(false);
   const languageRef = useRef(DEFAULT_SITE_LANGUAGE);
   const editModeRef = useRef(false);
   const bootedRef = useRef(false);
@@ -404,9 +459,12 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
       if (target === DEFAULT_SITE_LANGUAGE) {
         setError(null);
+        setPartialNotice(false);
         setBusy(false);
         return;
       }
+
+      if (target !== "ar-maghreb") setPartialNotice(false);
 
       if (paidTranslationBlocked) {
         setError("Traduction automatique en pause. Le texte original reste affiché.");
@@ -427,7 +485,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
         applyCachedTranslations(targets, languageCache);
 
-        const batchError = await translateBatches({
+        const batchOutcome = await translateBatches({
           batches,
           target,
           signal: controller.signal,
@@ -444,9 +502,22 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         applyCachedTranslations(targets, languageCache);
         publishLanguage(target);
 
+        if (target === "ar-maghreb") {
+          const stillFrench = unique.some((text) => {
+            const value = languageCache[text];
+            if (value == null) return hasTranslatableProse(text);
+            return value === text && hasTranslatableProse(text);
+          });
+          setPartialNotice(stillFrench || batchOutcome.incompleteDialect);
+        } else {
+          setPartialNotice(false);
+        }
+
         if (paidTranslationBlocked) {
           setError("Traduction automatique en pause. Le texte original reste affiché.");
-        } else if (batchError) {
+        } else if (batchOutcome.error?.name === "BurstLimited") {
+          setError(batchOutcome.error.message);
+        } else if (batchOutcome.error) {
           setError("Certaines parties n’ont pas encore pu être traduites. Le reste de la page reste utilisable.");
         }
       } finally {
@@ -509,6 +580,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
     if (!bootedRef.current) return;
     if (editMode) {
       abortRef.current?.abort();
+      setPartialNotice(false);
       restoreDocument();
       publishLanguage(DEFAULT_SITE_LANGUAGE);
       return;
@@ -584,6 +656,17 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   return (
     <div className={cn("relative", className)} data-no-translate="true" translate="no" data-language-mode={preferenceMode} data-language={languageCode}>
+      {partialNotice && !editMode && (
+        <p
+          role="status"
+          data-no-translate="true"
+          translate="no"
+          className="pointer-events-none fixed left-1/2 z-30 w-max max-w-[min(92vw,36rem)] -translate-x-1/2 rounded-full border border-white/10 bg-[#031014]/80 px-3 py-1 text-center text-[10px] leading-snug text-zinc-200/90 shadow-lg backdrop-blur-md"
+          style={{ top: "calc(var(--chrome-top) + 0.35rem)" }}
+        >
+          Traduction partielle : une partie du texte reste en français. جزء من النص يبقى بالفرنسية.
+        </p>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
