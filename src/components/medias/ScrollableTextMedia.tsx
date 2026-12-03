@@ -1,7 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { RichHtml } from "@/components/shared/RichHtml";
+import { InternalPublicationCard } from "@/components/shared/InternalPublicationCard";
+import { legacyInternalPublicationPost } from "@/lib/internal-publication";
+import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
 
 /**
  * Compact editorial aside. Short texts stay in the article flow.
@@ -10,6 +13,11 @@ import { RichHtml } from "@/components/shared/RichHtml";
 export function ScrollableTextMedia({ title, body, format }: { title: string; body: string; format?: "rich" }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const label = title.trim();
+  const portfolio = useOptionalPortfolio();
+  const linkedPost = useMemo(() => {
+    if (format !== "rich" || !portfolio) return null;
+    return legacyInternalPublicationPost(title, body, portfolio.data.socialPosts ?? [], portfolio.locale, portfolio.l);
+  }, [body, format, portfolio?.data.socialPosts, portfolio?.locale, title]);
 
   useLayoutEffect(() => {
     const el = bodyRef.current;
@@ -34,6 +42,8 @@ export function ScrollableTextMedia({ title, body, format }: { title: string; bo
     observer.observe(el);
     return () => observer.disconnect();
   }, [label, body, format]);
+
+  if (linkedPost) return <InternalPublicationCard post={linkedPost} />;
 
   return (
     <figure className="text-media-card">

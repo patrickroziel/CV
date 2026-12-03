@@ -7,6 +7,7 @@
 import { restoreSelection, saveSelection } from "@/lib/rich-editor";
 import { hostLabel, safeHref, safeImageSrc } from "@/lib/safe-href";
 import { ghostSlugFromHref } from "@/lib/ghost-href";
+import { internalPublicationRef } from "@/lib/internal-publication";
 
 const BLOCK_TAGS = new Set([
   "P",
@@ -198,7 +199,7 @@ export function applyRichFormat(
   }
 
   if (command === "insertLinkCard" && arg) {
-    let data: { url?: string; title?: string; description?: string; image?: string; host?: string };
+    let data: { url?: string; title?: string; description?: string; image?: string; host?: string; category?: string; universe?: string };
     try {
       data = JSON.parse(arg) as typeof data;
     } catch {
@@ -206,8 +207,13 @@ export function applyRichFormat(
     }
     const href = safeHref(data.url || "");
     if (!href || !/^https?:\/\//i.test(href)) return false;
+    const publication = internalPublicationRef(href);
     const card = document.createElement("blockquote");
     card.className = ghostSlugFromHref(href) ? "rich-link-card ghost-link-card" : "rich-link-card";
+    if (publication && publication.kind !== "ghost") {
+      card.dataset.universe = publication.kind;
+      card.dataset.publicationCard = "true";
+    }
     card.setAttribute("contenteditable", "false");
     const created = document.createElement("a");
     decorateAnchor(created, href);
@@ -221,19 +227,37 @@ export function applyRichFormat(
     }
     const copy = document.createElement("span");
     copy.className = "rich-link-card-copy";
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "rich-link-card-eyebrow";
     const host = document.createElement("span");
     host.className = "rich-link-card-host";
     host.textContent = (data.host || hostLabel(href)).slice(0, 80);
+    eyebrow.appendChild(host);
+    if (data.category?.trim()) {
+      const category = document.createElement("span");
+      category.className = "rich-link-card-category";
+      category.textContent = data.category.trim().slice(0, 60);
+      eyebrow.appendChild(category);
+    } else if (!publication && !ghostSlugFromHref(href)) {
+      const category = document.createElement("span");
+      category.className = "rich-link-card-category";
+      category.textContent = "Lien externe";
+      eyebrow.appendChild(category);
+    }
     const title = document.createElement("span");
     title.className = "rich-link-card-title";
     title.textContent = (data.title || hostLabel(href)).slice(0, 180);
-    copy.append(host, title);
+    copy.append(eyebrow, title);
     if (data.description?.trim()) {
       const desc = document.createElement("span");
       desc.className = "rich-link-card-desc";
       desc.textContent = data.description.trim().slice(0, 240);
       copy.appendChild(desc);
     }
+    const action = document.createElement("span");
+    action.className = "rich-link-card-action";
+    action.textContent = publication?.kind === "air" ? "Lire l’épisode" : "Lire la publication";
+    copy.appendChild(action);
     created.appendChild(copy);
     card.appendChild(created);
     insertBlockAfterCaret(editor, card, active);

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolveLinkPreview } from "../src/lib/server/link-preview";
-import { internalPublicationRef, previewFromPublication, publicationSourceLabel } from "../src/lib/internal-publication";
+import { internalPublicationRef, legacyInternalPublicationPost, previewFromPublication, publicationSourceLabel } from "../src/lib/internal-publication";
 import type { SocialPost } from "../src/lib/types";
 
 const air = {
@@ -70,6 +70,117 @@ test("source labels stay Notes, Scope or Livre and a teaser keeps its body priva
   assert.equal(teaser.host, "Notes");
   assert.equal(teaser.description, "");
   assert.equal(teaser.teaser, true);
+});
+
+test("legacy publication text cards are recognized only when their public metadata and read link match", () => {
+  const body = '<p>La vertu sur ordonnance</p><p>Scope — Série visible — Épisode 4</p><p>Une description courte.</p><p><a href="/air/abcdefgh">Lire l’épisode 4</a></p>';
+  const matching = { ...air, subtitle: "Série visible", articleSubtitle: "Une description courte.", coverSource: null, bookCoverUrl: null } as unknown as SocialPost;
+  assert.equal(legacyInternalPublicationPost("", body, [matching]), matching);
+  assert.equal(previewFromPublication(matching).image, "", "an inline image must not be invented as a cover");
+  assert.equal(legacyInternalPublicationPost("", body, [{ ...matching, visible: false }]), null);
+  assert.equal(legacyInternalPublicationPost("", body, [{ ...matching, contentHidden: true }]), null);
+});
+
+test("legacy Scope cards match public metadata in the active English locale", () => {
+  const targetTitleEn = "I wanted to go back to work, but I ended up not living anymore";
+  const targetSubtitleEn = "My experience with psychiatric prescriptions, their side effects, and the difficulties in making my warnings heard.";
+  const translated = {
+    ...air,
+    id: "147fbf0c-69d4-431c-bec9-9e72657eff86",
+    title: { fr: "Je voulais retravailler, j’ai fini par ne plus vivre", en: targetTitleEn },
+    subtitle: { fr: "La France, pays de la désillusion !", en: "France, a land of disillusionment!" },
+    articleSubtitle: {
+      fr: "En cherchant à retrouver ma place dans le monde du travail, j’ai progressivement perdu celle que j’occupais dans ma propre vie.",
+      en: targetSubtitleEn,
+    },
+    description: { fr: "Résumé français", en: targetSubtitleEn },
+    episode: "4",
+    visible: true,
+    coverSource: null,
+    bookCoverUrl: null,
+  } as unknown as SocialPost;
+  const body = '<p>Scope — France, a land of disillusionment! — Episode 4</p><p>My experience with psychiatric prescriptions, their side effects, and the difficulties in making my warnings heard.</p><p><a href="/air/147fbf0c-69d4-431c-bec9-9e72657eff86">Read episode 4</a></p>';
+  assert.equal(legacyInternalPublicationPost(targetTitleEn, body, [translated], "en"), translated);
+  assert.equal(previewFromPublication(translated, "en").title, targetTitleEn);
+  assert.equal(previewFromPublication(translated, "en").description, targetSubtitleEn);
+  assert.equal(previewFromPublication(translated, "en").image, "");
+});
+
+test("legacy Scope cards also match when the active language is translated at render time", () => {
+  const translated = {
+    ...air,
+    id: "147fbf0c-69d4-431c-bec9-9e72657eff86",
+    title: "Je voulais retravailler, j’ai fini par ne plus vivre",
+    subtitle: "La France, pays de la désillusion !",
+    articleSubtitle: "En cherchant à retrouver ma place dans le monde du travail, j’ai progressivement perdu celle que j’occupais dans ma propre vie.",
+    description: "Résumé français",
+    episode: "4",
+    visible: true,
+    coverSource: null,
+    bookCoverUrl: null,
+  } as unknown as SocialPost;
+  const translations: Record<string, string> = {
+    [translated.title as string]: "I wanted to go back to work, but I ended up not living anymore",
+    [translated.subtitle as string]: "France, a land of disillusionment!",
+    [translated.articleSubtitle as string]: "My experience with psychiatric prescriptions, their side effects, and the difficulties in making my warnings heard.",
+  };
+  const translate = (value: string | Record<string, string> | null | undefined) => {
+    const text = typeof value === "string" ? value : value?.fr ?? "";
+    return translations[text] ?? text;
+  };
+  const body = '<p>Scope — France, a land of disillusionment! — Episode 4</p><p>My experience with psychiatric prescriptions, their side effects, and the difficulties in making my warnings heard.</p><p><a href="/air/147fbf0c-69d4-431c-bec9-9e72657eff86">Read episode 4</a></p>';
+  const titleEn = translations[translated.title as string];
+  assert.equal(legacyInternalPublicationPost(titleEn, body, [translated], "en", translate), translated);
+  assert.equal(previewFromPublication(translated, "en", translate).title, titleEn);
+  assert.equal(previewFromPublication(translated, "en", translate).description, translations[translated.articleSubtitle as string]);
+});
+
+test("the three published Lily Allen references become cards from real public metadata", () => {
+  const references = [
+    {
+      id: "147fbf0c-69d4-431c-bec9-9e72657eff86",
+      universe: "air",
+      title: "Je voulais retravailler, j’ai fini par ne plus vivre",
+      subtitle: "La France, pays de la désillusion !",
+      articleSubtitle: "En cherchant à retrouver ma place dans le monde du travail, j’ai progressivement perdu celle que j’occupais dans ma propre vie.",
+      description: "Mon expérience des prescriptions psychiatriques, de leurs effets indésirables et des difficultés à faire entendre mes alertes.",
+      episode: "4", category: "Parcours", visible: true,
+      bookCoverUrl: "https://patrickroziel.com/api/editorial/assets/real-scope-cover.png", coverSource: "cloudflare",
+      body: '<p>Scope — La France, pays de la désillusion ! — Épisode 4</p><p>Mon expérience des prescriptions psychiatriques, de leurs effets indésirables et des difficultés à faire entendre mes alertes.</p><p><a href="https://patrickroziel.com/air/147fbf0c-69d4-431c-bec9-9e72657eff86">Lire l’épisode 4</a></p>',
+    },
+    {
+      id: "a72662ce-bb0e-4e8d-a5a7-e38b3f84dd72",
+      universe: "notes", title: "Six semaines sans avoir peur",
+      subtitle: "Quand l’épuisement psychologique finit par relativiser jusqu’à sa propre santé.",
+      category: "Réflexion humaine", visible: true,
+      bookCoverUrl: "https://patrickroziel.com/api/editorial/assets/real-notes-cover.png", coverSource: "cloudflare",
+      body: '<p>Réflexion humaine — Quand l’épuisement psychologique finit par relativiser jusqu’à sa propre santé.</p><p><a href="https://patrickroziel.com/notes/a72662ce-bb0e-4e8d-a5a7-e38b3f84dd72">Lire l’article</a></p>',
+    },
+    {
+      id: "bc9127c0-6e8f-42b9-a45d-b14a7c3c0e18",
+      universe: "notes", title: "Tu ne bois pas ? Tu es malade ?",
+      subtitle: "Quand la convivialité devient une obligation et la prudence un défaut de sociabilité.",
+      category: "Réflexion humaine", visible: true,
+      bookCoverUrl: "https://patrickroziel.com/api/editorial/assets/real-notes-cover-2.png", coverSource: "cloudflare",
+      body: '<p>Réflexion humaine — Quand la convivialité devient une obligation et la prudence un défaut de sociabilité.</p><p><a href="https://patrickroziel.com/notes/bc9127c0-6e8f-42b9-a45d-b14a7c3c0e18">Lire l’article</a></p>',
+    },
+  ].map(({ body: _body, ...post }) => ({ ...post, description: "description" in post ? post.description : post.subtitle } as unknown as SocialPost));
+  const bodies = [
+    '<p>Scope — La France, pays de la désillusion ! — Épisode 4</p><p>Mon expérience des prescriptions psychiatriques, de leurs effets indésirables et des difficultés à faire entendre mes alertes.</p><p><a href="https://patrickroziel.com/air/147fbf0c-69d4-431c-bec9-9e72657eff86">Lire l’épisode 4</a></p>',
+    '<p>Réflexion humaine — Quand l’épuisement psychologique finit par relativiser jusqu’à sa propre santé.</p><p><a href="https://patrickroziel.com/notes/a72662ce-bb0e-4e8d-a5a7-e38b3f84dd72">Lire l’article</a></p>',
+    '<p>Réflexion humaine — Quand la convivialité devient une obligation et la prudence un défaut de sociabilité.</p><p><a href="https://patrickroziel.com/notes/bc9127c0-6e8f-42b9-a45d-b14a7c3c0e18">Lire l’article</a></p>',
+  ];
+  references.forEach((post, index) => {
+    assert.equal(legacyInternalPublicationPost(post.title as string, bodies[index]!, [post]), post);
+    assert.match(previewFromPublication(post).image, /^https:\/\/patrickroziel\.com\/api\/editorial\/assets\/real-/);
+  });
+});
+
+test("ordinary prose with an internal link and links to private or unrelated targets are left alone", () => {
+  const prose = '<p>Je cite un article intéressant : <a href="/air/abcdefgh">lire ici</a>, avant de poursuivre mon analyse.</p>';
+  assert.equal(legacyInternalPublicationPost("", prose, [air]), null);
+  assert.equal(legacyInternalPublicationPost("", '<p>Article</p><p><a href="/air/inconnu">Lire l’épisode 4</a></p>', [air]), null);
+  assert.equal(internalPublicationRef("//example.com/notes/abcdefgh"), null);
 });
 
 test("text blocks no longer carry the scroll instruction or the line icon", () => {

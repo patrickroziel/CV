@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { track } from "@vercel/analytics";
 
 const KOFI_URL = "https://ko-fi.com/patrickroziel";
@@ -27,6 +28,20 @@ export function TipsLink({ compact = false }: { compact?: boolean }) {
 }
 
 export function SupportBar() {
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      document.documentElement.classList.add("is-reader-scrolling");
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => document.documentElement.classList.remove("is-reader-scrolling"), 650);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (timer) clearTimeout(timer);
+      document.documentElement.classList.remove("is-reader-scrolling");
+    };
+  }, []);
   return (
     <div className="bottom-dock no-print">
       <div id="bottom-nav-slot" className="bottom-nav-slot" />
