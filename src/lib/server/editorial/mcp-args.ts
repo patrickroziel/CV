@@ -2,7 +2,15 @@ type CallMessage = { method?: string; params?: { name?: string; arguments?: Reco
 
 /** ChatGPT shows file parameters as strings and sometimes sends only file_…. Normalize before schema validation. */
 export function normalizeEditorialCall<T extends CallMessage>(message: T): T {
-  if (message.method !== "tools/call" || message.params?.name !== "editorial_import_file") return message;
+  if (message.method !== "tools/call" || !message.params?.name) return message;
+  if (message.params.name === "editorial_link_preview") {
+    const args = message.params.arguments ?? (message.params.arguments = {});
+    for (const key of ["url", "id", "expectedVersion", "afterParagraph"] as const) {
+      if (typeof args[key] !== "string") args[key] = "";
+    }
+    return message;
+  }
+  if (message.params.name !== "editorial_import_file") return message;
   const args = message.params.arguments;
   if (!args || typeof args !== "object") return message;
   const mime = typeof args.mime === "string" ? args.mime : undefined;
