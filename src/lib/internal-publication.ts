@@ -99,10 +99,91 @@ function normalizedLine(value: string) {
   return cleanLine(stripHtml(value)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
 }
 
+function labeledRemainder(line: string, label: string) {
+  if (!label) return null;
+  if (line === label) return "";
+  if (!line.startsWith(label)) return null;
+  const rest = line.slice(label.length);
+  if (!rest) return "";
+  if (!/^[\s—–\-:·.|/]+/.test(rest)) return null;
+  return rest.replace(/^[\s—–\-:·.|/]+/, "").trim();
+}
+
+function seriesLineMatches(line: string, series: string, episode: string) {
+  if (!series || !line.includes(series) || line.length > 200) return false;
+  if (!/\b(?:scope|notes|livre|episode|serie|parcours)\b/.test(line)) return false;
+  if (episode && /^\d+$/.test(episode)) {
+    const numbers = [...line.matchAll(/\b(\d+)\b/g)].map((match) => match[1]);
+    if (numbers.some((value) => value !== episode)) return false;
+  }
+  return true;
+}
+
 /**
- * Recognize only the legacy text-media pattern that explicitly duplicates a
- * public publication's title/series/description and ends in a read CTA. This
- * deliberately leaves quotes, prose with a link, and ordinary text cards alone.
+ * A short text frame whose single link points at a public publication, when
+ * the visible wording is the title, the subtitle, the description, a category
+ * line, or an older title. Prose left around the link stays a text block.
+ */
+function compactPublicationReference(
+  title: string,
+  body: string,
+  anchorText: string,
+  post: SocialPost,
+  locale: Locale,
+  translate: TextResolver
+): SocialPost | null {
+  if (body.length > 1_200 || /<(?:blockquote|ul|ol|h[1-6]|img|table|pre|figure)\b/i.test(body)) return null;
+  if ((body.match(/<(?:p|div|li)\b/gi)?.length ?? 0) > 4) return null;
+  const plain = stripHtml(body);
+  const label = cleanLine(stripHtml(anchorText));
+  if (!plain || plain.length > 480 || !label || label.length > 360 || /^[«"“„]/.test(label)) return null;
+  const outside = stripHtml(body.replace(/<a\b[^>]*>[\s\S]*?<\/a\s*>/i, " "));
+  const outsideLines = outside.split(/\n+/).map(normalizedLine).filter(Boolean);
+  if (outside.length > 360 || outsideLines.length > 3) return null;
+  if (!outsideLines.length) return post;
+
+  const preview = previewFromPublication(post, locale, translate);
+  const titleLine = normalizedLine(translate(post.title));
+  const subtitleLines = [post.articleSubtitle, post.subtitle]
+    .map((value) => normalizedLine(translate(value))).filter(Boolean);
+  const descriptionLine = normalizedLine(translate(post.description));
+  const previewDescription = normalizedLine(preview.description);
+  const category = normalizedLine(preview.category);
+  const host = normalizedLine(preview.host);
+  const series = normalizedLine(translate(post.subtitle));
+  const episode = normalizedLine(post.episode ?? "").replace(/^episode\s+/, "");
+  const role = (line: string) => {
+    if (titleLine && line === titleLine) return "title";
+    if (subtitleLines.includes(line) || line === descriptionLine || (previewDescription && line === previewDescription)) return "subtitle";
+    if ((category && line === category) || (host && line === host)) return "source";
+    for (const name of [category, host, "scope", "notes", "livre"]) {
+      const rest = labeledRemainder(line, name);
+      if (rest == null) continue;
+      if (!rest) return "source";
+      if (rest === titleLine || subtitleLines.includes(rest) || rest === descriptionLine || rest === previewDescription || (series && rest === series)) {
+        return rest === titleLine ? "title" : "subtitle";
+      }
+      if (series && seriesLineMatches(line, series, episode)) return "series";
+      return "";
+    }
+    if (series && seriesLineMatches(line, series, episode)) return "series";
+    return "";
+  };
+  const roles = outsideLines.map(role);
+  if (roles.some((item) => !item)) return null;
+  const anchorRole = role(normalizedLine(label));
+  const titleMatches = Boolean(titleLine && normalizedLine(title) === titleLine);
+  if (titleMatches || anchorRole === "title" || anchorRole === "subtitle" || anchorRole === "series" ||
+      roles.some((item) => item === "title" || item === "subtitle" || item === "series")) return post;
+  if (roles.every((item) => item === "source") && label.length <= 180 && !/[.!?].+[.!?]/.test(label)) return post;
+  return null;
+}
+
+/**
+ * A legacy text frame that points at one public publication. Read-CTA frames
+ * still need their title, series and category lines. A compact frame can
+ * instead carry the title, subtitle, description, category or an older title
+ * as the link itself. Quotes, prose and real text blocks stay untouched.
  */
 export function legacyInternalPublicationPost(
   title: string,
@@ -121,8 +202,11 @@ export function legacyInternalPublicationPost(
     (ref.kind === "air" ? item.universe === "air" : item.universe !== "air"));
   if (!post) return null;
 
-  const cta = normalizedLine(anchors[0]?.[2] ?? "");
-  if (!READ_LINK_LABEL.test(cta)) return null;
+  const anchorText = anchors[0]?.[2] ?? "";
+  const cta = normalizedLine(anchorText);
+  if (!READ_LINK_LABEL.test(cta)) {
+    return compactPublicationReference(title, body, anchorText, post, locale, translate);
+  }
 
   const lines = stripHtml(body).split(/\n+/).map(normalizedLine).filter(Boolean);
   if (!lines.length || lines.length > 5 || lines[lines.length - 1] !== cta) return null;

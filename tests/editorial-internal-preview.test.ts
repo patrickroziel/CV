@@ -204,3 +204,66 @@ test("text blocks no longer carry the scroll instruction or the line icon", () =
   assert.equal(source.includes("ArrowDown"), false);
   assert.match(source, /is-capped/);
 });
+
+const coolEssay = {
+  id: "74d207ec-f487-4c2d-bf27-cc198597a316",
+  universe: "notes",
+  title: "Couper ce qui nous empêche de grandir",
+  subtitle: "Comprendre les relations humaines en taillant des arbres",
+  description: "<p>En 2015, pendant un après-midi passé au jardin, une taille trop tardive a éclairé autre chose.</p>",
+  category: "Essais",
+  visible: true,
+  bookCoverUrl: "https://media.patrickroziel.com/cover-arbres.jpg",
+  coverSource: "cloudflare",
+} as unknown as SocialPost;
+
+test("Cool People frames and the other historical reference shapes become the public card", () => {
+  const trees = '<p><a href="https://patrickroziel.com/notes/74d207ec-f487-4c2d-bf27-cc198597a316">Essais — Comprendre les relations humaines en taillant des arbres</a></p>';
+  const scope = '<p><a href="https://patrickroziel.com/air/dbc9fa01-54de-45bd-af73-61e483050ace">Scope — La France, pays de la désillusion !</a></p>';
+  const beata = '<p><a href="https://patrickroziel.com/notes/4a21bc19-98de-4bd0-8d75-41d7a29e8c60">Réflexion humaine — Il faut parfois des années pour mesurer la générosité d’un geste.</a></p>';
+  const scopePost = {
+    ...air,
+    id: "dbc9fa01-54de-45bd-af73-61e483050ace",
+    title: "Les deux années invisibles",
+    subtitle: "La France, pays de la désillusion !",
+    category: "Parcours",
+    episode: "5",
+  } as unknown as SocialPost;
+  const beataPost = {
+    ...coolEssay,
+    id: "4a21bc19-98de-4bd0-8d75-41d7a29e8c60",
+    title: "Beata, la tendresse d’un Terminator",
+    subtitle: "Il faut parfois des années pour mesurer la générosité d’un geste.",
+    category: "Réflexion humaine",
+    bookCoverUrl: "",
+    coverSource: "wip",
+  } as unknown as SocialPost;
+  assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", trees, [coolEssay]), coolEssay);
+  assert.equal(legacyInternalPublicationPost("Les deux années invisibles", scope, [scopePost]), scopePost);
+  assert.equal(legacyInternalPublicationPost("Beata, la tendresse d’un Terminator", beata, [beataPost]), beataPost);
+  assert.equal(previewFromPublication(coolEssay).title, "Couper ce qui nous empêche de grandir");
+  assert.equal(previewFromPublication(coolEssay).description, "Comprendre les relations humaines en taillant des arbres");
+  assert.equal(previewFromPublication(beataPost).image, "", "a missing cover stays empty");
+
+  const id = "74d207ec-f487-4c2d-bf27-cc198597a316";
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="/notes/${id}">Couper ce qui nous empêche de grandir</a></p>`, [coolEssay]), coolEssay);
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="/notes/${id}">Comprendre les relations humaines en taillant des arbres</a></p>`, [coolEssay]), coolEssay);
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="/notes/${id}">En 2015, pendant un après-midi passé au jardin, une taille trop tardive a éclairé autre chose.</a></p>`, [coolEssay]), coolEssay);
+  assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", `<p>Essais — Comprendre les relations humaines en taillant des arbres</p><p><a href="/notes/${id}">L’ancien intitulé de la note</a></p>`, [coolEssay]), coolEssay);
+  assert.equal(legacyInternalPublicationPost("L’ancien intitulé de la note", `<p>Essais</p><p><a href="/notes/${id}">L’ancien intitulé de la note</a></p>`, [coolEssay]), coolEssay);
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="/notes/${id}">L’ancien intitulé de la note</a></p>`, [coolEssay]), coolEssay);
+  assert.equal(previewFromPublication(coolEssay).title, "Couper ce qui nous empêche de grandir", "the card keeps the current public title");
+});
+
+test("compact recognition still refuses prose, quotes, essays, external notes and hidden posts", () => {
+  const id = "74d207ec-f487-4c2d-bf27-cc198597a316";
+  const href = `/notes/${id}`;
+  assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", `<p>J’explique ici pourquoi cette idée compte encore aujourd’hui pour le lecteur.</p><p><a href="${href}">Couper ce qui nous empêche de grandir</a></p>`, [coolEssay]), null);
+  assert.equal(legacyInternalPublicationPost("", `<p>« Ceci est une citation, pas une référence. » <a href="${href}">${coolEssay.title}</a></p>`, [coolEssay]), null);
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="${href}">« ${coolEssay.title} »</a></p>`, [coolEssay]), null);
+  assert.equal(legacyInternalPublicationPost("", `<p>${"Une phrase rédigée, conservée comme bloc de texte. ".repeat(12)}</p><p><a href="${href}">${coolEssay.title}</a></p>`, [coolEssay]), null);
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="${href}">premier</a> <a href="${href}">second</a></p>`, [coolEssay]), null);
+  assert.equal(legacyInternalPublicationPost("", `<p><a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035640828">Source : Légifrance</a></p>`, [coolEssay]), null);
+  assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", `<p><a href="${href}">Essais — Comprendre les relations humaines en taillant des arbres</a></p>`, [{ ...coolEssay, visible: false }]), null);
+  assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", `<p><a href="${href}">Essais — Comprendre les relations humaines en taillant des arbres</a></p>`, [{ ...coolEssay, contentHidden: true }]), null);
+});
