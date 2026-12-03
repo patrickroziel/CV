@@ -79,16 +79,19 @@ export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope"
 export const pathOf = (post: SocialPost) => `/${post.universe === "air" ? "air" : "notes"}/${post.id}`;
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
 
+const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|(?:rgb|rgba|hsl|hsla|lab|lch|oklab|oklch)\([0-9a-zA-Z%\s.,/+-]+\))$/;
+const SAFE_FONT_SIZE = /^(?:\d{1,2}(?:\.\d{1,2})?(?:px|rem|em)|var\(--[a-z0-9-]{1,32}\))$/;
+
 /** Refuse unsafe/unsupported markup instead of silently changing validated text. */
 export function validateRichText(html: string) {
   const safe = sanitizeHtml(html, {
     allowedTags: ["p", "br", "div", "span", "h2", "h3", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "blockquote", "img"],
     allowedAttributes: { "*": ["class", "style", "data-rich-lh", "data-rich-color"], h2: ["id", "class"], h3: ["id", "class"], a: ["href", "target", "rel", "class"], blockquote: ["contenteditable"], img: ["src", "alt", "contenteditable"] },
-    allowedClasses: { "*": ["rich-lh", "air-part-title", "rich-link-card", "ghost-link-card", "rich-link-card-img", "rich-link-card-copy", "rich-link-card-host", "rich-link-card-title", "rich-link-card-desc", "rich-gif", /^rich-spacing-(compact|normal|airy)$/, /^rich-lh-\d+(-\d+)?$/] },
+    allowedClasses: { "*": ["rich-lh", "air-part-title", "rich-link-card", "ghost-link-card", "rich-link-card-img", "rich-link-card-copy", "rich-link-card-eyebrow", "rich-link-card-host", "rich-link-card-category", "rich-link-card-title", "rich-link-card-desc", "rich-link-card-action", "rich-gif", /^rich-spacing-(compact|normal|airy)$/, /^rich-lh-\d+(-\d+)?$/] },
     allowedStyles: { "*": {
       "font-weight": [/^(?:normal|bold|[1-9]00)$/], "font-style": [/^(?:normal|italic)$/], "text-align": [/^(?:left|right|center|justify)$/],
       "text-decoration": [/^underline$/], "line-height": [/^(?:1(?:\.\d{1,2})?|2(?:\.[0-4]\d?|\.5)?)$/],
-      "color": [/^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|rgb\([\d\s,.%]+\))$/], "font-size": [/^\d{1,2}(?:\.\d{1,2})?(?:px|rem|em)$/],
+      "color": [SAFE_COLOR], "font-size": [SAFE_FONT_SIZE],
     } },
     allowedSchemes: ["https", "mailto"], allowProtocolRelative: false, enforceHtmlBoundary: true,
   });
@@ -103,6 +106,7 @@ export function validateRichText(html: string) {
 function assertLinkCardMarkup(node: { name?: string; attribs?: Record<string, string>; children?: unknown[] }) {
   const name = node.name?.toLowerCase();
   const attrs = node.attribs ?? {};
+  if (attrs["data-rich-color"] && !SAFE_COLOR.test(attrs["data-rich-color"].trim())) throw new EditorialError("html_requires_review", "Couleur non autorisée. Aucun texte n’a été modifié.");
   if (name === "img") {
     const classes = (attrs.class ?? "").split(/\s+/).filter(Boolean);
     if (classes.length !== 1 || !["rich-link-card-img", "rich-gif"].includes(classes[0] ?? "") || !/^https:\/\//i.test(attrs.src ?? "") || /\s|javascript:/i.test(attrs.src ?? "")) throw new EditorialError("html_requires_review", "Image de carte non autorisée. Utiliser editorial_link_preview.");
