@@ -15,6 +15,14 @@ export function stampNotePartAnchors(html: string, postId: string) {
   return stampPartHeadings(html, (index) => notePartAnchor(postId, index));
 }
 
+function scrollToReadablePosition(target: HTMLElement | null) {
+  if (!target) return;
+  const reader = document.querySelector<HTMLElement>(".reading-title");
+  const offset = (reader?.getBoundingClientRect().bottom ?? 0) + 18;
+  const top = window.scrollY + target.getBoundingClientRect().top - Math.max(offset, 24);
+  window.scrollTo({ top, behavior: "smooth" });
+}
+
 export function notePartTitles(html: string) {
   const titles: { label: string; index: number }[] = [];
   const pattern = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
@@ -74,14 +82,14 @@ export function ArticlePartNav({ targetId, tone = "air" }: { targetId: string; t
   const shown = parts.find((part) => part.id === currentId) ?? null;
   const jump = (id: string) => (event: MouseEvent) => {
     event.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToReadablePosition(document.getElementById(id));
   };
   const topAnchor = tone === "notes" ? targetId.replace(/^note-body-/, "note-title-") : `${targetId}-title`;
   const toTop = (event: MouseEvent) => {
     event.preventDefault();
     const root = document.getElementById(targetId);
     const title = document.getElementById(topAnchor) ?? root?.closest("article")?.querySelector("h1");
-    (title ?? root)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToReadablePosition(title ?? root ?? null);
   };
 
   return (

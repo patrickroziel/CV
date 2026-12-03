@@ -80,7 +80,7 @@ export default async function BookChapterPage({ params }: NoteParams) {
   const article = post && post.universe !== "air" ? post : null;
   const notes = posts.filter((item) => item.universe !== "air");
   return (
-    <main className="no-print relative z-10 min-h-screen pb-20 pt-24 sm:pt-28">
+    <main className="article-reader-page no-print relative z-10 min-h-screen pt-24 sm:pt-28">
       {article ? <ArticleJsonLd post={article} path={`/notes/${id}`} section="Notes" /> : null}
       <EntryReader id={id} initialPost={article} seedPosts={notes} />
     </main>
