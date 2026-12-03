@@ -3358,6 +3358,30 @@ html[data-universe="portfolio"] .work-rail .work-hero-card::after {
 .entry-preview {
   position: relative;
 }
+.cover-motion-toggle {
+  position: absolute;
+  z-index: 4;
+  top: 0.65rem;
+  right: 0.65rem;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.38);
+  color: white;
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+}
+.cover-motion-toggle:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-motion-video { display: none; }
+}
 .entry-cover-copy {
   position: absolute;
   z-index: 2;

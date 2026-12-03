@@ -2,17 +2,19 @@
 
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { isHeldMediaUrl } from "@/lib/blob-upload";
+import { coverMotionUrl } from "@/lib/cover-motion";
 import { isWipCover, visibleCoverUrl } from "@/lib/post-publication";
 import type { SocialPost } from "@/lib/types";
 import { displayImageUrl } from "@/lib/display-image";
 import { cn } from "@/lib/utils";
+import { CoverMotion } from "@/components/media/CoverMotion";
 
 export function PostCover({
   post,
   alt = "",
   className,
 }: {
-  post: Pick<SocialPost, "coverSource" | "bookCoverUrl">;
+  post: Pick<SocialPost, "coverSource" | "bookCoverUrl" | "coverVideoUrl">;
   alt?: string;
   className?: string;
 }) {
@@ -28,8 +30,9 @@ export function PostCover({
     );
   }
   const src = visibleCoverUrl(post);
-  if (!src) return null;
-  if (isHeldMediaUrl(src)) {
+  const motion = coverMotionUrl(post);
+  if (!src && !motion) return null;
+  if (src && isHeldMediaUrl(src) && !motion) {
     return (
       <div className={frame}>
         <WorkInProgress className="blob-wip--fill" />
@@ -38,14 +41,18 @@ export function PostCover({
   }
   return (
     <div className={frame}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={displayImageUrl(src, 1200)}
-        alt={alt}
-        loading="eager"
-        decoding="async"
-        className="h-full w-full object-cover"
-    />
+      {motion ? (
+        <CoverMotion videoUrl={motion} posterUrl={src && !isHeldMediaUrl(src) ? src : null} alt={alt} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={displayImageUrl(src!, 1200)}
+          alt={alt}
+          loading="eager"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      )}
     </div>
   );
 }

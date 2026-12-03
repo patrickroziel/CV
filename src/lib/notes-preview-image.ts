@@ -1,10 +1,12 @@
 import type { SocialPost } from "@/lib/types";
+import { isVideoFileUrl } from "@/lib/cover-motion";
 import { isTeaserPost, isWipCover } from "@/lib/post-publication";
 
 function readableMediaUrl(raw: string): string | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:") return null;
+    if (isVideoFileUrl(url.toString())) return null;
     const host = url.hostname;
     const onBlob = host === "blob.vercel-storage.com" || host.endsWith(".blob.vercel-storage.com");
     if (onBlob) return null;

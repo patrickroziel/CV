@@ -762,6 +762,13 @@ export type SocialPost = {
   /** Optional Livre cover image. */
   bookCoverUrl?: string | null;
   bookCoverName?: string | null;
+  /**
+   * Optional silent looping cover (MP4 H.264 or WebM on the media domain).
+   * Absent or null keeps the still cover. The still image remains the poster,
+   * the small preview and the social image.
+   */
+  coverVideoUrl?: string | null;
+  coverVideoName?: string | null;
   /** Optional downloadable PDF version of a Livre entry. */
   bookPdfUrl?: string | null;
   bookPdfName?: string | null;

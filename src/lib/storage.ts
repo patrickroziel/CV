@@ -63,6 +63,7 @@ import { DEFAULT_PORTFOLIO, DEFAULT_BACKGROUND } from "./defaults";
 import { normalizeFeaturedEmbed } from "./featured-embed";
 import { normalizeInlinePostMedia } from "./post-inline-media";
 import { coercePostCategory } from "./post-taxonomy";
+import { isCoverVideoUrl } from "./cover-motion";
 import {
   createId,
   inferMediaTypeFromUrl,
@@ -702,6 +703,11 @@ export function normalizeSocialPost(
     typeof raw.bookCoverName === "string" && raw.bookCoverName.trim()
       ? raw.bookCoverName.trim()
       : null;
+  const coverVideoUrl = isCoverVideoUrl(raw.coverVideoUrl) ? raw.coverVideoUrl.trim() : null;
+  const coverVideoName =
+    coverVideoUrl && typeof raw.coverVideoName === "string" && raw.coverVideoName.trim()
+      ? raw.coverVideoName.trim().slice(0, 255)
+      : null;
   const bookPdfUrl =
     typeof raw.bookPdfUrl === "string" && raw.bookPdfUrl.trim()
       ? raw.bookPdfUrl.trim()
@@ -741,6 +747,11 @@ export function normalizeSocialPost(
     fileName,
     bookCoverUrl,
     bookCoverName,
+    ...(coverVideoUrl
+      ? { coverVideoUrl, coverVideoName }
+      : raw.coverVideoUrl === null
+        ? { coverVideoUrl: null, coverVideoName: null }
+        : {}),
     bookPdfUrl,
     bookPdfName,
     coverSource:

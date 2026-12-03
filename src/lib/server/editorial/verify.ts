@@ -55,7 +55,7 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
     pageVerified=page.ok && (post.visible===false ? versions.length===0 : versions.length===1 && versions[0]===versionOf(rendered));
   }catch{/* Report pending/failed verification without reverting concurrent edits. */}
   const mediaOrigin=process.env.R2_PUBLIC_URL?new URL(process.env.R2_PUBLIC_URL).origin:null;
-  const urls=[post.bookCoverUrl,post.bookPdfUrl,post.fileUrl,post.featuredEmbed?.url,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));
+  const urls=[post.bookCoverUrl,post.coverVideoUrl,post.bookPdfUrl,post.fileUrl,post.featuredEmbed?.url,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));
   const hosted=[...new Set(urls)].filter((u)=>{try{const parsed=new URL(u);return parsed.origin===mediaOrigin||(parsed.origin===base&&parsed.pathname.startsWith("/api/editorial/assets/"));}catch{return false;}});
   const publicPostJson=post.visible===false?"":JSON.stringify(concealHiddenPost(post));
   const media:{url:string;accessible:boolean;expectedPublic:boolean;verified:boolean}[]=[];
