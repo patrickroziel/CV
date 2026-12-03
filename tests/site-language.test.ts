@@ -142,6 +142,7 @@ test("the paid route reserves a budget and does not fall through to a second mod
   const client = readFileSync(new URL("../src/components/translation/SiteTranslator.tsx", import.meta.url), "utf8");
   assert.match(client, /response\.status === 429 && Array\.isArray\(payload\.translations\)/);
   assert.match(client, /isProtectedBrandLabel\(value\)/);
+  assert.match(client, /\.rich-link-card-host/);
 });
 
 test("standalone universe names are not sent for translation", () => {

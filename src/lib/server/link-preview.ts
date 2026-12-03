@@ -1,12 +1,20 @@
 import { lookup } from "node:dns/promises";
 import { hostLabel, safeHref, safeImageSrc } from "@/lib/safe-href";
 import { ghostSlugFromHref } from "@/lib/ghost-href";
+import { internalPublicationRef, previewFromPublication, canonicalPublicationUrl } from "@/lib/internal-publication";
 import { getPublicGhost, ghostShareText } from "@/lib/server/ghost-pages";
-import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
+import { getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
+import type { SocialPost } from "@/lib/types";
 
 export type LinkPreview = { url: string; host: string; title: string; description: string; image: string; ghost: boolean };
 type Lookup = (hostname: string) => Promise<{ address: string }[]>;
-export type PreviewIo = { fetch?: typeof fetch; lookup?: Lookup; readGhost?: (slug: string) => Promise<{ title: string; description: string } | null>; httpsOnly?: boolean };
+export type PreviewIo = {
+  fetch?: typeof fetch;
+  lookup?: Lookup;
+  readGhost?: (slug: string) => Promise<{ title: string; description: string } | null>;
+  readPost?: (id: string) => Promise<SocialPost | null>;
+  httpsOnly?: boolean;
+};
 
 function isPublicAddress(ip: string) {
   const value = ip.toLowerCase();
@@ -79,6 +87,29 @@ async function fetchHtml(start: URL, io: PreviewIo) {
 export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promise<{ ok: true; preview: LinkPreview } | { ok: false; status: 400 | 422; error: string }> {
   const href = safeHref(raw);
   if (!href || (io.httpsOnly ? !/^https:\/\//i.test(href) : !/^https?:\/\//i.test(href))) return { ok: false, status: 400, error: "Adresse invalide" };
+  const publication = internalPublicationRef(href);
+  if (publication?.kind === "notes" || publication?.kind === "air") {
+    let post: SocialPost | null = null;
+    try {
+      post = io.readPost ? await io.readPost(publication.id) : await getPublicNote(publication.id);
+    } catch {
+      post = null;
+    }
+    const matches = Boolean(post) && (publication.kind === "air" ? post?.universe === "air" : post?.universe !== "air") && post?.visible !== false;
+    if (!matches || !post) return { ok: false, status: 422, error: "Publication non disponible" };
+    const preview = previewFromPublication(post);
+    return {
+      ok: true,
+      preview: {
+        url: canonicalPublicationUrl(publication),
+        host: preview.host,
+        title: preview.title,
+        description: preview.description,
+        image: preview.image,
+        ghost: false,
+      },
+    };
+  }
   const ghostSlug = ghostSlugFromHref(href);
   if (ghostSlug) {
     const page = io.readGhost ? await io.readGhost(ghostSlug) : await (async () => { const found = await getPublicGhost(ghostSlug); return found ? ghostShareText(found) : null; })();

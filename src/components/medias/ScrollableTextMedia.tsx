@@ -1,37 +1,48 @@
 "use client";
 
-import { AlignLeft, ArrowDown } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { RichHtml } from "@/components/shared/RichHtml";
 
 /**
- * An independent, keyboard-scrollable media card, not part of the article prose.
- * Legacy blocks remain plain text; opt-in rich blocks render sanitized HTML.
+ * Compact editorial aside. Short texts stay in the article flow.
+ * Only an unusually long block scrolls, and it never prints a scroll instruction.
  */
 export function ScrollableTextMedia({ title, body, format }: { title: string; body: string; format?: "rich" }) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const label = title.trim();
+
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const apply = () => {
+      const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const capRem = parseFloat(getComputedStyle(el).getPropertyValue("--text-block-cap")) || 36;
+      const capped = el.scrollHeight > capRem * root + 1;
+      el.classList.toggle("is-capped", capped);
+      if (capped) {
+        el.tabIndex = 0;
+        el.setAttribute("role", "region");
+        el.setAttribute("aria-label", label || "Bloc de texte");
+      } else {
+        el.removeAttribute("tabindex");
+        el.removeAttribute("role");
+        el.removeAttribute("aria-label");
+      }
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [label, body, format]);
+
   return (
-    <figure className="text-media-card min-w-0 overflow-hidden rounded-2xl border border-cyan-200/25 bg-[rgba(5,25,33,0.95)] shadow-[0_12px_32px_rgba(0,0,0,0.16)]">
-      <figcaption className="text-media-card__caption flex flex-wrap items-center justify-between gap-3 border-b border-cyan-100/15 bg-cyan-100/[0.055] px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="text-media-card__mark flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-200/10 text-cyan-100" aria-hidden="true">
-            <AlignLeft className="h-4 w-4" />
-          </span>
-          <span className="block min-w-0 break-words text-sm font-semibold text-cyan-50">{title || "Extrait à lire"}</span>
-        </div>
-        <span className="text-media-card__hint inline-flex items-center gap-1.5 text-[11px] text-cyan-100/60">
-          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /> Faire défiler pour lire
-        </span>
-      </figcaption>
-      <div
-        role="region"
-        tabIndex={0}
-        aria-label={title ? `Lire le bloc de texte : ${title}` : "Lire le bloc de texte"}
-        className="scrollable-text-media__body max-h-80 min-w-0 overflow-y-auto overscroll-contain px-4 py-5 text-[14px] leading-7 text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-200/70 sm:px-6 sm:text-[15px] [scrollbar-width:thin] [scrollbar-color:rgba(165,243,252,0.5)_transparent]"
-        style={{ scrollbarGutter: "stable" }}
-      >
+    <figure className="text-media-card">
+      <div ref={bodyRef} className="scrollable-text-media__body">
+        {label ? <p className="text-media-card__title">{label}</p> : null}
         {format === "rich" ? (
-          <RichHtml html={body} className="min-w-0 break-words text-inherit [&_p]:whitespace-pre-wrap" />
+          <RichHtml html={body} className="text-media-card__copy min-w-0 break-words [&_p]:whitespace-pre-wrap" />
         ) : (
-          <div className="whitespace-pre-wrap break-words">{body}</div>
+          <div className="text-media-card__copy whitespace-pre-wrap break-words">{body}</div>
         )}
       </div>
     </figure>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bold, Eraser, Heading, Italic, Link2, List, Quote, Minus, Plus, Underline, Image as ImageIcon } from "lucide-react";
 import { safeHref } from "@/lib/safe-href";
+import { canonicalPublicationUrl, internalPublicationRef } from "@/lib/internal-publication";
 import { cn } from "@/lib/utils";
 
 type RichTextToolbarProps = {
@@ -35,6 +36,17 @@ export function RichTextToolbar({ onCommand, className, compact = false, allowPa
     onCommand("fontSizePx", normalized);
   };
 
+  const previewHref = (raw: string) => {
+    const href = safeHref(raw);
+    if (!href) return null;
+    if (href.startsWith("/")) {
+      const ref = internalPublicationRef(href);
+      return ref ? canonicalPublicationUrl(ref) : null;
+    }
+    if (!/^https?:\/\//i.test(href)) return null;
+    return href;
+  };
+
   const applyTextLink = () => {
     const href = safeHref(linkUrl);
     if (!href) {
@@ -52,9 +64,9 @@ export function RichTextToolbar({ onCommand, className, compact = false, allowPa
   };
 
   const applyLinkCard = async () => {
-    const href = safeHref(linkUrl);
-    if (!href || !/^https?:\/\//i.test(href)) {
-      setLinkError("Le bloc aperçu demande une adresse http ou https.");
+    const href = previewHref(linkUrl);
+    if (!href) {
+      setLinkError("Le bloc aperçu demande une adresse http ou https, ou une publication du site.");
       return;
     }
     setLinkBusy(true);
@@ -172,13 +184,21 @@ export function RichTextToolbar({ onCommand, className, compact = false, allowPa
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={applyTextLink} className="inline-flex h-9 items-center rounded-full bg-cyan-300 px-3 text-xs font-semibold text-slate-950">Lien sur le texte</button>
-            {!compact && (
+            {!compact && internalPublicationRef(linkUrl) && (
+              <button type="button" disabled={linkBusy} onMouseDown={(e) => e.preventDefault()} onClick={() => void applyLinkCard()} className="inline-flex h-9 items-center rounded-full bg-cyan-300 px-3 text-xs font-semibold text-slate-950 disabled:opacity-60">
+                {linkBusy ? "Aperçu…" : "Aperçu de la publication"}
+              </button>
+            )}
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={applyTextLink} className={internalPublicationRef(linkUrl) ? "inline-flex h-9 items-center rounded-full border border-white/20 px-3 text-xs font-semibold text-white" : "inline-flex h-9 items-center rounded-full bg-cyan-300 px-3 text-xs font-semibold text-slate-950"}>Lien sur le texte</button>
+            {!compact && !internalPublicationRef(linkUrl) && (
               <button type="button" disabled={linkBusy} onMouseDown={(e) => e.preventDefault()} onClick={() => void applyLinkCard()} className="inline-flex h-9 items-center rounded-full border border-white/20 px-3 text-xs font-semibold text-white disabled:opacity-60">
                 {linkBusy ? "Aperçu…" : "Bloc aperçu"}
               </button>
             )}
           </div>
+          {internalPublicationRef(linkUrl) && !compact && (
+            <p className="text-[11px] font-normal normal-case tracking-normal text-zinc-400">Publication du site : l’aperçu est proposé. Un lien déjà écrit dans une phrase reste un lien.</p>
+          )}
           {linkError && <p className="text-[11px] font-normal normal-case tracking-normal text-rose-200">{linkError}</p>}
         </form>
       )}

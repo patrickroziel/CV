@@ -95,6 +95,7 @@ const EXCLUDED_SELECTOR = [
   "textarea",
   "[data-no-translate]",
   "[translate='no']",
+  ".rich-link-card-host",
 ].join(",");
 
 const originalText = new WeakMap<Text, string>();
@@ -116,6 +117,11 @@ function hasLetters(value: string) {
   return /\p{L}/u.test(value);
 }
 
+function isDomainLabel(value: string) {
+  const text = value.trim();
+  return /^https?:\/\/\S+$/i.test(text) || /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(text);
+}
+
 function shouldSkipElement(element: Element | null) {
   if (!element) return true;
   if (element.closest(EXCLUDED_SELECTOR)) return true;
@@ -129,7 +135,7 @@ function addElementAttributes(element: Element, targets: TranslationTarget[]) {
   if (shouldSkipElement(element)) return;
   for (const attribute of TRANSLATABLE_ATTRIBUTES) {
     const value = element.getAttribute(attribute);
-    if (!value?.trim() || !hasLetters(value) || isProtectedBrandLabel(value)) continue;
+    if (!value?.trim() || !hasLetters(value) || isProtectedBrandLabel(value) || isDomainLabel(value)) continue;
     let stored = originalAttributes.get(element);
     if (!stored) {
       stored = new Map<string, string>();
@@ -155,7 +161,7 @@ function collectTargets(root: ParentNode = document.body): TranslationTarget[] {
     if (!parent || shouldSkipElement(parent)) continue;
 
     const value = node.nodeValue ?? "";
-    if (!value.trim() || !hasLetters(value) || isProtectedBrandLabel(value)) continue;
+    if (!value.trim() || !hasLetters(value) || isProtectedBrandLabel(value) || isDomainLabel(value)) continue;
 
     const stored = originalText.get(node);
     const original = stored ?? value;
