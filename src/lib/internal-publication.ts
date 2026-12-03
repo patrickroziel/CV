@@ -92,6 +92,8 @@ export function previewFromPublication(
 }
 
 const READ_LINK_LABEL = /^(?:read|lire|leer|czytaj)\s+(?:(?:the|l['’])\s*)?(?:article|publication|episode(?:\s+\d+)?|art[iy]ku[lł]|publikacj[eę]|odcinek(?:\s+\d+)?)$/i;
+// This older Scope layout has three plain paragraphs: series, short synopsis, read link.
+const EPISODE_PREVIEW_MARKUP = /^\s*<p>[^<>]+<\/p>\s*<p>(?!\s*[«"“„])[^<>]{1,240}<\/p>\s*<p>\s*<a\b[^>]*>[^<>]+<\/a>\s*<\/p>\s*$/i;
 
 function normalizedLine(value: string) {
   return cleanLine(stripHtml(value)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
@@ -127,13 +129,23 @@ export function legacyInternalPublicationPost(
   const contentLines = lines.slice(0, -1);
   const preview = previewFromPublication(post, locale, translate);
   const titleLine = normalizedLine(translate(post.title));
+  const separateTitleMatches = Boolean(titleLine && normalizedLine(title) === titleLine);
+  const series = normalizedLine(translate(post.subtitle));
+  const episode = normalizedLine(post.episode ?? "").replace(/^episode\s+/, "");
+  // An author-written synopsis can differ from the linked article's subtitle.
+  // In that case require the exact title, series and numbered episode in both
+  // the source line and the read link, in the standalone legacy card format.
+  if (ref.kind === "air" && separateTitleMatches && series && /^\d+$/.test(episode)
+      && contentLines[0] === `scope — ${series} — episode ${episode}`
+      && cta.match(/\bepisode (\d+)$/)?.[1] === episode && EPISODE_PREVIEW_MARKUP.test(body)) {
+    return post;
+  }
   const subtitleLines = [post.articleSubtitle, post.subtitle]
     .map((value) => normalizedLine(translate(value))).filter(Boolean);
   const descriptionLine = normalizedLine(translate(post.description));
   const recognized = contentLines.map((line) => {
-    if (line === normalizedLine(title) || line === titleLine) return "title";
+    if (line === titleLine) return "title";
     if (subtitleLines.includes(line) || line === descriptionLine || line === normalizedLine(preview.description)) return "description";
-    const series = normalizedLine(translate(post.subtitle));
     if (series && line.includes(series) && (line.includes("scope") || line.includes("episode") || line.includes("serie"))) return "series";
     if ((line.startsWith("scope") || line.startsWith("notes")) &&
         (line.includes(normalizedLine(preview.category)) || line.includes("episode") || line.includes("parcours"))) return "source";
@@ -150,7 +162,6 @@ export function legacyInternalPublicationPost(
     ((line.startsWith("scope") || line.startsWith("notes")) &&
       (line.includes(category) || line.includes("episode") || line.includes("parcours")))
   );
-  const separateTitleMatches = Boolean(titleLine && normalizedLine(title) === titleLine);
   return (recognized.includes("title") || separateTitleMatches) &&
     hasSource &&
     !recognized.includes("unknown") ? post : null;

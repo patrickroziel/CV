@@ -143,7 +143,7 @@ test("the three published Lily Allen references become cards from real public me
       title: "Je voulais retravailler, j’ai fini par ne plus vivre",
       subtitle: "La France, pays de la désillusion !",
       articleSubtitle: "En cherchant à retrouver ma place dans le monde du travail, j’ai progressivement perdu celle que j’occupais dans ma propre vie.",
-      description: "Mon expérience des prescriptions psychiatriques, de leurs effets indésirables et des difficultés à faire entendre mes alertes.",
+      description: "<p>Corps intégral de l’épisode, distinct du résumé écrit dans la référence.</p>",
       episode: "4", category: "Parcours", visible: true,
       bookCoverUrl: "https://patrickroziel.com/api/editorial/assets/real-scope-cover.png", coverSource: "cloudflare",
       body: '<p>Scope — La France, pays de la désillusion ! — Épisode 4</p><p>Mon expérience des prescriptions psychiatriques, de leurs effets indésirables et des difficultés à faire entendre mes alertes.</p><p><a href="https://patrickroziel.com/air/147fbf0c-69d4-431c-bec9-9e72657eff86">Lire l’épisode 4</a></p>',
@@ -174,6 +174,20 @@ test("the three published Lily Allen references become cards from real public me
     assert.equal(legacyInternalPublicationPost(post.title as string, bodies[index]!, [post]), post);
     assert.match(previewFromPublication(post).image, /^https:\/\/patrickroziel\.com\/api\/editorial\/assets\/real-/);
   });
+  const scope = references[0]!;
+  const body = bodies[0]!;
+  const title = scope.title as string;
+  for (const other of [
+    body.replace("Épisode 4", "Épisode 5"),
+    body.replace("Lire l’épisode 4", "Lire l’épisode 5"),
+    body.replace("La France, pays de la désillusion !", "Autre série"),
+    body.replace("<p>Mon expérience", "<p>« Mon expérience"),
+    body.replace("<p>Mon expérience", "<p><em>Mon expérience").replace("mes alertes.</p>", "mes alertes.</em></p>"),
+  ]) {
+    assert.equal(legacyInternalPublicationPost(title, other, [scope]), null);
+  }
+  assert.equal(legacyInternalPublicationPost("Une citation", body, [scope]), null);
+  assert.equal(legacyInternalPublicationPost(title, body, [{ ...scope, visible: false }]), null);
 });
 
 test("ordinary prose with an internal link and links to private or unrelated targets are left alone", () => {

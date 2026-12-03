@@ -1909,8 +1909,9 @@ a.air-part-float:hover {
 .rich-html.book-reading-text {
   white-space: normal;
 }
-.rich-html.air-article-body,
-.rich-html.notes-force-white {
+/* The dock needs clearance once, after the reader. A post may have a separate
+   RichHtml fragment on each side of every inline image, video or link card. */
+.article-reader-page {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
 }
 .rich-html.air-article-body :is(p, li, blockquote),
