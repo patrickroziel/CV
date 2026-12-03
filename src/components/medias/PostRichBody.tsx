@@ -7,6 +7,8 @@ import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
 import { MediaCarousel } from "@/components/shared/MediaCarousel";
 import { RichHtml } from "@/components/shared/RichHtml";
+import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
+import { legacyInternalPublicationPost } from "@/lib/internal-publication";
 import { DEFAULT_LINE_HEIGHT, extractRichSpacing, wrapWithRichSpacing } from "@/lib/rich-spacing";
 import { looksLikeHtml } from "@/lib/sanitize-html";
 
@@ -53,11 +55,22 @@ function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string })
   return <FeaturedMedia media={item} title={title} />;
 }
 
+function isEditorialPreview(item: InlinePostMedia | undefined, posts: Parameters<typeof legacyInternalPublicationPost>[2], locale: Parameters<typeof legacyInternalPublicationPost>[3], translate: Parameters<typeof legacyInternalPublicationPost>[4] | undefined) {
+  if (!item || item.type !== "text" || !translate) return false;
+  return Boolean(legacyInternalPublicationPost(item.title, item.body, posts, locale, translate));
+}
+
 const MEDIA_BLOCK = /<p>\s*\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]\s*<\/p>|\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]/g;
 
 export function PostRichBody({ html, inlineMedia, title, className }: {
   html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string;
 }) {
+  const portfolio = useOptionalPortfolio();
+  const posts = portfolio?.data.socialPosts ?? [];
+  const locale = portfolio?.locale ?? "fr";
+  const translate = portfolio?.l;
+  const slotClass = (item: InlinePostMedia | undefined) =>
+    isEditorialPreview(item, posts, locale, translate) ? "editorial-preview-slot min-w-0" : "min-w-0";
   const embeds = normalizeInlinePostMedia(inlineMedia);
   // Existing posts without inline media remain unchanged.
   if (!embeds.length) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
@@ -82,7 +95,7 @@ export function PostRichBody({ html, inlineMedia, title, className }: {
   if (!located.size) {
     return <div className="min-w-0 space-y-5">
       <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />
-      {unplaced.map(media => <div key={media.id} className="min-w-0">
+      {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
         <EmbeddedItem item={media} title={title} />
       </div>)}
     </div>;
@@ -91,13 +104,13 @@ export function PostRichBody({ html, inlineMedia, title, className }: {
     {segments.map((segment, i) => {
       if ("mediaId" in segment) {
         const item = embeds.find(media => media.id === segment.mediaId);
-        return item ? <div key={i} className="min-w-0"><EmbeddedItem item={item} title={title} /></div> : null;
+        return item ? <div key={i} className={slotClass(item)}><EmbeddedItem item={item} title={title} /></div> : null;
       }
       if (!segment.html.trim()) return null;
       const part = isMarkup ? wrapWithRichSpacing(segment.html, lineHeight) : segment.html;
       return <RichHtml key={i} html={withoutSavedColor(part)} className={inkClass(className)} lockLineHeight={1.7} />;
     })}
-    {unplaced.map(media => <div key={media.id} className="min-w-0">
+    {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
       <EmbeddedItem item={media} title={title} />
     </div>)}
   </div>;

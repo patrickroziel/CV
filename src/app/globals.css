@@ -2203,6 +2203,23 @@ h2.air-part-title,
   font-style: normal !important;
   text-decoration: none;
 }
+/* The reading column already separates each embed with a 1.25rem gap on
+   both sides. A publication card keeps a single 0.9rem pause instead, so
+   those two gaps do not stack. Inner padding, type and composition stay. */
+.min-w-0.space-y-5 > .editorial-preview-slot {
+  margin-top: 0.9rem !important;
+  margin-bottom: 0 !important;
+}
+.min-w-0.space-y-5 > .editorial-preview-slot + * {
+  margin-top: 0.9rem !important;
+}
+.min-w-0.space-y-5 > :not(.editorial-preview-slot):has(+ .editorial-preview-slot) {
+  margin-bottom: 0 !important;
+}
+.editorial-preview-slot > .rich-link-card.rich-link-card--internal {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
 .rich-link-card {
   font-family: inherit;
   font-size: 1rem !important;

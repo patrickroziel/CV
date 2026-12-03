@@ -59,7 +59,7 @@ function ArticleExcerpt() {
           <p>Lily Allen ne choisit pas de dénoncer une catégorie particulière de consommateurs. Elle évoque aussi bien les responsables politiques que les adolescents, les adultes qui dissimulent leurs habitudes et ceux qui prennent des médicaments.</p>
           <p>Le titre lui-même, que l’on pourrait traduire dans ce contexte par « Tout le monde en prend », donne le ton. Ce n’est pas une statistique, mais une provocation destinée à remettre en question le discours de ceux qui prétendent que le problème ne concerne que les autres.</p>
         </div>
-        <div className="min-w-0"><InternalPublicationCard post={notDrinking} /></div>
+        <div className="editorial-preview-slot min-w-0"><InternalPublicationCard post={notDrinking} /></div>
         <div className="rich-html article-ink notes-force-white">
           <p>Dans le deuxième couplet, elle imagine notamment une adolescente dépressive à laquelle on envisage de donner du Prozac, alors que sa consommation de crack échappe à son entourage. Le rapprochement est volontairement brutal : les adultes pensent avoir identifié le problème et sa solution, sans nécessairement savoir ce que vit réellement cette jeune fille.</p>
           <h2>Derrière les bonnes consciences</h2>
@@ -67,13 +67,13 @@ function ArticleExcerpt() {
           <p>Nous vivons dans une société où l’on valorise volontiers le naturel, la maîtrise de soi et l’équilibre personnel. Pourtant, combien de personnes ont recours à des substances pour supporter une douleur, trouver le sommeil, gérer leur anxiété ou simplement traverser une journée difficile ?</p>
           <p>Ce qui me dérange davantage, c’est la facilité avec laquelle nous transformons parfois ces différences en jugements moraux sur les personnes.</p>
         </div>
-        <div className="min-w-0"><InternalPublicationCard post={scope} /></div>
+        <div className="editorial-preview-slot min-w-0"><InternalPublicationCard post={scope} /></div>
         <div className="rich-html article-ink notes-force-white">
           <p>Pourquoi sommes-nous parfois si pressés de condamner une consommation sans nous interroger sur la souffrance, la pression sociale ou le besoin de soulagement qui peuvent l’accompagner ?</p>
           <h2>Le vrai problème n’est peut-être pas dans la boîte</h2>
           <p>Ce que je retiens surtout de cette chanson, ce n’est pas une invitation à banaliser la consommation de substances, mais à regarder les contradictions de nos jugements.</p>
         </div>
-        <div className="min-w-0"><InternalPublicationCard post={sixWeeks} /></div>
+        <div className="editorial-preview-slot min-w-0"><InternalPublicationCard post={sixWeeks} /></div>
         <div className="rich-html article-ink notes-force-white">
           <p>Nous avons parfois beaucoup de facilité à condamner les moyens auxquels les autres ont recours pour supporter leur existence, tout en trouvant des justifications parfaitement raisonnables aux nôtres.</p>
           <p>Et je crois que Lily Allen a compris quelque chose d’essentiel : il est parfois plus efficace de dénoncer une hypocrisie en la chantant sur une mélodie entraînante qu’en donnant une leçon de morale.</p>
