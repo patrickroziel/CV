@@ -14,7 +14,7 @@ import { MediaCarouselEditor } from "@/components/shared/MediaCarouselEditor";
 import { stripHtml } from "@/lib/sanitize-html";
 import { getL, liftToLocalized, setL, type LocalizedString } from "@/lib/i18n-content";
 import { MEDIA_FOLDERS, isR2Url, uploadToBlob } from "@/lib/blob-upload";
-import { inspectCoverVideo, isCoverVideoUrl } from "@/lib/cover-motion";
+import { inspectCoverVideo, isCoverVideoUrl, webmPlaybackSupport } from "@/lib/cover-motion";
 import { captureVideoPoster, measureLocalVideo, measureVideoUrl } from "@/lib/cover-motion-file";
 import { CoverMotion } from "@/components/media/CoverMotion";
 import { cn } from "@/lib/utils";
@@ -485,7 +485,7 @@ export function SocialPostForm({
   const processCoverVideo = useCallback(async (file: File) => {
     setError(null);
     setCoverVideoNote(null);
-    const gate = inspectCoverVideo({ name: file.name, type: file.type, size: file.size, duration: 8, width: 1280, height: 720 });
+    const gate = inspectCoverVideo({ name: file.name, type: file.type, size: file.size, duration: 8, width: 1280, height: 720, webmSupport: webmPlaybackSupport() });
     if (gate.error && !gate.error.startsWith("Cette vidéo dure") && !gate.error.startsWith("La durée") && !gate.error.startsWith("Image trop")) {
       setError(gate.error);
       return;
@@ -504,6 +504,7 @@ export function SocialPostForm({
       duration: measured.duration,
       width: measured.width,
       height: measured.height,
+      webmSupport: webmPlaybackSupport(),
     });
     if (verdict.error) {
       setError(verdict.error);
@@ -557,6 +558,7 @@ export function SocialPostForm({
         duration: measured.duration,
         width: measured.width,
         height: measured.height,
+        webmSupport: webmPlaybackSupport(),
       });
       if (verdict.error) {
         setError(verdict.error);
@@ -1340,7 +1342,7 @@ export function SocialPostForm({
           <div className="mt-2 grid gap-2 rounded-xl border border-white/10 bg-black/20 p-3">
             <Label>Couverture animée (facultatif)</Label>
             <p className="text-xs leading-5 text-zinc-500">
-              Courte vidéo muette de 6 à 10 secondes, de préférence en MP4 H.264. Le WebM n’est pas lu sur iPhone ni iPad. Maximum 12 Mo. Elle occupe exactement la place de la photo dans l’article et les grandes cartes, en boucle, sans lecteur. Les petits aperçus et les partages restent sur l’image fixe. Aucune médiathèque : tu importes un fichier, ou tu colles un lien media.patrickroziel.com déjà en ligne.
+              Courte vidéo muette de 6 à 10 secondes, de préférence en MP4 H.264. Le WebM VP8 ou VP9 est aussi accepté : il est lu ici seulement si ce navigateur le décode, dont Safari depuis iOS et iPadOS 17.4. Sinon la photo fixe reste. Maximum 12 Mo. Elle occupe exactement la place de la photo dans l’article et les grandes cartes, en boucle, sans lecteur. Les petits aperçus, les cartes d’articles et les partages restent sur l’image fixe. Aucune médiathèque : tu importes un fichier, ou tu colles un lien media.patrickroziel.com déjà en ligne.
             </p>
             <FilePicker
               label="Importer une vidéo"

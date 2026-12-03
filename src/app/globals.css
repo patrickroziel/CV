@@ -3360,20 +3360,25 @@ html[data-universe="portfolio"] .work-rail .work-hero-card::after {
 }
 .cover-motion-toggle {
   position: absolute;
-  z-index: 4;
-  top: 0.65rem;
-  right: 0.65rem;
+  z-index: 5;
+  top: 0.7rem;
+  right: 0.7rem;
   display: inline-flex;
   width: 2rem;
   height: 2rem;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(0, 0, 0, 0.38);
-  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(8, 12, 16, 0.42);
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 0.72;
   pointer-events: auto;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+}
+.cover-motion-toggle:hover,
+.cover-motion-toggle:focus-visible {
+  opacity: 1;
 }
 .cover-motion-toggle:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.85);

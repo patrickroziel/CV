@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { displayImageUrl } from "@/lib/display-image";
-import { acquireCoverSlot, subscribeCoverSlots } from "@/lib/cover-motion";
+import { acquireCoverSlot, browserCanPlayCover, subscribeCoverSlots } from "@/lib/cover-motion";
 
 type Phase = "still" | "playing" | "paused" | "blocked";
 
@@ -41,15 +41,17 @@ export function CoverMotion({
   const [still, setStill] = useState(false);
   const [phase, setPhase] = useState<Phase>("still");
   const [mounted, setMounted] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    setUnsupported(!browserCanPlayCover(videoUrl));
     setStill(prefersStill());
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const onMotion = () => setStill(prefersStill());
     motion?.addEventListener?.("change", onMotion);
     return () => motion?.removeEventListener?.("change", onMotion);
-  }, []);
+  }, [videoUrl]);
 
   useEffect(() => {
     if (intent === "edit") {
@@ -66,7 +68,7 @@ export function CoverMotion({
     return () => observer.disconnect();
   }, [intent]);
 
-  const canAnimate = mounted && !still;
+  const canAnimate = mounted && !still && !unsupported;
   const showVideo = canAnimate && (intent === "edit" || visible);
 
   useEffect(() => {
@@ -167,6 +169,7 @@ export function CoverMotion({
           disablePictureInPicture
           controls={false}
           aria-hidden="true"
+          onError={() => setPhase("blocked")}
         />
       ) : null}
       {showVideo && phase !== "still" ? (

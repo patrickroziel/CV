@@ -46,6 +46,8 @@ export type CoverVideoInspection = {
   duration?: number | null;
   width?: number | null;
   height?: number | null;
+  /** Result of a real canPlayType probe. Unknown when no browser is available. */
+  webmSupport?: "yes" | "maybe" | "no" | "unknown";
 };
 
 function seconds(value: number) {
@@ -100,7 +102,13 @@ export function inspectCoverVideo(input: CoverVideoInspection): { error: string 
   }
   const notices: string[] = [];
   if (webm && !mp4) {
-    notices.push("Le WebM n’est pas lu sur Safari, donc ni sur iPhone ni sur iPad. Pour une couverture animée partout, exporte un MP4 H.264.");
+    if (input.webmSupport === "no") {
+      notices.push("Ce navigateur ne décode pas le WebM. La photo fixe restera affichée. Un MP4 H.264 sera lu plus largement.");
+    } else if (input.webmSupport === "yes" || input.webmSupport === "maybe") {
+      notices.push("Ce navigateur peut lire ce WebM. Un MP4 H.264 reste le plus compatible si la couverture doit aussi s’animer ailleurs.");
+    } else {
+      notices.push("Le WebM VP8 ou VP9 est accepté, y compris par Safari depuis iOS et iPadOS 17.4. Un navigateur qui ne le décode pas affiche la photo fixe. Un MP4 H.264 reste le plus largement compatible.");
+    }
   }
   if (input.duration < 6 || input.duration > 10) {
     notices.push(`La durée visée est 6 à 10 secondes. Celle-ci (${seconds(input.duration)} s) reste dans la tolérance et sera acceptée.`);
@@ -138,4 +146,28 @@ export function subscribeCoverSlots(listener: () => void) {
 export function resetCoverSlots() {
   playing.clear();
   waiters.clear();
+}
+
+/** Asks the current browser. Empty canPlayType means it cannot decode that type. */
+export function webmPlaybackSupport(): "yes" | "maybe" | "no" | "unknown" {
+  if (typeof document === "undefined") return "unknown";
+  const video = document.createElement("video");
+  if (typeof video.canPlayType !== "function") return "unknown";
+  const answers = [
+    video.canPlayType('video/webm; codecs="vp9"'),
+    video.canPlayType('video/webm; codecs="vp8"'),
+    video.canPlayType("video/webm"),
+  ];
+  if (answers.some((answer) => answer === "probably")) return "yes";
+  if (answers.some((answer) => answer === "maybe")) return "maybe";
+  return "no";
+}
+
+export function browserCanPlayCover(url: string): boolean {
+  if (typeof document === "undefined") return true;
+  const video = document.createElement("video");
+  if (typeof video.canPlayType !== "function") return true;
+  if (/\.webm(\?|#|$)/i.test(url)) return webmPlaybackSupport() !== "no";
+  const mp4 = video.canPlayType('video/mp4; codecs="avc1.42E01E"') || video.canPlayType("video/mp4");
+  return mp4 !== "";
 }

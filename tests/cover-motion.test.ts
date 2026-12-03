@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acquireCoverSlot, coverMotionUrl, inspectCoverVideo, isCoverVideoUrl, resetCoverSlots } from "../src/lib/cover-motion";
+import { acquireCoverSlot, browserCanPlayCover, coverMotionUrl, inspectCoverVideo, isCoverVideoUrl, resetCoverSlots, webmPlaybackSupport } from "../src/lib/cover-motion";
 import { previewFromPublication } from "../src/lib/internal-publication";
 import { visibleCoverUrl } from "../src/lib/post-publication";
 import { normalizeSocialPost } from "../src/lib/storage";
@@ -29,7 +29,16 @@ test("cover files are refused outside the short MP4 or WebM limits", () => {
   assert.match(inspectCoverVideo({ name: "heavy.mp4", type: "video/mp4", size: 13 * 1024 * 1024, duration: 8, width: 1280, height: 720 }).error ?? "", /12 Mo/);
   const accepted = inspectCoverVideo({ name: "loop.mp4", type: "video/mp4", size: 4 * 1024 * 1024, duration: 8, width: 1280, height: 720 });
   assert.equal(accepted.error, null);
-  assert.match(inspectCoverVideo({ name: "loop.webm", type: "video/webm", size: 2 * 1024 * 1024, duration: 6, width: 1280, height: 720 }).notice ?? "", /Safari/);
+  const webm = inspectCoverVideo({ name: "loop.webm", type: "video/webm", size: 2 * 1024 * 1024, duration: 6, width: 1280, height: 720, webmSupport: "yes" });
+  assert.equal(webm.error, null);
+  assert.match(webm.notice ?? "", /peut lire ce WebM/);
+  assert.doesNotMatch(webm.notice ?? "", /n’est pas lu/);
+  const unsupported = inspectCoverVideo({ name: "loop.webm", type: "video/webm", size: 2 * 1024 * 1024, duration: 6, width: 1280, height: 720, webmSupport: "no" });
+  assert.equal(unsupported.error, null);
+  assert.match(unsupported.notice ?? "", /ne décode pas le WebM/);
+  assert.match(inspectCoverVideo({ name: "loop.webm", type: "video/webm", size: 2 * 1024 * 1024, duration: 6, width: 1280, height: 720 }).notice ?? "", /17\.4/);
+  assert.equal(webmPlaybackSupport(), "unknown");
+  assert.equal(browserCanPlayCover(motion), true);
 });
 
 test("only two feed covers can hold a playback slot", () => {
@@ -49,7 +58,10 @@ test("existing posts without a video stay unchanged by normalization", () => {
   assert.ok(normalized);
   assert.equal("coverVideoUrl" in (normalized ?? {}), false);
   assert.equal(normalized?.bookCoverUrl, still);
-  const withVideo = normalizeSocialPost({ ...stored, coverVideoUrl: motion, coverVideoName: "loop.mp4" } as Partial<SocialPost>, 0);
-  assert.equal(withVideo?.coverVideoUrl, motion);
-  assert.equal(withVideo?.coverVideoName, "loop.mp4");
+  const replaced = normalizeSocialPost({ ...stored, coverVideoUrl: "https://media.patrickroziel.com/patrick-roziel/social/other.webm", coverVideoName: "other.webm" } as Partial<SocialPost>, 0);
+  assert.equal(replaced?.bookCoverUrl, still);
+  assert.equal(replaced?.coverVideoUrl, "https://media.patrickroziel.com/patrick-roziel/social/other.webm");
+  const cleared = normalizeSocialPost({ ...stored, coverVideoUrl: null, coverVideoName: null } as Partial<SocialPost>, 0);
+  assert.equal(cleared?.bookCoverUrl, still);
+  assert.equal(cleared?.coverVideoUrl, null);
 });
