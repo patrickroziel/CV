@@ -20,6 +20,7 @@ import {
   preferenceMatchesQuery,
   resolveDisplayLanguage,
   serializePreference,
+  isProtectedBrandLabel,
   type LanguagePreference,
 } from "@/lib/site-translation";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -128,7 +129,7 @@ function addElementAttributes(element: Element, targets: TranslationTarget[]) {
   if (shouldSkipElement(element)) return;
   for (const attribute of TRANSLATABLE_ATTRIBUTES) {
     const value = element.getAttribute(attribute);
-    if (!value?.trim() || !hasLetters(value)) continue;
+    if (!value?.trim() || !hasLetters(value) || isProtectedBrandLabel(value)) continue;
     let stored = originalAttributes.get(element);
     if (!stored) {
       stored = new Map<string, string>();
@@ -154,7 +155,7 @@ function collectTargets(root: ParentNode = document.body): TranslationTarget[] {
     if (!parent || shouldSkipElement(parent)) continue;
 
     const value = node.nodeValue ?? "";
-    if (!value.trim() || !hasLetters(value)) continue;
+    if (!value.trim() || !hasLetters(value) || isProtectedBrandLabel(value)) continue;
 
     const stored = originalText.get(node);
     const original = stored ?? value;
@@ -246,15 +247,18 @@ async function requestTranslations(texts: string[], target: string, signal: Abor
     body: JSON.stringify({ texts, target }),
     signal,
   });
+  const payload = (await response.json().catch(() => ({}))) as { translations?: unknown; error?: string };
   if (response.status === 429 || response.status === 503) {
     paidTranslationBlocked = true;
+    if (response.status === 429 && Array.isArray(payload.translations)) {
+      return payload.translations.map((item) => (typeof item === "string" ? decodeEntities(item) : ""));
+    }
     throw new TranslationPaused();
   }
-  const payload = (await response.json().catch(() => ({}))) as { translations?: string[]; error?: string };
-  if (!response.ok || !payload.translations) {
+  if (!response.ok || !Array.isArray(payload.translations)) {
     throw new Error(payload.error || "Traduction indisponible");
   }
-  return payload.translations.map(decodeEntities);
+  return payload.translations.map((item) => (typeof item === "string" ? decodeEntities(item) : ""));
 }
 
 function applyValue(target: TranslationTarget, value: string) {
@@ -422,7 +426,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
           target,
           signal: controller.signal,
           onTranslated: (source, translated) => {
-            if (typeof translated === "string") languageCache[source] = translated;
+            if (typeof translated === "string" && translated) languageCache[source] = translated;
           },
         });
 

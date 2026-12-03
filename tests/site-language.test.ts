@@ -12,6 +12,7 @@ import {
   resolveDisplayLanguage,
   serializePreference,
   shareLanguageFromParam,
+  isProtectedBrandLabel,
 } from "../src/lib/site-translation";
 
 test("keeps every previous language and the required additions", () => {
@@ -129,9 +130,25 @@ test("search matches the French name, the native name and the code without accen
 test("the paid route reserves a budget and does not fall through to a second model", () => {
   const source = readFileSync(new URL("../src/app/api/translate/route.ts", import.meta.url), "utf8");
   assert.equal(source.includes("preferLlm"), false);
+  assert.equal(source.includes("await callDialectGemini"), false);
+  assert.match(source, /dialect: "cache-only"/);
   assert.match(source, /reserveTranslationChars\(/);
   assert.match(source, /useLlm:\s*false/);
+  assert.match(source, /reservation === "capped"[\s\S]*translations:/);
+  const dialectAt = source.indexOf("if (isDialectTarget(target))");
   const reserveAt = source.indexOf("const reservation = await reserveTranslationChars");
   const googleAt = source.lastIndexOf("await callTranslationApi");
-  assert.ok(reserveAt > 0 && googleAt > reserveAt);
+  assert.ok(dialectAt > 0 && reserveAt > dialectAt && googleAt > reserveAt);
+  const client = readFileSync(new URL("../src/components/translation/SiteTranslator.tsx", import.meta.url), "utf8");
+  assert.match(client, /response\.status === 429 && Array\.isArray\(payload\.translations\)/);
+  assert.match(client, /isProtectedBrandLabel\(value\)/);
+});
+
+test("standalone universe names are not sent for translation", () => {
+  for (const label of ["Notes", "Scope", "Work", "Light", "Lights", " · Notes", " · Work"]) {
+    assert.equal(isProtectedBrandLabel(label), true, label);
+  }
+  assert.equal(isProtectedBrandLabel("Scope — Décryptages, récits et analyses"), false);
+  assert.equal(isProtectedBrandLabel("Portfolio, CV et compétences"), false);
+  assert.equal(isProtectedBrandLabel("Un texte qui mentionne Notes au passage"), false);
 });

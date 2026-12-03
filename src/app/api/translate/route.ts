@@ -404,6 +404,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ translations }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
+    // Maghrebi Arabic is not a standard NMT language. Gemini is billed separately
+    // from the Cloud Translation credit, so new calls stay off. Cached strings
+    // are still returned; anything else stays in the original French.
+    if (isDialectTarget(target)) {
+      const translations = texts.map((text) => durable.get(text) || text);
+      rememberTranslation(memoryKey, translations);
+      return NextResponse.json(
+        { translations, dialect: "cache-only" },
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+
     const reservation = await reserveTranslationChars(missing.reduce((sum, text) => sum + text.length, 0));
     if (reservation !== "ok") {
       return NextResponse.json(
@@ -412,6 +424,9 @@ export async function POST(request: Request) {
             ? "Plafond de traduction atteint. Le texte original reste affiché."
             : "Traduction automatique suspendue. Le texte original reste affiché.",
           budget: reservation,
+          ...(reservation === "capped"
+            ? { translations: texts.map((text) => durable.get(text) ?? "") }
+            : {}),
         },
         { status: reservation === "capped" ? 429 : 503 }
       );
@@ -429,25 +444,6 @@ export async function POST(request: Request) {
         { error: `Authentification Google Cloud indisponible. ${detail}` },
         { status: 503 }
       );
-    }
-
-    if (isDialectTarget(target)) {
-      const result = await callDialectGemini({ texts: missing, target, projectId, token });
-      if (!result.response.ok || !result.translations) {
-        return NextResponse.json(
-          {
-            error:
-              result.error ||
-              "La traduction dialectale Google n’est pas disponible. Vérifiez que l’API Vertex AI est activée.",
-          },
-          { status: result.response.status || 502 }
-        );
-      }
-      const pairs = missing.map((source, index) => [source, result.translations?.[index] ?? ""] as [string, string]);
-      await rememberDurableTranslations(target, pairs);
-      const translations = texts.map((text) => durable.get(text) ?? pairs.find(([source]) => source === text)?.[1] ?? "");
-      rememberTranslation(memoryKey, translations);
-      return NextResponse.json({ translations });
     }
 
     // Standard NMT only. Pre-recorded English and the durable cache are preferred.

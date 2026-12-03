@@ -202,3 +202,11 @@ export function preferenceMatchesQuery(query: string, language: SiteLanguage) {
   return [language.label, language.nativeLabel, language.code]
     .some((value) => fold(value).includes(needle));
 }
+
+/** Standalone universe names. Longer sentences that merely mention them are left to the caller. */
+const PROTECTED_BRAND_LETTERS = new Set(["Notes", "Scope", "Work", "Light", "Lights"]);
+
+export function isProtectedBrandLabel(value: string) {
+  const letters = value.normalize("NFC").replace(/[^\p{L}]/gu, "");
+  return PROTECTED_BRAND_LETTERS.has(letters);
+}

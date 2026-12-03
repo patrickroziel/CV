@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextLedger, reserveTranslationChars } from "../src/lib/server/translate-budget";
+import { nextLedger, reserveTranslationChars, type TranslateLedger } from "../src/lib/server/translate-budget";
 
 const now = new Date("2026-12-03T12:00:00.000Z");
 
@@ -41,6 +41,41 @@ test("a new day and a new month reset only the period that changed", () => {
   assert.equal(nextMonth.ledger?.month, "2026-12");
   assert.equal(nextMonth.ledger?.monthChars, 25);
   assert.equal(nextMonth.ledger?.dayChars, 25);
+});
+
+test("simulated shared ledger: first creation and concurrent reserves never pass the cap", async () => {
+  const now = new Date("2026-12-03T12:00:00Z");
+  const box: { cell: { value: TranslateLedger; etag: string } | null } = { cell: null };
+  let serial = 0;
+
+  async function reserve(chars: number) {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const current = box.cell;
+      await Promise.resolve();
+      const next = nextLedger(current?.value ?? null, chars, now, 100, 40);
+      if (next.decision !== "ok" || !next.ledger) return "capped" as const;
+      await Promise.resolve();
+      if (current == null) {
+        if (box.cell !== null) continue;
+        box.cell = { value: next.ledger, etag: String(++serial) };
+        return "ok" as const;
+      }
+      if (!box.cell || box.cell.etag !== current.etag) continue;
+      box.cell = { value: next.ledger, etag: String(++serial) };
+      return "ok" as const;
+    }
+    return "unavailable" as const;
+  }
+
+  const firstWave = await Promise.all(Array.from({ length: 8 }, () => reserve(10)));
+  assert.equal(box.cell?.value.dayChars, 40);
+  assert.equal(box.cell?.value.monthChars, 40);
+  assert.equal(firstWave.filter((result) => result === "ok").length, 4);
+  assert.ok(firstWave.every((result) => result === "ok" || result === "capped"));
+
+  const second = await reserve(1);
+  assert.equal(second, "capped");
+  assert.equal(box.cell?.value.dayChars, 40);
 });
 
 test("without the shared store, paid translation stays closed", async () => {
