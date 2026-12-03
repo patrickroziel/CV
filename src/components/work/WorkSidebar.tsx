@@ -8,6 +8,7 @@ import { DEFAULT_NAV, NAV_ITEM_META, type NavItemId } from "@/lib/types";
 import { stripHtml } from "@/lib/sanitize-html";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { TipsLink } from "@/components/layout/SupportBar";
+import { HeroSection } from "@/components/sections/HeroSection";
 
 function sortExperiences<T extends { startDate: string; endDate?: string | null }>(list: T[]) {
   return [...list].sort((a, b) => {
@@ -45,7 +46,7 @@ function cleanRoleLabel(value: string) {
 }
 
 export function WorkSidebar() {
-  const { data, l, t } = usePortfolio();
+  const { data, l, t, editMode } = usePortfolio();
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false);
   const items = useMemo(() => {
     const nav = data.nav ?? DEFAULT_NAV;
@@ -75,6 +76,7 @@ export function WorkSidebar() {
 
   return (
     <div>
+      {editMode ? <HeroSection editorOnly /> : null}
       <div className="flex items-start justify-between gap-3 md:hidden">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-white">Work</h1>

@@ -1887,10 +1887,33 @@ a.air-part-float:hover {
 }
 .air-article-body p:empty,
 .notes-force-white p:empty,
+.book-reading-text p:empty,
 .air-article-body h2:empty,
 .notes-force-white h2:empty {
   display: none !important;
   margin: 0 !important;
+}
+/* A newline kept between two blocks is source formatting. pre-line would
+   draw it as a blank row under the title. Breaks typed inside a paragraph stay. */
+.rich-html.air-article-body,
+.rich-html.notes-force-white,
+.rich-html.book-reading-text {
+  white-space: normal;
+}
+.rich-html.air-article-body :is(p, li, blockquote),
+.rich-html.notes-force-white :is(p, li, blockquote),
+.rich-html.book-reading-text :is(p, li, blockquote) {
+  white-space: pre-line;
+}
+/* A paragraph that contains only a line break, glued to a subsection title,
+   stacks on the title margin. Pauses between sentences are left untouched. */
+.rich-html.air-article-body p:has(> br:only-child):is(:has(+ h2), :has(+ h3)),
+.rich-html.notes-force-white p:has(> br:only-child):is(:has(+ h2), :has(+ h3)),
+.rich-html.book-reading-text p:has(> br:only-child):is(:has(+ h2), :has(+ h3)),
+.rich-html.air-article-body :is(h2, h3) + p:has(> br:only-child),
+.rich-html.notes-force-white :is(h2, h3) + p:has(> br:only-child),
+.rich-html.book-reading-text :is(h2, h3) + p:has(> br:only-child) {
+  display: none;
 }
 .notes-title-pill {
   display: flex;

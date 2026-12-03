@@ -50,9 +50,12 @@ import { DEFAULT_EXPERIENCE_BADGE } from "@/lib/types";
 export function HeroSection({
   sidebarMode = false,
   showShowreel = true,
+  editorOnly = false,
 }: {
   sidebarMode?: boolean;
   showShowreel?: boolean;
+  /** Edit control only. The public Work rail no longer shows the identity card. */
+  editorOnly?: boolean;
 } = {}) {
   const {
     data,
@@ -168,7 +171,10 @@ export function HeroSection({
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
+  if (editorOnly && !editMode) return null;
+
   if (!isHydrated) {
+    if (editorOnly) return null;
     return (
       <section
         id="hero"
@@ -184,9 +190,20 @@ export function HeroSection({
 
   return (
     <section
-      id="hero"
-      className={sidebarMode ? "relative z-10" : "relative z-10 overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28"}
+      id={editorOnly ? undefined : "hero"}
+      className={editorOnly ? "relative z-10 mb-3" : sidebarMode ? "relative z-10" : "relative z-10 overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28"}
     >
+      {editorOnly ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={openEdit}
+          className="h-7 gap-1 px-2 text-xs text-zinc-300"
+        >
+          <Pencil className="h-3 w-3" />
+          Modifier le profil
+        </Button>
+      ) : (
       <div className={sidebarMode ? "space-y-4" : "mx-auto max-w-6xl space-y-6 px-4 sm:px-6 sm:space-y-8"}>
         {/*
           Shell height = GlassCard content only.
@@ -395,6 +412,7 @@ export function HeroSection({
 
         {showShowreel && <ShowreelEmbed />}
       </div>
+      )}
 
       {/* —— Edit dialog —— */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>

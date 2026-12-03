@@ -46,6 +46,7 @@ export function EducationSection() {
   const [degree, setDegree] = useState<LocalizedString>({});
   const [school, setSchool] = useState<LocalizedString>({});
   const [media, setMedia] = useState<MediaItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   const resetForm = () => {
     setYear("");
@@ -53,6 +54,7 @@ export function EducationSection() {
     setSchool({});
     setMedia([]);
     setEditing(null);
+    setError(null);
   };
 
   const openCreate = () => {
@@ -70,7 +72,11 @@ export function EducationSection() {
   };
 
   const handleSave = () => {
-    if (!year.trim() || !getL(degree).trim() || !getL(school).trim()) return;
+    if (!year.trim() || !getL(degree, "fr").trim() || !getL(school, "fr").trim()) {
+      setError("Année, diplôme et école sont obligatoires.");
+      return;
+    }
+    setError(null);
     const payload = {
       year: year.trim(),
       degree,
@@ -192,6 +198,7 @@ export function EducationSection() {
               onChange={setSchool}
               id="school"
             />
+            {error && <p className="text-sm text-red-400">{error}</p>}
           </div>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setOpen(false)}>
