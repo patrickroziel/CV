@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { EditGate } from "@/components/shared/EditGate";
+import { EditIconActions } from "@/components/shared/EditIconActions";
 import { EditableSectionHeading } from "@/components/shared/EditableSectionHeading";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/glass/GlassCard";
@@ -15,12 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   ExperienceForm,
   type ExperienceFormValues,
@@ -126,36 +121,16 @@ export function ExperienceSection() {
                           </p>
                         </div>
                         {editMode && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="shrink-0 opacity-60 group-hover:opacity-100"
-                              >
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => setEditing(exp)}
-                              >
-                                <Pencil />
-                                Modifier
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-red-400 focus:text-red-300"
-                                onClick={() => {
-                                  if (confirm("Supprimer cette expérience ?")) {
-                                    removeExperience(exp.id);
-                                  }
-                                }}
-                              >
-                                <Trash2 />
-                                Supprimer
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <EditIconActions
+                            editLabel="Modifier l’expérience"
+                            deleteLabel="Supprimer l’expérience"
+                            onEdit={() => setEditing(exp)}
+                            onDelete={() => {
+                              if (confirm("Supprimer cette expérience ?")) {
+                                removeExperience(exp.id);
+                              }
+                            }}
+                          />
                         )}
                       </div>
                       {l(exp.description) && (

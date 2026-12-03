@@ -1,0 +1,36 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+/** Tablet and up: the in-flow chip bar is hidden, so the same actions move to the bottom dock. */
+export function useDockSlot(enabled = true) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      setSlot(null);
+      return;
+    }
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = () => {
+      setSlot(media.matches ? document.getElementById("bottom-nav-slot") : null);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [enabled]);
+
+  return slot;
+}
+
+export function SectionDock({ label, children }: { label: string; children: ReactNode }) {
+  const slot = useDockSlot();
+  if (!slot) return null;
+  return createPortal(
+    <nav className="air-float-bar section-dock" aria-label={label}>
+      {children}
+    </nav>,
+    slot,
+  );
+}

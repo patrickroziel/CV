@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { GraduationCap, Pencil, Plus, Trash2 } from "lucide-react";
+import { GraduationCap, Plus } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { EditGate } from "@/components/shared/EditGate";
+import { EditIconActions } from "@/components/shared/EditIconActions";
 import { EditableSectionHeading } from "@/components/shared/EditableSectionHeading";
 import { DEFAULT_SECTION_LABELS } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -134,25 +135,14 @@ export function EducationSection() {
                         <p className="text-sm text-zinc-400">{l(edu.school)}</p>
                       </div>
                       {editMode && (
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openEdit(edu)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              if (confirm("Supprimer ?"))
-                                removeEducation(edu.id);
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 text-red-400" />
-                          </Button>
-                        </div>
+                        <EditIconActions
+                          editLabel="Modifier la formation"
+                          deleteLabel="Supprimer la formation"
+                          onEdit={() => openEdit(edu)}
+                          onDelete={() => {
+                            if (confirm("Supprimer ?")) removeEducation(edu.id);
+                          }}
+                        />
                       )}
                     </div>
                     {editMode && edu.media && edu.media.length > 0 && (

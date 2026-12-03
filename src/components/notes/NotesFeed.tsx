@@ -6,6 +6,7 @@ import { BookOpen, Eye, Library, Music, PenLine, Plus, Sparkles, UserRound } fro
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
+import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SocialPostCard } from "@/components/medias/SocialPostCard";
 import {
@@ -108,7 +109,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   };
 
   return (
-    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-24 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
+    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
       <aside className="min-w-0">
         <div className="universe-rail">
           <SectionHeading title="Notes">
@@ -340,6 +341,28 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <SectionDock label="Catégories Notes">
+        {FILTERS.map((item) => {
+          const active = item.id === scope;
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setScope(active ? "Tout" : item.id);
+                setActiveTag(null);
+              }}
+              className={`dock-pill${active ? " is-on" : ""}`}
+              aria-pressed={active}
+              title={`${item.id} · ${count(item.id)}`}
+            >
+              <Icon aria-hidden />
+              <span>{item.id}</span>
+            </button>
+          );
+        })}
+      </SectionDock>
       <AirTagTicker
         tags={tags}
         activeTag={activeTag}

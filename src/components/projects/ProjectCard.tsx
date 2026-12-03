@@ -4,21 +4,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ExternalLink,
-  MoreVertical,
-  Pencil,
-  Trash2,
   Video,
 } from "lucide-react";
 import type { Project } from "@/lib/types";
 import { GlassCard } from "@/components/glass/GlassCard";
-import { Button } from "@/components/ui/button";
 import { SkillTag } from "@/components/skills/SkillTag";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { EditIconActions } from "@/components/shared/EditIconActions";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { ProjectMedia } from "@/components/projects/ProjectMedia";
 import { stripHtml } from "@/lib/sanitize-html";
@@ -111,36 +102,14 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
         )}
         {editMode && (
           <div className="absolute right-2 top-2 z-10">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  className="h-8 w-8 opacity-90"
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {onEdit && (
-                  <DropdownMenuItem onClick={() => onEdit(project)}>
-                    <Pencil />
-                    Modifier
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  className="text-red-400 focus:text-red-300"
-                  onClick={() => {
-                    if (confirm("Supprimer ce projet ?")) {
-                      removeProject(project.id);
-                    }
-                  }}
-                >
-                  <Trash2 />
-                  Supprimer
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <EditIconActions
+              editLabel="Modifier le projet"
+              deleteLabel="Supprimer le projet"
+              onEdit={onEdit ? () => onEdit(project) : undefined}
+              onDelete={() => {
+                if (confirm("Supprimer ce projet ?")) removeProject(project.id);
+              }}
+            />
           </div>
         )}
       </GlassCard>

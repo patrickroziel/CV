@@ -15,6 +15,7 @@ import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
+import { SectionDock } from "@/components/layout/SectionDock";
 import { AirSeriesLine, airPartAnchor } from "@/components/air/AirArticle";
 import { collectPostTags } from "@/lib/post-taxonomy";
 import type { SocialPost } from "@/lib/types";
@@ -114,7 +115,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
     else addSocialPost({...values,universe:"air",order:0});
     setCreateOpen(false); setEditing(null);
   };
-  return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-24 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
+  return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
     <aside className="min-w-0"><div className="universe-rail">
       <SectionHeading title="Scope">Décryptages, récits et analyses.</SectionHeading>
       <nav className="mt-7 hidden space-y-0.5 md:block" aria-label="Séries Scope">
@@ -300,6 +301,29 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
       </DialogContent>
     </Dialog>
     </section>
+    <SectionDock label="Séries Scope">
+      {series.map((name) => {
+        const key = name.toLocaleLowerCase("fr");
+        const active = scope.toLocaleLowerCase("fr") === key;
+        const total = posts.filter((post) => seriesName(post).toLocaleLowerCase("fr") === key).length;
+        return (
+          <button
+            key={name}
+            type="button"
+            className={`dock-pill${active ? " is-on" : ""}`}
+            aria-pressed={active}
+            title={`${name}, ${total}`}
+            onClick={() => {
+              setScope(active ? "Tout" : name);
+              setActiveTag(null);
+            }}
+          >
+            <Cloud aria-hidden />
+            <span>{name}</span>
+          </button>
+        );
+      })}
+    </SectionDock>
     <AirTagTicker
       tags={tags}
       activeTag={activeTag}

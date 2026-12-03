@@ -7,6 +7,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SectionHeading } from "@/components/layout/SectionHeading";
 import { LightsIcon } from "@/components/layout/universe-icons";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
+import { SectionDock } from "@/components/layout/SectionDock";
 import { LightActions } from "@/components/lights/LightActions";
 import { XEmbed } from "@/components/projects/XEmbed";
 import { collectLightCards, type LightCard } from "@/lib/lights";
@@ -437,7 +438,7 @@ export function LightsFeed() {
   }
 
   return (
-    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-24 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
+    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
       <aside className="min-w-0">
         <div className="universe-rail">
           <SectionHeading title="Lights">Citations, images, vidéos et posts.</SectionHeading>
@@ -484,6 +485,22 @@ export function LightsFeed() {
           })}
         </nav>
       </aside>
+      <SectionDock label="Filtres Lights">
+        {FILTERS.map((entry) => {
+          const active = filter === entry.id;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              className={`dock-pill${active ? " is-on" : ""}`}
+              aria-pressed={active}
+              onClick={() => setFilter(active && entry.id !== "all" ? "all" : entry.id)}
+            >
+              <span>{entry.label}</span>
+            </button>
+          );
+        })}
+      </SectionDock>
       <section className="min-w-0">
       {editMode && <LightComposer />}
 

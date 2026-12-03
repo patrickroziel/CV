@@ -1,7 +1,32 @@
 /* Typographie éditoriale — Notes et Air.
    Appliquée au rendu complet des articles, y compris aux brouillons visibles en mode édition.
-   12pt CSS ; !important neutralise les tailles enregistrées dans le HTML riche. */
+   12pt CSS ; !important neutralise les tailles enregistrées dans le HTML riche.
+   Les titres gardent leur rang : le reset ne doit pas les ramener au corps de texte. */
 .article-ink,
 .article-ink * {
   font-size: 12pt !important;
+}
+
+.article-ink h2,
+.article-ink h2 :is(span, b, strong, em, i, font),
+.notes-force-white h2,
+.notes-force-white h2 :is(span, b, strong, em, i, font),
+.air-article-body h2,
+.air-article-body h2 :is(span, b, strong, em, i, font),
+.book-reading-text h2,
+.book-reading-text h2 :is(span, b, strong, em, i, font) {
+  font-size: clamp(1.18rem, 1.05rem + 0.4vw, 1.38rem) !important;
+  line-height: 1.28 !important;
+}
+
+.article-ink h3,
+.article-ink h3 :is(span, b, strong, em, i, font),
+.notes-force-white h3,
+.notes-force-white h3 :is(span, b, strong, em, i, font),
+.air-article-body h3,
+.air-article-body h3 :is(span, b, strong, em, i, font),
+.book-reading-text h3,
+.book-reading-text h3 :is(span, b, strong, em, i, font) {
+  font-size: clamp(1.05rem, 1rem + 0.18vw, 1.16rem) !important;
+  line-height: 1.32 !important;
 }

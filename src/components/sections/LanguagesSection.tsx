@@ -16,16 +16,15 @@ import {
   Languages,
   Link2,
   Map,
-  Pencil,
   Plus,
   Sparkles,
-  Trash2,
   Upload,
   Video,
   Volume2,
 } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { EditGate } from "@/components/shared/EditGate";
+import { EditIconActions } from "@/components/shared/EditIconActions";
 import { EditableSectionHeading } from "@/components/shared/EditableSectionHeading";
 import { DEFAULT_SECTION_LABELS } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -169,24 +168,13 @@ function LanguageCard({
     <motion.div variants={cardItemVariants} className="h-full">
       <GlassCard className="relative flex h-full min-h-[145px] flex-col p-5 sm:p-6">
         {editMode && (
-          <div className="absolute right-3 top-3 z-10 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onEdit}
-              className="rounded-full p-2 text-zinc-400 transition hover:bg-white/10 hover:text-white"
-              aria-label="Modifier la langue"
-            >
-              <Pencil className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onDelete}
-              className="rounded-full p-2 text-zinc-500 transition hover:bg-red-500/10 hover:text-red-300"
-              aria-label="Supprimer la langue"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+          <div className="absolute right-3 top-3 z-10">
+            <EditIconActions
+              editLabel="Modifier la langue"
+              deleteLabel="Supprimer la langue"
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
           </div>
         )}
 
