@@ -1,6 +1,6 @@
 import "server-only";
 
-import { shareLanguageFromParam } from "@/lib/site-translation";
+import { LOCALIZED_SHARE_VERSION, shareLanguageFromParam } from "@/lib/site-translation";
 import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 
 const OPEN_GRAPH_LOCALES: Record<string, string> = {
@@ -55,7 +55,7 @@ export function openGraphLocale(lang: string | null) {
 
 export function shareImageUrl(id: string, lang: string | null, cover?: string | null) {
   const url = new URL(`${NOTES_ORIGIN}/api/notes/${encodeURIComponent(id)}/share-image`);
-  url.searchParams.set("v", "15");
+  url.searchParams.set("v", lang ? LOCALIZED_SHARE_VERSION : "15");
   if (lang) url.searchParams.set("lang", lang);
   if (cover) {
     let hash = 0;
@@ -67,7 +67,7 @@ export function shareImageUrl(id: string, lang: string | null, cover?: string | 
 
 /** Server-side copy of the on-site Google translation, for link previews only. */
 export async function translateShareText(title: string, description: string, lang: string | null, full = false) {
-  if (!lang) return { title, description };
+  if (!lang) return { title, description, complete: true };
   try {
     const response = await fetch(`${NOTES_ORIGIN}/api/translate`, {
       method: "POST",
@@ -77,8 +77,8 @@ export async function translateShareText(title: string, description: string, lan
       next: { revalidate: 86400 },
       signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok && response.status !== 429) return { title, description };
-    const payload = (await response.json()) as { translations?: string[] };
+    if (!response.ok && response.status !== 429) return { title, description, complete: false };
+    const payload = (await response.json()) as { translations?: string[]; complete?: boolean };
     const nextTitle = payload.translations?.[0]?.replace(/\s+/g, " ").trim();
     const nextDescription = payload.translations?.[1]?.replace(/\s+/g, " ").trim();
     const resolvedTitle = nextTitle || title;
@@ -86,24 +86,26 @@ export async function translateShareText(title: string, description: string, lan
     return {
       title: full ? resolvedTitle : resolvedTitle.slice(0, 130),
       description: full ? resolvedDescription : resolvedDescription.slice(0, 200),
+      complete: payload.complete !== false && (!title.trim() || Boolean(nextTitle)) && (!description.trim() || Boolean(nextDescription)),
     };
   } catch {
-    return { title, description };
+    return { title, description, complete: false };
   }
 }
 
 /** Use identical translation inputs for the reader, preview endpoint and image cache. */
 export async function localizedShareText(french: { title: string; subtitle: string; description: string }, lang: string | null) {
-  if (!lang) return french;
+  if (!lang) return { ...french, complete: true };
   const primary = await translateShareText(french.title, french.subtitle || french.description, lang, true);
-  const description = french.subtitle
-    ? (await translateShareText(french.description, " ", lang, true)).title
-    : primary.description;
-  return { title: primary.title, subtitle: french.subtitle ? primary.description : "", description };
+  const extra = french.subtitle ? await translateShareText(french.description, " ", lang, true) : null;
+  return { title: primary.title, subtitle: french.subtitle ? primary.description : "", description: extra?.title ?? primary.description, complete: primary.complete && (extra?.complete ?? true) };
 }
 
 export function localizedShareUrl(canonical: string, lang: string | null) {
   const url = new URL(canonical);
-  if (lang) url.searchParams.set("lang", lang);
+  if (lang) {
+    url.searchParams.set("lang", lang);
+    url.searchParams.set("share", LOCALIZED_SHARE_VERSION);
+  }
   return url.toString();
 }

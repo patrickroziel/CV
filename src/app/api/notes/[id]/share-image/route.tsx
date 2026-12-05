@@ -62,14 +62,18 @@ export async function GET(
   const lang = requestedShareLanguage(requestUrl.searchParams.get("lang"));
   const translated = await translateShareText(french.title, french.subtitle || " ", lang);
   const title = translated.title;
+  let complete = translated.complete;
   const subtitle = french.subtitle ? translated.description.trim() : "";
-  const episode = post.universe === "air" && post.episode?.trim()
-    ? `${lang ? (await translateShareText("Épisode", " ", lang)).title : "Épisode"} ${post.episode.trim().replace(/^épisode\s+/i, "")}`
-    : "";
+  const episodeNumber = post.universe === "air" ? post.episode?.trim() : "";
+  const episodeLabel = episodeNumber ? await translateShareText("Épisode", " ", lang) : null;
+  complete = complete && (episodeLabel?.complete ?? true);
+  const episode = episodeNumber ? `${episodeLabel?.title ?? "Épisode"} ${episodeNumber.replace(/^épisode\s+/i, "")}` : "";
   const leadRaw = post.universe === "air"
     ? stripHtml(getL(post.articleSubtitle, "fr")).replace(/\s+/g, " ").trim().slice(0, 180)
     : "";
-  const lead = leadRaw ? (await translateShareText(leadRaw, " ", lang)).title : "";
+  const leadTranslation = leadRaw ? await translateShareText(leadRaw, " ", lang) : null;
+  const lead = leadTranslation?.title ?? "";
+  complete = complete && (leadTranslation?.complete ?? true);
   const second = post.universe === "air" ? lead : subtitle;
   let photoSrc: string | null = null;
   const photo = getNoteSharePhoto(post);
@@ -84,8 +88,13 @@ export async function GET(
   return new Response(jpeg, {
     headers: {
       "Content-Type": "image/jpeg",
-      "Cache-Control": "public, max-age=3600, s-maxage=21600, stale-while-revalidate=604800",
-      "CDN-Cache-Control": "public, s-maxage=21600, stale-while-revalidate=604800",
+      // Never retain an untranslated fallback as the localized card for hours.
+      "Cache-Control": complete ? "public, max-age=3600, s-maxage=21600, stale-while-revalidate=604800" : "private, no-store",
+      "CDN-Cache-Control": complete ? "public, s-maxage=21600, stale-while-revalidate=604800" : "no-store",
+      "Content-Language": lang || "fr",
+      "X-Share-Translation": complete ? "complete" : "fallback",
+      "X-Share-Rendered-Title": encodeURIComponent(title),
+      "X-Share-Rendered-Subtitle": encodeURIComponent(second),
     },
   });
 }

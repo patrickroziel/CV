@@ -60,8 +60,8 @@ export async function GET(request: Request) {
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=21600, stale-while-revalidate=604800",
-      "CDN-Cache-Control": "public, s-maxage=21600, stale-while-revalidate=604800",
+      "Cache-Control": localized.complete ? "public, max-age=3600, s-maxage=21600, stale-while-revalidate=604800" : "private, no-store",
+      "CDN-Cache-Control": localized.complete ? "public, s-maxage=21600, stale-while-revalidate=604800" : "no-store",
     },
   });
 }

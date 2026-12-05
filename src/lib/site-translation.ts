@@ -52,6 +52,8 @@ export const SITE_LANGUAGES: SiteLanguage[] = [
 
 export const SITE_LANGUAGE_CODES = new Set(SITE_LANGUAGES.map((language) => language.code));
 export const DEFAULT_SITE_LANGUAGE = "fr";
+// Stable version, not a random cache buster: one URL per language and card revision.
+export const LOCALIZED_SHARE_VERSION = "16";
 export const SITE_LANGUAGE_STORAGE_KEY = "patrick-site-language";
 export const AUTOMATIC_LANGUAGE = "auto";
 

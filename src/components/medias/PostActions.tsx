@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
-import { SITE_LANGUAGE_STORAGE_KEY, canonicalSiteLanguage, parseStoredPreference } from "@/lib/site-translation";
+import { LOCALIZED_SHARE_VERSION, SITE_LANGUAGE_STORAGE_KEY, canonicalSiteLanguage, parseStoredPreference } from "@/lib/site-translation";
 
 type ResponseState = { available?: boolean; count?: number; liked?: boolean };
 type PublicComment = { id: string; name: string; body: string; createdAt: string };
@@ -51,7 +51,7 @@ const SHARE_MENU: { id: ShareTarget; label: string }[] = [
 function selectedLanguage() {
   if (typeof document !== "undefined") {
     const active = canonicalSiteLanguage(document.documentElement.dataset.translationLanguage);
-    if (active && active !== "fr") return active;
+    if (active) return active === "fr" ? null : active;
   }
   try {
     const stored = parseStoredPreference(localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY));
@@ -65,7 +65,10 @@ function selectedLanguage() {
 function articleShareUrl(sharePath: string, postId: string) {
   const url = new URL(`${sharePath}/${encodeURIComponent(postId)}`, "https://patrickroziel.com");
   const lang = selectedLanguage();
-  if (lang) url.searchParams.set("lang", lang);
+  if (lang) {
+    url.searchParams.set("lang", lang);
+    url.searchParams.set("share", LOCALIZED_SHARE_VERSION);
+  }
   return url.toString();
 }
 
