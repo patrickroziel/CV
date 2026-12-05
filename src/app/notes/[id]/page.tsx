@@ -9,20 +9,23 @@ import {
   NOTES_ORIGIN,
   titleForSearch,
 } from "@/lib/server/notes-sharing";
-import { shareImageUrl } from "@/lib/server/share-locale";
+import { localizedShareText, localizedShareUrl, openGraphLocale, requestedShareLanguage, shareImageUrl } from "@/lib/server/share-locale";
 import { versionOf } from "@/lib/server/editorial/fingerprint";
 
 // A saved edit has to be visible on the next refresh.
-// Query strings are ignored on purpose: reading them made every article dynamic
-// and forced a fresh database read on each visit.
+// The public portfolio snapshot is cached independently of the page.
+// Share metadata must honor the explicit language in the URL.
 export const runtime = "nodejs";
 export const revalidate = 300;
 
 type NoteParams = {
   params: Promise<{ id: string }>;
 };
+type NoteMetadataParams = NoteParams & {
+  searchParams: Promise<{ lang?: string | string[] }>;
+};
 
-export async function generateMetadata({ params }: NoteParams): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: NoteMetadataParams): Promise<Metadata> {
   const { id } = await params;
   const post = await getPublicNote(id);
 
@@ -34,25 +37,26 @@ export async function generateMetadata({ params }: NoteParams): Promise<Metadata
     };
   }
 
-  const french = getNoteShareText(post);
+  const lang = requestedShareLanguage((await searchParams).lang);
+  const localized = await localizedShareText(getNoteShareText(post), lang);
   const url = `${NOTES_ORIGIN}/notes/${encodeURIComponent(id)}`;
-  const subtitle = french.subtitle;
-  const cardText = subtitle || french.description;
-  const linkTitle = subtitle ? `${french.title} — ${subtitle}` : french.title;
-  const image = shareImageUrl(id, null, getNoteSharePhoto(post));
+  const subtitle = localized.subtitle;
+  const cardText = subtitle || localized.description;
+  const linkTitle = subtitle ? `${localized.title} — ${subtitle}` : localized.title;
+  const image = shareImageUrl(id, lang, getNoteSharePhoto(post));
 
   return {
     metadataBase: new URL(NOTES_ORIGIN),
     other: { "pr-editorial-version": versionOf(post) },
-    title: `${titleForSearch(french.title)} — Patrick Roziel`,
-    description: french.description,
+    title: `${titleForSearch(localized.title)} — Patrick Roziel`,
+    description: localized.description,
     alternates: { canonical: url },
     robots: { index: true, follow: true },
     openGraph: {
       type: "article",
-      locale: "fr_FR",
+      locale: openGraphLocale(lang),
       siteName: "Patrick Roziel — Notes",
-      url,
+      url: localizedShareUrl(url, lang),
       title: linkTitle,
       description: cardText,
       images: [{
@@ -61,7 +65,7 @@ export async function generateMetadata({ params }: NoteParams): Promise<Metadata
         width: 1200,
         height: 630,
         type: "image/jpeg",
-        alt: french.title,
+        alt: localized.title,
       }],
     },
     twitter: {

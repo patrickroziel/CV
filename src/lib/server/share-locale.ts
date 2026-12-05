@@ -31,6 +31,12 @@ const OPEN_GRAPH_LOCALES: Record<string, string> = {
   uk: "uk_UA",
   id: "id_ID",
   th: "th_TH",
+  hi: "hi_IN",
+  bn: "bn_IN",
+  ta: "ta_IN",
+  pa: "pa_IN",
+  ne: "ne_NP",
+  sa: "sa_IN",
   ar: "ar",
   "ar-maghreb": "ar",
   bm: "bm_ML",
@@ -71,7 +77,7 @@ export async function translateShareText(title: string, description: string, lan
       next: { revalidate: 86400 },
       signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok) return { title, description };
+    if (!response.ok && response.status !== 429) return { title, description };
     const payload = (await response.json()) as { translations?: string[] };
     const nextTitle = payload.translations?.[0]?.replace(/\s+/g, " ").trim();
     const nextDescription = payload.translations?.[1]?.replace(/\s+/g, " ").trim();
@@ -84,4 +90,20 @@ export async function translateShareText(title: string, description: string, lan
   } catch {
     return { title, description };
   }
+}
+
+/** Use identical translation inputs for the reader, preview endpoint and image cache. */
+export async function localizedShareText(french: { title: string; subtitle: string; description: string }, lang: string | null) {
+  if (!lang) return french;
+  const primary = await translateShareText(french.title, french.subtitle || french.description, lang, true);
+  const description = french.subtitle
+    ? (await translateShareText(french.description, " ", lang, true)).title
+    : primary.description;
+  return { title: primary.title, subtitle: french.subtitle ? primary.description : "", description };
+}
+
+export function localizedShareUrl(canonical: string, lang: string | null) {
+  const url = new URL(canonical);
+  if (lang) url.searchParams.set("lang", lang);
+  return url.toString();
 }

@@ -1,5 +1,5 @@
 import { getNoteSharePhoto, getNoteShareText, getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
-import { openGraphLocale, requestedShareLanguage, shareImageUrl, translateShareText } from "@/lib/server/share-locale";
+import { localizedShareText, localizedShareUrl, openGraphLocale, requestedShareLanguage, shareImageUrl } from "@/lib/server/share-locale";
 
 export const runtime = "nodejs";
 export const revalidate = 21600;
@@ -24,16 +24,12 @@ export async function GET(request: Request) {
     return new Response("Publication indisponible", { status: 404 });
   }
 
-  const french = getNoteShareText(post);
-  const translated = await translateShareText(french.title, french.subtitle || french.description, lang);
-  const title = french.subtitle && kind !== "air"
-    ? `${translated.title} — ${translated.description.trim() || french.subtitle}`
-    : translated.title;
-  const description = (french.subtitle ? french.description : translated.description).replace(/\s+/g, " ").trim();
-  const translatedDescription = french.subtitle
-    ? (await translateShareText(description, " ", lang)).title
-    : translated.description;
-  const page = `${NOTES_ORIGIN}/${kind}/${encodeURIComponent(id)}?lang=${encodeURIComponent(lang || "")}`;
+  const localized = await localizedShareText(getNoteShareText(post), lang);
+  const title = localized.subtitle && kind !== "air"
+    ? `${localized.title} — ${localized.subtitle}`
+    : localized.title;
+  const translatedDescription = kind === "notes" ? localized.subtitle || localized.description : localized.description;
+  const page = localizedShareUrl(`${NOTES_ORIGIN}/${kind}/${encodeURIComponent(id)}`, lang);
   const image = shareImageUrl(id, lang, getNoteSharePhoto(post));
   const locale = openGraphLocale(lang);
   const site = kind === "air" ? "Patrick Roziel — Scope" : "Patrick Roziel — Notes";
