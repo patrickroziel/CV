@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
+import { isBackofficeAdmin } from "@/lib/server/backoffice-auth";
 import { notFound } from "next/navigation";
 import { GhostPageView } from "@/components/ghost/GhostPageView";
 import { isGhostSlug } from "@/lib/ghost-pages";
-import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
-import { getPublicGhost, ghostShareText } from "@/lib/server/ghost-pages";
+import { getPublicGhost } from "@/lib/server/ghost-pages";
 
 export const runtime = "nodejs";
 export const revalidate = 300;
@@ -14,6 +13,6 @@ import { pageMetadata } from "@/lib/server/share-edition";
 export const generateMetadata = () => pageMetadata();
 export default async function GhostRoute({ params }: GhostParams) {
   const { slug } = await params;
-  if (!isGhostSlug(slug) || !(await getPublicGhost(slug))) notFound();
+  if (!isGhostSlug(slug) || (!(await getPublicGhost(slug)) && !(await isBackofficeAdmin()))) notFound();
   return <GhostPageView slug={slug} />;
 }

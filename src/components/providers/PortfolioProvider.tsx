@@ -1022,7 +1022,7 @@ function withSharedBookNotice(
 
   const value = useMemo(
     () => ({
-      data,
+      data: !editMode && initialData ? initialData : data,
       isHydrated,
       editAllowed,
       cloudStatus,
@@ -1080,6 +1080,7 @@ function withSharedBookNotice(
     }),
     [
       data,
+      initialData,
       isHydrated,
       editAllowed,
       cloudStatus,

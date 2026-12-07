@@ -61,7 +61,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   const [bookMenuOpen, setBookMenuOpen] = useState(false);
 
   const posts = useMemo(() => {
-    const source = !isHydrated && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
+    const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
     const list = [...source].filter(post => post.universe !== "air").sort((a, b) => {
       if (a.order !== b.order) return a.order - b.order;
       return (b.date || "").localeCompare(a.date || "");

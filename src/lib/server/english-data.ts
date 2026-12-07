@@ -35,7 +35,7 @@ export function lookupEnglish(source: string, saved: Dictionary) {
   }
   return Object.hasOwn(pack,source) ? pack[source] : undefined;
 }
-export const readEnglishMemory = unstable_cache(async () => (await readJsonBlob<Dictionary>(ENGLISH_STORE)) ?? {}, ["english-memory-v1"], { tags:["english-edition"], revalidate:300 });
+export const readEnglishMemory = unstable_cache(async () => process.env.VERCEL_ENV==="preview" && !process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/") ? {} : (await readJsonBlob<Dictionary>(ENGLISH_STORE)) ?? {}, ["english-memory-v1"], { tags:["english-edition"], revalidate:300 });
 export const editionData = cache(async (locale: NativeLocale): Promise<PortfolioData> => {
   const data = (await readPublicPortfolio()).data || DEFAULT_PORTFOLIO;
   if (locale === "fr") return data;

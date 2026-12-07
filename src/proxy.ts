@@ -41,7 +41,6 @@ export function proxy(request: NextRequest) {
   if (!publicPage.test(path)) return NextResponse.next();
   const query = canonicalSiteLanguage(current.searchParams.get("lang"));
   const language = languageOfUrl(current.pathname, query);
-  const target = current.clone();
   if (query === "fr" || query === "en-US" || /^\/en(?:\/|$)/.test(current.pathname)) {
     const next = new URL(languageUrl(path + current.search, language), current.origin);
     return NextResponse.redirect(next, 308);
@@ -50,12 +49,18 @@ export function proxy(request: NextRequest) {
     const next = new URL(languageUrl((path === "/portfolio" ? "/work" : "/notes") + current.search, language), current.origin);
     return NextResponse.redirect(next, 308);
   }
+  if (query && query !== "fr" && query !== "en-US" && /twitterbot|facebookexternalhit|facebot|linkedinbot|slackbot|telegrambot|whatsapp|discordbot|pinterest|embedly|iframely|redditbot/i.test(request.headers.get("user-agent") || "")) {
+    const article = path.match(/^\/(notes|air)\/([\w-]{1,128})$/);
+    if (article) {
+      const preview = new URL("/api/share-preview",current.origin);
+      preview.search = new URLSearchParams({kind:article[1],id:article[2],lang:query}).toString();
+      return NextResponse.rewrite(preview);
+    }
+  }
   const headers = new Headers(request.headers);
   headers.set("x-pr-path", path);
   headers.set("x-pr-language", language);
-  target.pathname = path;
-  const options = { request: { headers } };
-  const response = current.pathname === path ? NextResponse.next(options) : NextResponse.rewrite(target, options);
+  const response = NextResponse.next({request:{headers}});
   response.headers.set("Content-Language", language === "en-US" ? "en" : language);
   return response;
 }

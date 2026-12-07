@@ -71,7 +71,7 @@ export function ArticleJsonLd({
   path: string;
   section: "Notes" | "Scope"; locale:"en"|"fr";
 }) {
-  const { title, description } = getNoteShareText(post);
+  const { title, description } = getNoteShareText(post,locale);
   const image = getNoteSharePhoto(post);
   const url = `${NOTES_ORIGIN}${locale==="fr"?"/fr":""}${path}`;
   const published = /^\d{4}-\d{2}-\d{2}/.test(post.date) ? post.date : undefined;

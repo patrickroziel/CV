@@ -1,3 +1,4 @@
+import {unprefix} from "@/lib/editions/urls";
 import { getL } from "@/lib/i18n-content";
 import type { MaybeLocalized } from "@/lib/i18n-content";
 import type { Locale } from "@/i18n/locales";
@@ -36,9 +37,9 @@ export function internalPublicationRef(href: string): InternalPublicationRef | n
   const relative = trimmed.startsWith("/") && !trimmed.startsWith("//");
   const own = relative || OWN_HOSTS.has(url.hostname.toLowerCase());
   if (!own) return null;
-  const ghost = url.pathname.match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+  const ghost = unprefix(url.pathname).match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
   if (ghost?.[1]) return { kind: "ghost", slug: ghost[1] };
-  const post = url.pathname.match(/^\/(notes|air)\/([A-Za-z0-9_-]{8,128})\/?$/);
+  const post = unprefix(url.pathname).match(/^\/(notes|air)\/([A-Za-z0-9_-]{8,128})\/?$/);
   if (!post?.[1] || !post[2]) return null;
   return { kind: post[1] as "notes" | "air", id: post[2] };
 }

@@ -54,7 +54,7 @@ export async function renderEditionCard(card:Card,locale:NativeLocale,story=fals
     <div style={{display:"flex",position:"relative",width:w,height:h,color:"#fffaf0",backgroundColor:ink,fontFamily:"Manrope",overflow:"hidden"}}>
       <img src={bg} alt="" width={w} height={h} style={{position:"absolute",inset:0,objectFit:"cover"}}/>
       {photo&&<img src={photo} alt="" width={split?525:w} height={story?850:h} style={{position:"absolute",top:0,right:0,objectFit:"cover"}}/>}
-      <div style={{display:"flex",position:"absolute",inset:0,backgroundImage:split?`linear-gradient(90deg, ${ink} 0%, ${ink} 47%, rgba(3,10,14,.86) 55%, rgba(3,10,14,.08) 72%)`:story?"linear-gradient(0deg,rgba(4,12,16,.91) 1%,rgba(4,12,16,.77) 56%,rgba(4,12,16,.1) 97%)":work?"linear-gradient(90deg,rgba(1,8,6,.22),rgba(1,8,6,0))":"linear-gradient(90deg,rgba(2,12,18,.84) 0%,rgba(2,12,18,.4) 53%,rgba(2,12,18,.05) 100%)"}}/>
+      <div style={{display:"flex",position:"absolute",top:0,left:0,width:w,height:h,backgroundImage:split?`linear-gradient(90deg, ${ink} 0%, ${ink} 47%, rgba(3,10,14,.86) 55%, rgba(3,10,14,.08) 72%)`:story?"linear-gradient(0deg,rgba(4,12,16,.91) 1%,rgba(4,12,16,.77) 56%,rgba(4,12,16,.1) 97%)":work?"linear-gradient(90deg,rgba(1,8,6,.22),rgba(1,8,6,0))":"linear-gradient(90deg,rgba(2,12,18,.84) 0%,rgba(2,12,18,.4) 53%,rgba(2,12,18,.05) 100%)"}}/>
       {book && <div style={{display:"flex",position:"absolute",left:36,top:0,bottom:0,width:3,backgroundColor:accent}}/>}
       <div style={{position:"absolute",left:pad,top:story?128:59,display:"flex",alignItems:"center",fontSize:18,letterSpacing:3.3,color:accent}}>
         <div style={{display:"flex",width:36,height:2,backgroundColor:accent,marginRight:18}}/>{tag.toLocaleUpperCase(locale)}

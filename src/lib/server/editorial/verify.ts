@@ -52,7 +52,7 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
     const walk=(node:Node)=>{if(node.name==="meta"&&node.attribs?.name==="pr-editorial-version")versions.push(node.attribs.content??"");node.children?.forEach(walk);};
     walk(parseDocument(html));
     const rendered=concealHiddenPost({...post,category:coercePostCategory(post)});
-    pageVerified=page.ok && (post.visible===false ? versions.length===0 : versions.length===1 && versions[0]===versionOf(rendered));
+    pageVerified=post.visible===false ? (page.status===404 || page.ok) && versions.length===0 : page.ok && versions.length===1 && versions[0]===versionOf(rendered);
   }catch{/* Report pending/failed verification without reverting concurrent edits. */}
   const mediaOrigin=process.env.R2_PUBLIC_URL?new URL(process.env.R2_PUBLIC_URL).origin:null;
   const urls=[post.bookCoverUrl,post.coverVideoUrl,post.bookPdfUrl,post.fileUrl,post.featuredEmbed?.url,...(post.inlineMedia??[]).flatMap((m)=>m.type==="text"?[]:m.type==="carousel"?m.items.map((i)=>i.url):[m.url])].filter((u):u is string=>Boolean(u));

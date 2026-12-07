@@ -1,4 +1,5 @@
 "use client";
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useRef, useState } from "react";
@@ -69,9 +70,9 @@ function NoteCardParts({ postId, html }: { postId: string; html: string }) {
   );
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, language:string) {
   const value = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
-  return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 export function SocialPostCard({ post, index, onEdit, onTagClick }: {
   post: SocialPost;
@@ -79,6 +80,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
   onEdit: (post: SocialPost) => void;
   onTagClick?: (tag: string) => void;
 }) {
+  const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { l, editMode, removeSocialPost, updateSocialPost, data } = usePortfolio();
   const title = l(post.title).trim() || (editMode && !post.visible ? "Brouillon sans titre" : "");
@@ -104,7 +106,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-100/15 bg-cyan-100/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-100/75">
                   {isBook && <BookOpen className="h-3 w-3" />} {ui(category)}
                 </span>
-                <time dateTime={post.date} className="text-[11px] font-medium text-zinc-500">{ui(formatDate(post.date))}</time>
+                <time dateTime={post.date} className="text-[11px] font-medium text-zinc-500">{ui(formatDate(post.date,language))}</time>
                 {editMode && !post.visible && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-100">
                     <EyeOff className="h-3 w-3" />{ui(" Brouillon ")}</span>

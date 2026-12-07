@@ -11,7 +11,7 @@ import { formatPeriod } from "@/lib/utils";
  */
 export function CvPrintView() {
   const ui = useEditionCopy();
-  const { data, l } = usePortfolio();
+  const { data, l, locale } = usePortfolio();
   const { profile, experiences, skills, education, languages } = data;
 
   return (
@@ -50,7 +50,7 @@ export function CvPrintView() {
                   {l(exp.role)} — {l(exp.company)}
                 </p>
                 <p className="text-xs text-zinc-600">
-                  {formatPeriod(exp.startDate, exp.endDate)}
+                  {formatPeriod(exp.startDate, exp.endDate, locale)}
                 </p>
               </div>
               {exp.location && l(exp.location) && (

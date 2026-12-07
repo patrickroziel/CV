@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { editionData } from "@/lib/server/english-data";
 import { languageUrl, SITE_ORIGIN } from "@/lib/editions/urls";
-export const revalidate=300;
+export const dynamic = "force-dynamic";
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
   const data=await editionData("fr");
   const paths=["/","/notes","/air","/work","/lights","/projets","/plan-du-site",

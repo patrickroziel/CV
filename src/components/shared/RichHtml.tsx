@@ -1,5 +1,7 @@
 "use client";
 
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
+import {languageUrl,SITE_ORIGIN} from "@/lib/editions/urls";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   DEFAULT_LINE_HEIGHT,
@@ -132,9 +134,15 @@ export function RichHtml({
         : { lineHeight: DEFAULT_LINE_HEIGHT, body: html },
     [html, isHtml]
   );
+  const language=useEditionLanguage();
   const safe = useMemo(
-    () => (isHtml ? shrinkHostedImages(sanitizeBioHtml(body)) : body),
-    [body, isHtml]
+    () => (isHtml ? shrinkHostedImages(sanitizeBioHtml(body)).replace(/(<a\s[^>]*?\bhref=")([^"]+)(")/gi, (whole,prefix:string,href:string,suffix:string)=>{
+      if(!href.startsWith("/") && !href.startsWith(SITE_ORIGIN+"/") && !href.startsWith("https://www.patrickroziel.com/"))return whole;
+      const url=new URL(href.replaceAll("&amp;","&"),SITE_ORIGIN);
+      if(![SITE_ORIGIN,"https://www.patrickroziel.com"].includes(url.origin))return whole;
+      return prefix+languageUrl(url.pathname+url.search+url.hash,language).replaceAll("&","&amp;").replaceAll('"',"&quot;")+suffix;
+    }) : body),
+    [body, isHtml, language]
   );
   const rootRef = useRef<HTMLElement>(null);
   const portfolio = useOptionalPortfolio();
@@ -198,13 +206,13 @@ export function RichHtml({
       const button = document.createElement("button");
       button.type = "button";
       button.className = "ghost-inline-more";
-      button.textContent = "Lire plus";
+      button.textContent = locale==="en"?"Read more":"Lire plus";
       button.setAttribute("aria-expanded", "false");
       button.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
         const open = panel.classList.toggle("is-open");
-        button.textContent = open ? "Réduire" : "Lire plus";
+        button.textContent = locale==="en"?(open?"Show less":"Read more"):(open?"Réduire":"Lire plus");
         button.setAttribute("aria-expanded", open ? "true" : "false");
       });
       panel.append(scroller, button);

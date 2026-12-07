@@ -4,7 +4,7 @@ import { translateField, textKey } from "./text";
 export type EditionState = "translated" | "reviewed" | "pending";
 export type EnglishPost = SocialPost & { editionState?: EditionState };
 type Lookup = (text: string) => string | undefined;
-const flatTextFields = new Set(["text", "body", "caption", "alt", "title", "subtitle", "articleSubtitle", "description", "longDescription", "noticeIntro", "noticeReply", "bio", "eyebrow", "label", "intro", "reply"]);
+const flatTextFields = new Set(["text", "body", "caption", "alt", "title", "subtitle", "articleSubtitle", "description", "longDescription", "noticeIntro", "noticeReply", "bio", "eyebrow", "label", "intro", "reply","technologies","tags"]);
 const literalKeys = new Set(["url","id","slug","href","src","name","company","author","source","fileName","bookCoverName","coverVideoName"]);
 const locales = new Set(["fr","en","es","pl"]);
 

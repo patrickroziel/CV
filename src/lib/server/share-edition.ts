@@ -61,7 +61,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
   return {kind:item.kind==="video"?"video":item.kind==="image"?"image":"lights",path,title:(item.text||item.author||"Lights").slice(0,160),subtitle:item.author,description:item.text||sectionCopy.lights[locale][2],label:"Lights",photo:item.thumb || (item.kind==="image"?item.mediaUrl:null),article:true};
 });
 export function cardHref(card:Card,locale:NativeLocale) {
-  const key=textKey(JSON.stringify([10,card.kind,card.title,card.subtitle,card.label,card.photo,card.version,card.pending])).slice(0,16);
+  const key=textKey(JSON.stringify([11,card.kind,card.title,card.subtitle,card.label,card.photo,card.version,card.pending])).slice(0,16);
   return `${SITE_ORIGIN}/cards/${locale}${card.path==="/"?"/home":card.path}/${key}.jpg`;
 }
 export async function pageMetadata(path?:string):Promise<Metadata>{

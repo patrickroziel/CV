@@ -45,6 +45,7 @@ export function ExperienceSection() {
     removeExperience,
     updateSectionLabels,
     editMode,
+    locale,
     l,
     t,
   } = usePortfolio();
@@ -119,7 +120,7 @@ export function ExperienceSection() {
                               : ""}
                           </p>
                           <p className="mt-1.5 text-xs text-zinc-500">
-                            {formatPeriod(exp.startDate, exp.endDate)}
+                            {formatPeriod(exp.startDate, exp.endDate, locale)}
                           </p>
                         </div>
                         {editMode && (

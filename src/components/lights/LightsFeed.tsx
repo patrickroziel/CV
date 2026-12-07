@@ -1,4 +1,5 @@
 "use client";
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
@@ -141,10 +142,10 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, language:string) {
   if (!iso) return "";
   const value = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onOpen: () => void }) {
@@ -391,13 +392,14 @@ function LightComposer() {
         </label>
       )}
       {error && <p className="mt-2 text-sm text-red-200">{ui(error)}</p>}
-      <button type="submit" disabled={busy} className="mt-3 rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 disabled:opacity-50">{ui(" Publier · ")}{ui(formatDate(today()))}
+      <button type="submit" disabled={busy} className="mt-3 rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 disabled:opacity-50">{ui(" Publier · ")}{ui(formatDate(today(),"fr"))}
       </button>
     </form>
   );
 }
 
-export function LightsFeed() {
+export function LightsFeed({focusId}:{focusId?:string}={}) {
+  const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { data, l, editMode, removeLightNote, updateLightNote, updateSocialPost } = usePortfolio();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
@@ -512,7 +514,7 @@ export function LightsFeed() {
         <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-8 text-sm text-zinc-300">{ui(" Rien dans ce filtre pour l’instant. ")}</p>
       ) : (
         <ol className="grid gap-4">
-          {visible.map((item) => {
+          {(focusId ? items.filter(item=>item.id===focusId) : visible).map((item) => {
             const face = item.kind === "image" || item.kind === "video" || item.kind === "instagram";
             return (
               <li key={item.id} id={item.id} className="overflow-hidden rounded-2xl border border-white/12 bg-black/30">
@@ -526,7 +528,7 @@ export function LightsFeed() {
                 <div className="px-3.5 py-3">
                   <div className="mb-1 flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
                     <span>{item.source ?? (item.kind === "quote" ? "Citation" : item.kind === "x" ? "X" : item.kind === "instagram" ? "Instagram" : "Lights")}</span>
-                    <span className="font-medium normal-case tracking-normal">{ui(formatDate(item.date))}</span>
+                    <span className="font-medium normal-case tracking-normal">{ui(formatDate(item.date,language))}</span>
                   </div>
                   {item.kind === "quote" ? (
                     <QuoteBody item={item} />

@@ -53,6 +53,7 @@ async function run(request:Request,publicationChanged:boolean){
   }
 }
 export function queueEnglish(publicationChanged=false){
+  if(process.env.VERCEL_ENV==="preview" && !process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/"))return;
   if(!blobReady() || (!publicationChanged && Date.now()<nextTry))return;
   try{
     const h=headers();

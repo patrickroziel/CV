@@ -84,7 +84,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   const [pinnedSeries, setPinnedSeries] = useState<string | null>(null);
   const seriesName = (post: SocialPost) => (post.subtitle ? l(post.subtitle).trim() : "");
   const posts = useMemo(() => {
-    const source = !isHydrated && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
+    const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
     return source
       .filter(p => p.universe === "air" && (editMode || p.visible !== false))
       .sort((a,b) => a.order - b.order || b.date.localeCompare(a.date));

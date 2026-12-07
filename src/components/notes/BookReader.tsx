@@ -1,4 +1,5 @@
 "use client";
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
@@ -25,11 +26,11 @@ function sortBookPosts(posts: SocialPost[]) {
     .sort(compareBookChapters);
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, language:string) {
   const raw = iso.length === 10 ? `${iso}T12:00:00` : iso;
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("fr-FR", {
+  return d.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -37,6 +38,7 @@ function formatDate(iso: string) {
 }
 
 export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+  const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { data, editMode, l, isHydrated } = usePortfolio();
 
@@ -86,7 +88,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] tracking-[0.04em] text-cyan-100/50">
             <span>{ui("Livre")}</span>
             <span aria-hidden>·</span>
-            <time dateTime={post.date}>{ui(formatDate(post.date))}</time>
+            <time dateTime={post.date}>{ui(formatDate(post.date,language))}</time>
             {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
           </div>
 

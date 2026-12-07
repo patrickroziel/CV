@@ -1,4 +1,5 @@
 "use client";
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
 import { ArrowLeft, FileDown } from "lucide-react";
@@ -16,14 +17,15 @@ import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publi
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import type { FeaturedEmbed, SocialPost } from "@/lib/types";
 
-function formatDate(iso: string) {
+function formatDate(iso: string, language:string) {
   const date = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("fr-FR", {
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", {
     day: "numeric", month: "long", year: "numeric",
   });
 }
 
 export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+  const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { data, editMode, l, isHydrated } = usePortfolio();
   const fromStore = (data.socialPosts ?? []).find(item => item.id === id && (editMode || item.visible !== false) && item.universe !== "air");
@@ -48,7 +50,7 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
         <PostCover post={post} alt={ui(title)} />
       </div>
       <div className="min-w-0 px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7 md:px-10 md:pb-10">
-        <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
+        <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date,language))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
         <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
         {post.subtitle && <p className="entry-subtitle break-words">{l(post.subtitle)}</p>}
         {!teaser && <NotesFloatingStack postId={post.id} title={ui(title)} subtitle={post.subtitle ? l(post.subtitle) : ""} allParts />}

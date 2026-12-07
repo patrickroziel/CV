@@ -41,6 +41,8 @@ export function invalidatePublicPortfolio() {
     revalidatePath("/notes/[id]", "page");
     revalidatePath("/air/[id]", "page");
     revalidatePath("/g/[slug]", "page");
+    for (const path of ["/fr/notes","/fr/air","/fr/lights","/fr/work"]) revalidatePath(path);
+    for (const path of ["/fr/notes/[id]","/fr/air/[id]","/fr/g/[slug]","/lights/[id]","/fr/lights/[id]"]) revalidatePath(path,"page");
     revalidatePath("/sitemap.xml");
   } catch {
     // Best-effort outside a request.
@@ -49,11 +51,15 @@ export function invalidatePublicPortfolio() {
 
 const readCachedPublicSnapshot = unstable_cache(
   async (): Promise<Snapshot> => {
-    const stored = await readContent();
-    if (stored?.data) return {...stored, data:publicPortfolio(stored.data)};
-    // A preview without its own populated store can read only the site's public feed.
+    const preview = process.env.VERCEL_ENV === "preview";
+    const isolated = process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/");
+    // Ordinary previews have no reason to decrypt or write the production store.
+    if (!preview || isolated) {
+      const stored = await readContent();
+      if (stored?.data) return {...stored, data:publicPortfolio(stored.data)};
+    }
     if (process.env.VERCEL_ENV !== "production") {
-      const response = await fetch("https://patrickroziel.com/api/portfolio",{cache:"no-store",signal:AbortSignal.timeout(9000)});
+      const response = await fetch("https://patrickroziel.com/api/portfolio",{cache:"no-store",signal:AbortSignal.timeout(12000)});
       if (response.ok) {
         const payload = await response.json() as {data?:PortfolioData};
         if(payload.data?.profile && Array.isArray(payload.data.socialPosts))return {data:publicPortfolio(payload.data),revision:0,savedAt:0,writeSeq:0};
