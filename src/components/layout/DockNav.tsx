@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import {
   Briefcase,
   FolderOpen,
@@ -34,6 +35,7 @@ const ICONS: Record<NavItemId, LucideIcon> = {
 };
 
 export function DockNav() {
+  const ui = useEditionCopy();
   const { data, editMode, isHydrated, t, l } = usePortfolio();
   const [hover, setHover] = useState<number | null>(null);
 
@@ -71,7 +73,7 @@ export function DockNav() {
             <Link
               key={item.id}
               href={item.href}
-              title={item.label}
+              title={ui(item.label)}
               onMouseEnter={() => setHover(i)}
               onMouseLeave={() => setHover(null)}
               className={cn(
@@ -81,7 +83,7 @@ export function DockNav() {
             >
               <Icon className="h-5 w-5" />
               <span className="glass-chip pointer-events-none absolute -top-9 rounded-lg px-2 py-0.5 text-[10px] text-zinc-100 opacity-0 transition-opacity group-hover:opacity-100">
-                {item.label}
+                {ui(item.label)}
               </span>
             </Link>
           );
@@ -91,7 +93,7 @@ export function DockNav() {
             <div className="mx-1 h-10 w-px bg-white/20" />
             <Link
               href={gallery.href}
-              title={gallery.label}
+              title={ui(gallery.label)}
               className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/12 text-amber-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] backdrop-blur-md transition hover:bg-amber-400/22"
             >
               <FolderOpen className="h-5 w-5" />

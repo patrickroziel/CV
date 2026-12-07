@@ -1,0 +1,79 @@
+import "server-only";
+import { cache } from "react";
+import type { Metadata } from "next";
+import { editionRequest } from "./edition-request";
+import { editionData } from "./english-data";
+import { getL } from "@/lib/i18n-content";
+import { stripHtml } from "@/lib/sanitize-html";
+import { firstPostLines } from "@/lib/post-excerpt";
+import { getNoteSharePhoto, getPublicNote } from "./notes-sharing";
+import { versionOf } from "./editorial/fingerprint";
+import { textKey } from "@/lib/editions/text";
+import { languageUrl, SITE_ORIGIN, type NativeLocale } from "@/lib/editions/urls";
+import { sectionCopy, type SectionKind } from "@/lib/editions/sections";
+import { collectLightCards } from "@/lib/lights";
+import { youtubeVideoId } from "@/lib/utils";
+import type { EnglishPost } from "@/lib/editions/content";
+
+export type Card = { kind:SectionKind; path:string; title:string; subtitle:string; description:string; label:string; photo?:string|null; version?:string; pending?:boolean; article?:boolean };
+const categories: Record<string,string> = {"Réflexion humaine":"Human reflections", "Essais":"Essays","Musique":"Music","Spiritualité":"Spirituality","Symbolisme":"Symbolism","Livre":"Book","Parcours":"Experiences","Travail":"Work","Droits":"Rights","Fictions":"Fiction"};
+const plain = (s:string) => stripHtml(s).replace(/\s+/g," ").trim();
+const excerpt = (s:string) => {const t=firstPostLines(s,4).join(" ");return t.length>225 ? t.slice(0,222).replace(/\s+\S*$/,"")+"…" : t;};
+const staticKinds:Record<string,keyof typeof sectionCopy> = {"/":"home","/notes":"notes","/work":"work","/air":"air","/lights":"lights","/projets":"projects","/plan-du-site":"map"};
+export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Card|null> => {
+  const section = staticKinds[path];
+  if(section) {
+    const [title,subtitle,description] = sectionCopy[section][locale];
+    return {kind:section,path,title,subtitle,description,label:section==="work"?"Work":section==="home"?"Patrick Roziel":"Patrick Roziel"};
+  }
+  const route=path.match(/^\/(notes|air|g|lights|projets|devis)\/([\w-]{1,180})$/);
+  if(!route)return null;
+  const [,kind,id]=route;
+  const data=await editionData(locale);
+  if(kind==="notes" || kind==="air"){
+    const post:EnglishPost|undefined=data.socialPosts.find(p=>p.id===id && (p.universe==="air")===(kind==="air"));
+    const original=await getPublicNote(id);
+    if(!post || !original)return null;
+    const pending=locale==="en" && post.editionState==="pending";
+    const title=plain(getL(post.title,locale)) || (locale==="en"?"English edition in preparation":"Publication");
+    const subtitle=plain(getL(kind==="air"?post.articleSubtitle??post.subtitle:post.subtitle,locale));
+    const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"Read the French original while the English edition is being prepared.":"Une publication de Patrick Roziel.");
+    const cat=post.category || "Notes";
+    const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
+    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
+  }
+  if(kind==="g"){
+    const page=data.ghostPages?.find(p=>p.slug===id && p.visible);
+    return page?{kind:"ghost",path,title:page.title,subtitle:"",description:excerpt(getL(page.body,locale)),label:"Patrick Roziel",article:true}:null;
+  }
+  if(kind==="projets"){
+    const p=data.projects.find(p=>p.id===id);
+    if(!p)return null;
+    const yt=youtubeVideoId(p.videoUrl||"");
+    return {kind:"projects",path,title:plain(getL(p.title,locale)),subtitle:"",description:excerpt(getL(p.description,locale)),label:"Work",photo:p.image?.startsWith("https://")?p.image:yt?`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`:null};
+  }
+  if(kind==="devis"){
+    const p=data.quotes?.services.find(s=>s.id===id && s.show);
+    return p?{kind:"work",path,title:plain(getL(p.pageTitle,locale)),subtitle:"",description:excerpt(getL(p.pageIntro,locale)),label:"Work"}:null;
+  }
+  const item=collectLightCards({notes:data.lightNotes,posts:data.socialPosts,projects:data.projects,features:data.featureVideos,showreel:data.mainShowreel,titleOf:(v,f)=>v?plain(getL(v,locale)):f}).find(x=>x.id===id);
+  if(!item)return null;
+  return {kind:item.kind==="video"?"video":item.kind==="image"?"image":"lights",path,title:(item.text||item.author||"Lights").slice(0,160),subtitle:item.author,description:item.text||sectionCopy.lights[locale][2],label:"Lights",photo:item.thumb || (item.kind==="image"?item.mediaUrl:null),article:true};
+});
+export function cardHref(card:Card,locale:NativeLocale) {
+  const key=textKey(JSON.stringify([10,card.kind,card.title,card.subtitle,card.label,card.photo,card.version,card.pending])).slice(0,16);
+  return `${SITE_ORIGIN}/cards/${locale}${card.path==="/"?"/home":card.path}/${key}.jpg`;
+}
+export async function pageMetadata(path?:string):Promise<Metadata>{
+  const {locale,path:requested}=await editionRequest();
+  const actual=path || requested;
+  const card=await cardFor(actual,locale);
+  if(!card)return {title:locale==="en"?"Page unavailable":"Page indisponible",robots:{index:false,follow:false}};
+  const url=SITE_ORIGIN+languageUrl(actual,locale);
+  const title=card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
+  const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
+  return {title,description:card.description,alternates:{canonical:url,languages:{en:SITE_ORIGIN+languageUrl(actual,"en"),fr:SITE_ORIGIN+languageUrl(actual,"fr"),"x-default":SITE_ORIGIN+actual}},
+    robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,
+    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url,title,description:card.description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
+    twitter:{card:"summary_large_image",title,description:card.description,images:[image]}};
+}

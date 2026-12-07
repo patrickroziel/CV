@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { ArrowLeft, EyeOff, Plus } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { EditGate } from "@/components/shared/EditGate";
@@ -24,6 +25,7 @@ import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function ProjetsPage() {
+  const ui = useEditionCopy();
   const { data, addProject, updateProject, editMode, l } = usePortfolio();
   const { showHiddenBadge, publicVisible } =
     useSectionVisible("gallery");
@@ -50,28 +52,22 @@ export default function ProjetsPage() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {showHiddenBadge && (
           <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-100">
-            <EyeOff className="h-3 w-3" />
-            Masquée — visible uniquement en Mode Édition
-          </div>
+            <EyeOff className="h-3 w-3" />{ui(" Masquée — visible uniquement en Mode Édition ")}</div>
         )}
         <Link
           href={publicVisible ? "/#projects" : "/"}
           className="mb-6 inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-teal-300"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Retour au portfolio
-        </Link>
+          <ArrowLeft className="h-4 w-4" />{ui(" Retour au portfolio ")}</Link>
 
         <SectionHeading
           eyebrow={galleryLabel}
-          title="Tous les projets"
-          description="Filtrez par tag et explorez le détail de chaque réalisation."
+          title={ui("Tous les projets")}
+          description={ui("Filtrez par tag et explorez le détail de chaque réalisation.")}
           action={
             <EditGate>
               <Button onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
-                Ajouter
-              </Button>
+                <Plus className="h-4 w-4" />{ui(" Ajouter ")}</Button>
             </EditGate>
           }
         />
@@ -86,9 +82,7 @@ export default function ProjetsPage() {
                 ? "bg-teal-300 text-zinc-950"
                 : "bg-white/10 text-zinc-300 hover:bg-white/15"
             )}
-          >
-            Tout
-          </button>
+          >{ui(" Tout ")}</button>
           {allTags.map((t) => (
             <button
               key={t}
@@ -101,15 +95,13 @@ export default function ProjetsPage() {
                   : "bg-white/10 text-zinc-300 hover:bg-white/15"
               )}
             >
-              {t}
+              {ui(t)}
             </button>
           ))}
         </GlassCard>
 
         {filtered.length === 0 ? (
-          <p className="py-16 text-center text-zinc-400">
-            Aucun projet pour le moment.
-          </p>
+          <p className="py-16 text-center text-zinc-400">{ui(" Aucun projet pour le moment. ")}</p>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((project, i) => (
@@ -127,7 +119,7 @@ export default function ProjetsPage() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouveau projet</DialogTitle>
+            <DialogTitle>{ui("Nouveau projet")}</DialogTitle>
           </DialogHeader>
           <ProjectForm
             onSubmit={(values: ProjectFormValues) => {
@@ -143,7 +135,7 @@ export default function ProjetsPage() {
       <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Modifier le projet</DialogTitle>
+            <DialogTitle>{ui("Modifier le projet")}</DialogTitle>
           </DialogHeader>
           {editing && (
             <ProjectForm

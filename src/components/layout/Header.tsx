@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
 import { Eye, FileDown, ImageIcon, Pencil } from "lucide-react";
@@ -13,6 +14,7 @@ import { GhostPagesButton } from "@/components/ghost/GhostPagesButton";
 import { TipsLink } from "@/components/layout/SupportBar";
 
 export function Header() {
+  const ui = useEditionCopy();
   const { editMode, setEditMode, editAllowed, cloudStatus, data, showToast } = usePortfolio();
   const universe = useUniverse();
   const isNotes = universe === "medias";
@@ -24,7 +26,7 @@ export function Header() {
     <header data-editing={editMode ? "true" : undefined} className="no-print fixed inset-x-0 top-0 z-40 border-b border-cyan-100/10 bg-[#031014]/55 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.04)] backdrop-blur-2xl supports-[backdrop-filter]:bg-[#031014]/42">
       {editMode && (
         <div className="border-b border-cyan-200/10 bg-cyan-200/[0.08] px-3 py-0.5 text-center text-[10px] font-medium leading-tight text-cyan-50/80 sm:px-4 sm:py-1.5 sm:text-[11px]">
-          {cloudStatus === "local" ? "Mode édition · sauvegarde locale" : cloudStatus === "saved" ? "Mode édition · synchronisé dans le cloud" : cloudStatus === "saving" ? "Mode édition · sauvegarde en cours…" : "Mode édition · enregistrement non abouti, réessaie"}
+          {ui(cloudStatus === "local" ? "Mode édition · sauvegarde locale" : cloudStatus === "saved" ? "Mode édition · synchronisé dans le cloud" : cloudStatus === "saving" ? "Mode édition · sauvegarde en cours…" : "Mode édition · enregistrement non abouti, réessaie")}
         </div>
       )}
 
@@ -38,22 +40,22 @@ export function Header() {
           <SiteTranslator />
           <EditGate>
             {!isNotes && !isAir && !isLights && (
-              <Button variant="ghost" size="sm" onClick={() => setWallpaperOpen(true)} title="Changer le fond de Work">
+              <Button variant="ghost" size="sm" onClick={() => setWallpaperOpen(true)} title={ui("Changer le fond de Work")}>
                 <ImageIcon className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Fond</span>
+                <span className="hidden lg:inline">{ui("Fond")}</span>
               </Button>
             )}
             <Button
               variant="ghost"
               size="sm"
-              title="Exporter tout le contenu, brouillons inclus"
+              title={ui("Exporter tout le contenu, brouillons inclus")}
               onClick={() => {
                 downloadPortfolioSnapshot(data);
                 showToast("Export JSON téléchargé · brouillons inclus");
               }}
             >
               <FileDown className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Exporter</span>
+              <span className="hidden lg:inline">{ui("Exporter")}</span>
             </Button>
           </EditGate>
 
@@ -65,11 +67,11 @@ export function Header() {
               size="sm"
               onClick={() => setEditMode(!editMode)}
               className="gap-1.5"
-              title={editMode ? "Quitter" : "Modifier"}
-              aria-label={editMode ? "Quitter le mode édition" : "Modifier"}
+              title={ui(editMode ? "Quitter" : "Modifier")}
+              aria-label={ui(editMode ? "Quitter le mode édition" : "Modifier")}
             >
               {editMode ? (
-                <><Eye className="h-3.5 w-3.5" /><span className="hidden lg:inline">Quitter</span></>
+                <><Eye className="h-3.5 w-3.5" /><span className="hidden lg:inline">{ui("Quitter")}</span></>
               ) : (
                 <Pencil className="h-3.5 w-3.5" />
               )}

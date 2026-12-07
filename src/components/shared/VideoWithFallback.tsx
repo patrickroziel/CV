@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import {
   forwardRef,
@@ -27,6 +28,7 @@ export function VideoFallbackSurface({
   iconClassName?: string;
   alt?: string;
 }) {
+  const ui = useEditionCopy();
   const src = imageUrl?.trim() || null;
   return (
     <div
@@ -40,7 +42,7 @@ export function VideoFallbackSurface({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt={alt}
+          alt={ui(alt)}
           className="h-full w-full object-cover"
           draggable={false}
         />

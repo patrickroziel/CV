@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { isHeldMediaUrl } from "@/lib/blob-upload";
@@ -18,6 +19,7 @@ export function PostCover({
   alt?: string;
   className?: string;
 }) {
+  const ui = useEditionCopy();
   const frame = cn(
     "relative aspect-[3/2] w-full overflow-hidden bg-black/30 sm:aspect-[16/9] lg:aspect-[16/7]",
     className,
@@ -42,12 +44,12 @@ export function PostCover({
   return (
     <div className={frame}>
       {motion ? (
-        <CoverMotion videoUrl={motion} posterUrl={src && !isHeldMediaUrl(src) ? src : null} alt={alt} />
+        <CoverMotion videoUrl={motion} posterUrl={src && !isHeldMediaUrl(src) ? src : null} alt={ui(alt)} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={displayImageUrl(src!, 1200)}
-          alt={alt}
+          alt={ui(alt)}
           loading="eager"
           decoding="async"
           className="h-full w-full object-cover"

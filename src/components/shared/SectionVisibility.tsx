@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { EyeOff } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -39,6 +40,7 @@ export function SectionVisibility({
   children,
   className,
 }: SectionVisibilityProps) {
+  const ui = useEditionCopy();
   const { shouldRender, showHiddenBadge } = useSectionVisible(id);
 
   if (!shouldRender) return null;
@@ -54,9 +56,7 @@ export function SectionVisibility({
             "text-amber-100 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.5)] backdrop-blur-md"
           )}
         >
-          <EyeOff className="h-3 w-3" />
-          Masquée
-        </div>
+          <EyeOff className="h-3 w-3" />{ui(" Masquée ")}</div>
       )}
       {showHiddenBadge && (
         <div
@@ -64,7 +64,7 @@ export function SectionVisibility({
           aria-hidden
         />
       )}
-      <div className={cn(showHiddenBadge && "relative z-[2]")}>{children}</div>
+      <div className={cn(showHiddenBadge && "relative z-[2]")}>{ui(children)}</div>
     </div>
   );
 }

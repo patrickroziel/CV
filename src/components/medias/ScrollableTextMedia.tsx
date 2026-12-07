@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -11,6 +12,7 @@ import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
  * Only an unusually long block scrolls, and it never prints a scroll instruction.
  */
 export function ScrollableTextMedia({ title, body, format }: { title: string; body: string; format?: "rich" }) {
+  const ui = useEditionCopy();
   const bodyRef = useRef<HTMLDivElement>(null);
   const label = title.trim();
   const portfolio = useOptionalPortfolio();
@@ -48,11 +50,11 @@ export function ScrollableTextMedia({ title, body, format }: { title: string; bo
   return (
     <figure className="text-media-card">
       <div ref={bodyRef} className="scrollable-text-media__body">
-        {label ? <p className="text-media-card__title">{label}</p> : null}
+        {label ? <p className="text-media-card__title">{ui(label)}</p> : null}
         {format === "rich" ? (
           <RichHtml html={body} className="text-media-card__copy min-w-0 break-words [&_p]:whitespace-pre-wrap" />
         ) : (
-          <div className="text-media-card__copy whitespace-pre-wrap break-words">{body}</div>
+          <div className="text-media-card__copy whitespace-pre-wrap break-words">{ui(body)}</div>
         )}
       </div>
     </figure>

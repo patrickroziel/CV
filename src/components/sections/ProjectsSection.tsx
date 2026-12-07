@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { ArrowRight, Plus } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { EditGate } from "@/components/shared/EditGate";
@@ -22,6 +23,7 @@ import { ProjectCard } from "@/components/projects/ProjectCard";
 import type { Project } from "@/lib/types";
 
 export function ProjectsSection() {
+  const ui = useEditionCopy();
   const { data, addProject, updateProject, updateSectionLabels, t } =
     usePortfolio();
   const [createOpen, setCreateOpen] = useState(false);
@@ -39,7 +41,7 @@ export function ProjectsSection() {
           onEyebrowChange={(projectsEyebrow) =>
             updateSectionLabels({ projectsEyebrow })
           }
-          title={t("sections.projectsTitle")}
+          title={ui(t("sections.projectsTitle"))}
           descriptionFallback={t("sections.projectsDesc")}
           action={
             <div className="flex flex-wrap gap-2">
@@ -60,7 +62,7 @@ export function ProjectsSection() {
         />
 
         {preview.length === 0 ? (
-          <p className="py-12 text-center text-zinc-400">Aucun projet.</p>
+          <p className="py-12 text-center text-zinc-400">{ui("Aucun projet.")}</p>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {preview.map((project, i) => (
@@ -78,7 +80,7 @@ export function ProjectsSection() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouveau projet</DialogTitle>
+            <DialogTitle>{ui("Nouveau projet")}</DialogTitle>
           </DialogHeader>
           <ProjectForm
             onSubmit={(values: ProjectFormValues) => {
@@ -94,7 +96,7 @@ export function ProjectsSection() {
       <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Modifier le projet</DialogTitle>
+            <DialogTitle>{ui("Modifier le projet")}</DialogTitle>
           </DialogHeader>
           {editing && (
             <ProjectForm

@@ -1,4 +1,7 @@
 import sharp from "sharp";
+import {cardFor} from "@/lib/server/share-edition";
+import {cardResponse} from "@/lib/og/edition-card";
+import {canonicalSiteLanguage} from "@/lib/site-translation";
 import { getNoteSharePhoto, getNoteShareText, getPublicNote } from "@/lib/server/notes-sharing";
 import { requestedShareLanguage, translateShareText } from "@/lib/server/share-locale";
 import { getL } from "@/lib/i18n-content";
@@ -54,6 +57,14 @@ export async function GET(
   const post = await getPublicNote(id);
   if (!post) return new Response("Publication indisponible", { status: 404 });
 
+  const query = new URL(request.url).searchParams;
+  const selected = canonicalSiteLanguage(query.get("lang")) || "en-US";
+  if(selected==="en-US" || selected==="fr"){
+    const locale=selected==="fr"?"fr":"en";
+    const card=await cardFor("/"+(post.universe==="air"?"air":"notes")+"/"+id,locale);
+    if(!card)return new Response(null,{status:404});
+    return cardResponse(card,locale,query.get("format")==="story");
+  }
   const french = getNoteShareText(post);
   const requestUrl = new URL(request.url);
   const story = requestUrl.searchParams.get("format") === "story";

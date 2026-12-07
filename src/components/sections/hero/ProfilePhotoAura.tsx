@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export function ProfilePhotoAura({
   className,
   children,
 }: ProfilePhotoAuraProps) {
+  const ui = useEditionCopy();
   const reduce = useReducedMotion();
   const initials =
     name
@@ -82,19 +84,19 @@ export function ProfilePhotoAura({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photo}
-            alt={name}
+            alt={ui(name)}
             className="h-full w-full object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-4xl font-bold text-zinc-600">
-            {initials}
+            {ui(initials)}
           </div>
         )}
         <div className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_28px_rgba(0,0,0,0.4)]" />
         <div className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/15" />
       </div>
 
-      {children}
+      {ui(children)}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import {trackEnglishReviews} from "../english-review";
 import { z } from "zod";
 import sanitizeHtml from "sanitize-html";
 import { parseDocument } from "htmlparser2";
@@ -278,5 +279,5 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
   const replace = mediaIdSet(changeReplace, replacements.map((item) => item.id));
   applyInlineEdits(after, before, remove, replacements);
   validateNewMedia(after, before, { remove, replace });
-  return { before, after };
+  return { before, after:trackEnglishReviews(before,after) };
 }

@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { AirIcon, WaterIcon, WoodIcon } from "@/components/layout/universe-icons";
@@ -35,6 +36,7 @@ const items = [
 ];
 
 export function UniversesBanner() {
+  const ui = useEditionCopy();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -115,16 +117,16 @@ export function UniversesBanner() {
                     )}
                     <Link
                       href={item.href}
-                      title={item.hint}
+                      title={ui(item.hint)}
                       onClick={() => trackClick(item.label)}
                       className="group flex items-center gap-2 rounded-full px-2.5 py-1.5 transition-all duration-200 hover:bg-white/[0.06] sm:px-3"
                     >
                       <Icon className={cn("h-3.5 w-3.5 shrink-0 opacity-80", item.accent)} />
                       <span className="text-[12px] font-medium tracking-tight text-zinc-100 sm:text-[13px]">
-                        {item.label}
+                        {ui(item.label)}
                       </span>
                       <span className="hidden text-[11px] font-normal tracking-tight text-zinc-500/90 transition group-hover:text-zinc-300 xl:inline">
-                        {item.hint}
+                        {ui(item.hint)}
                       </span>
                     </Link>
                   </span>
@@ -135,7 +137,7 @@ export function UniversesBanner() {
             <button
               type="button"
               onClick={dismiss}
-              aria-label="Fermer la bannière"
+              aria-label={ui("Fermer la bannière")}
               className="relative ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-500/80 transition hover:bg-white/8 hover:text-zinc-300"
             >
               <X className="h-3 w-3" />

@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useCallback, useRef, useState } from "react";
 import {
@@ -149,6 +150,7 @@ function LanguageCard({
   onDelete: () => void;
   totalCount?: number;
 }) {
+  const ui = useEditionCopy();
   const { l } = usePortfolio();
   void totalCount;
 
@@ -183,7 +185,7 @@ function LanguageCard({
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-3xl shadow-inner"
             aria-hidden
           >
-            {flag}
+            {ui(flag)}
           </div>
 
           <div className="min-w-0 pt-0.5">
@@ -191,9 +193,7 @@ function LanguageCard({
               {l(lang.name)}
             </h3>
 
-            <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-zinc-600">
-              Niveau
-            </p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-zinc-600">{ui(" Niveau ")}</p>
 
             <p className="mt-1.5 text-sm leading-6 text-zinc-400">
               {level || "Niveau à préciser"}
@@ -206,6 +206,7 @@ function LanguageCard({
 }
 
 export function LanguagesSection() {
+  const ui = useEditionCopy();
   const {
     data,
     addLanguage,
@@ -455,10 +456,10 @@ export function LanguagesSection() {
           onEyebrowChange={(languagesEyebrow) =>
             updateSectionLabels({ languagesEyebrow })
           }
-          title={t("sections.languagesTitle")}
+          title={ui(t("sections.languagesTitle"))}
           description={
-            data.sectionLabels?.languagesDescription ??
-            DEFAULT_SECTION_LABELS.languagesDescription
+            ui(data.sectionLabels?.languagesDescription ??
+            DEFAULT_SECTION_LABELS.languagesDescription)
           }
           onDescriptionChange={(languagesDescription) =>
             updateSectionLabels({ languagesDescription })
@@ -514,31 +515,29 @@ export function LanguagesSection() {
       >
         <DialogContent size="form">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier la langue" : "Ajouter une langue"}</DialogTitle>
+            <DialogTitle>{ui(editing ? "Modifier la langue" : "Ajouter une langue")}</DialogTitle>
           </DialogHeader>
 
           <div className="grid gap-4">
             <LocalizedField
-              label="Langue"
+              label={ui("Langue")}
               value={name}
               onChange={setName}
-              placeholder="Français"
+              placeholder={ui("Français")}
             />
             <LocalizedField
-              label="Niveau / explication"
+              label={ui("Niveau / explication")}
               value={level}
               onChange={setLevel}
-              placeholder="Ex. Courant"
+              placeholder={ui("Ex. Courant")}
             />
-            <p className="text-[11px] leading-relaxed text-zinc-500">
-              Les anciens réglages visuels sont conservés, mais ils ne sont plus proposés dans l’éditeur.
-            </p>
-            {error && <p className="text-sm text-red-400">{error}</p>}
+            <p className="text-[11px] leading-relaxed text-zinc-500">{ui(" Les anciens réglages visuels sont conservés, mais ils ne sont plus proposés dans l’éditeur. ")}</p>
+            {error && <p className="text-sm text-red-400">{ui(error)}</p>}
           </div>
 
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setOpen(false)}>Annuler</Button>
-            <Button onClick={() => void handleSave()}>Enregistrer</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>{ui("Annuler")}</Button>
+            <Button onClick={() => void handleSave()}>{ui("Enregistrer")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

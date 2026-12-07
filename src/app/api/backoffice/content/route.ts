@@ -1,3 +1,4 @@
+import {queueEnglish} from "@/lib/server/english-jobs";
 import { NextResponse } from "next/server";
 import type { PortfolioData } from "@/lib/types";
 import { isBackofficeAdmin, validateOrigin } from "@/lib/server/backoffice-auth";
@@ -6,7 +7,7 @@ import { BlobConflictError } from "@/lib/server/json-blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 10;
+export const maxDuration = 60;
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function GET() {
@@ -50,6 +51,7 @@ export async function PUT(request: Request) {
   } catch { return NextResponse.json({ error: "Données ou révision invalides." }, { status: 400, headers }); }
   try {
     const saved = await savePortfolio(data, revision, incomingSeq);
+    queueEnglish(true);
     return NextResponse.json({ revision: saved.revision, writeSeq: saved.writeSeq, stale: saved.stale }, { headers });
   } catch (error) {
     if (error instanceof BlobConflictError) return NextResponse.json({ error: error.message }, { status: 409, headers });

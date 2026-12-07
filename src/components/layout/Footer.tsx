@@ -1,12 +1,14 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { useUniverse } from "@/components/layout/UniverseSwitch";
 import { ContactButton } from "@/components/layout/ContactButton";
 import { cn } from "@/lib/utils";
 
 export function Footer() {
+  const ui = useEditionCopy();
   const { data, resetToDefaults, editMode } = usePortfolio();
   const universe = useUniverse();
   const year = new Date().getFullYear();
@@ -30,14 +32,14 @@ export function Footer() {
       )}
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 sm:px-6">
-        <nav aria-label="Liens principaux" className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+        <nav aria-label={ui("Liens principaux")} className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className="transition hover:text-teal-300"
             >
-              {link.label}
+              {ui(link.label)}
             </Link>
           ))}
         </nav>
@@ -45,8 +47,8 @@ export function Footer() {
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
           <ContactButton />
           <p className="text-xs text-zinc-500">
-            © {year} {name}
-            {universe === "medias" ? " · Notes" : universe === "air" ? " · Scope" : universe === "lights" ? " · Lights" : " · Work"}
+            © {ui(year)} {ui(name)}
+            {ui(universe === "medias" ? " · Notes" : universe === "air" ? " · Scope" : universe === "lights" ? " · Lights" : " · Work")}
           </p>
         </div>
 
@@ -63,9 +65,7 @@ export function Footer() {
               }
             }}
             className="text-left text-xs text-zinc-600 transition-colors hover:text-zinc-400"
-          >
-            Réinitialiser les données
-          </button>
+          >{ui(" Réinitialiser les données ")}</button>
         )}
       </div>
     </footer>

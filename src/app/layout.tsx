@@ -1,3 +1,5 @@
+import type {EnglishPost} from "@/lib/editions/content";
+import {queueEnglish} from "@/lib/server/english-jobs";
 import type { Metadata } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
 import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
@@ -6,6 +8,10 @@ import { SiteChrome } from "@/components/layout/SiteChrome";
 import { SiteJsonLd } from "@/components/seo/JsonLd";
 import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { Analytics } from "@vercel/analytics/next";
+import { EditionProvider } from "@/components/i18n/EditionLink";
+import { editionRequest } from "@/lib/server/edition-request";
+import { editionData, navigationData } from "@/lib/server/english-data";
+import { universeFromPath } from "@/lib/universe";
 import "./globals.css";
 import "./article-typography.css";
 
@@ -21,59 +27,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(NOTES_ORIGIN),
-  title: {
-    default: "Patrick Roziel — Monteur vidéo, Motion Design & Notes",
-    template: "%s",
-  },
-  description:
-    "Patrick Roziel, monteur vidéo et motion designer à La Courneuve (93). Notes, Scope et Work : écrits, décryptages, portfolio de montage et motion design.",
-  keywords: ["monteur vidéo", "motion design", "montage vidéo", "Patrick Roziel", "La Courneuve", "portfolio", "contenus digitaux"],
-  applicationName: "Patrick Roziel",
-  authors: [{ name: "Patrick Roziel", url: NOTES_ORIGIN }],
-  creator: "Patrick Roziel",
-  category: "portfolio",
-  verification: {
-    google: "NLj8M7f3PPPdLcBNph-KpFeT-0d1wKJY93jyC7BTHoM",
-  },
-  robots: { index: true, follow: true },
-  openGraph: {
-    type: "website",
-    locale: "fr_FR",
-    siteName: "Patrick Roziel",
-    url: NOTES_ORIGIN,
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "Patrick Roziel — Notes, Scope et Work",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    creator: "@patwithnoE",
-    images: ["/twitter-image"],
-  },
+  metadataBase: new URL(NOTES_ORIGIN), title: "Patrick Roziel", applicationName:"Patrick Roziel",
+  authors:[{name:"Patrick Roziel",url:NOTES_ORIGIN}], creator:"Patrick Roziel",
+  verification:{google:"NLj8M7f3PPPdLcBNph-KpFeT-0d1wKJY93jyC7BTHoM"}
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, language, path } = await editionRequest();
+  const data = await editionData(locale);
+  if(locale==="en" && data.socialPosts.some(p=>(p as EnglishPost).editionState==="pending"))queueEnglish();
+  const initialData = navigationData(data);
   return (
-    <html lang="fr" className="dark">
+    <html lang={locale} className="dark" data-universe={universeFromPath(path)}>
       <body
         className={`${workSans.variable} ${geistMono.variable} min-h-screen bg-zinc-950 text-zinc-50 antialiased`}
       >
-        <SiteJsonLd />
-        <PortfolioProvider>
+        <SiteJsonLd locale={locale} />
+        <EditionProvider value={language}><PortfolioProvider key={language} initialData={initialData} initialLocale={locale}>
           <SkillDetailProvider>
             <SiteChrome>{children}</SiteChrome>
           </SkillDetailProvider>
-        </PortfolioProvider>
+        </PortfolioProvider></EditionProvider>
         <Analytics />
       </body>
     </html>

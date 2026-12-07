@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +20,7 @@ const ITEMS: { id: NavItemId; target: string; icon: typeof Mail }[] = [
 ];
 
 export function WorkCategoryDock() {
+  const ui = useEditionCopy();
   const { data, editMode, l, t } = usePortfolio();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [current, setCurrent] = useState("showreel");
@@ -52,7 +54,7 @@ export function WorkCategoryDock() {
   if (!slot || !visible.length) return null;
 
   return createPortal(
-    <nav className="air-float-bar section-dock work-category-dock" aria-label="Catégories Work">
+    <nav className="air-float-bar section-dock work-category-dock" aria-label={ui("Catégories Work")}>
       {visible.map((item) => {
         const Icon = item.icon;
         const label = l((data.nav ?? DEFAULT_NAV)[item.id]?.label).trim() || t(`nav.${item.id}`);
@@ -62,8 +64,8 @@ export function WorkCategoryDock() {
             key={item.id}
             href={`#${item.target}`}
             className={`dock-icon${active ? " is-on" : ""}`}
-            aria-label={label}
-            title={label}
+            aria-label={ui(label)}
+            title={ui(label)}
             aria-current={active ? "true" : undefined}
             onClick={(event) => {
               event.preventDefault();

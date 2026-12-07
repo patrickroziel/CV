@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 export function AirTagTicker({
   tags,
@@ -11,6 +12,7 @@ export function AirTagTicker({
   onToggle: (tag: string) => void;
   onClear: () => void;
 }) {
+  const ui = useEditionCopy();
   if (!tags.length) return null;
   const once = tags.length < 14
     ? Array.from({ length: Math.ceil(14 / tags.length) }, () => tags).flat()
@@ -23,17 +25,13 @@ export function AirTagTicker({
       className="air-tag-ticker fixed inset-x-0 z-50 border-y border-white/15 bg-[#071018]/95 text-white backdrop-blur-xl"
     >
       <div className="flex h-11 items-center">
-        <span className="shrink-0 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">
-          Tags
-        </span>
+        <span className="shrink-0 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">{ui(" Tags ")}</span>
         {activeTag ? (
           <button
             type="button"
             onClick={onClear}
             className="mr-1 inline-flex h-7 shrink-0 items-center rounded-full border border-white/20 bg-white/[0.06] px-3 text-[0.72rem] font-medium text-white/80 hover:bg-white/10"
-          >
-            Tout
-          </button>
+          >{ui(" Tout ")}</button>
         ) : null}
         <div className="min-w-0 flex-1 overflow-hidden">
           <div
@@ -54,7 +52,7 @@ export function AirTagTicker({
                       : "border-white/15 bg-white/[0.04] text-zinc-200 hover:border-white/28 hover:bg-white/[0.08]"
                   }`}
                 >
-                  {tag}
+                  {ui(tag)}
                 </button>
               );
             })}

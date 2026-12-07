@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import type { FeaturedEmbed } from "@/lib/types";
@@ -19,6 +20,7 @@ function ViewportYouTube({ id, title, autoplay }: {
   title: string;
   autoplay: boolean;
 }) {
+  const ui = useEditionCopy();
   const host = useRef<HTMLDivElement>(null);
   const [visibleRatio, setVisibleRatio] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -56,7 +58,7 @@ function ViewportYouTube({ id, title, autoplay }: {
       {started ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&autoplay=1&mute=1&controls=1`}
-          title={title || "Vidéo YouTube"}
+          title={ui(title || "Vidéo YouTube")}
           className="absolute inset-0 h-full w-full border-0"
           loading="eager"
           allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -67,7 +69,7 @@ function ViewportYouTube({ id, title, autoplay }: {
         <button
           type="button"
           onClick={() => setStarted(true)}
-          aria-label="Lire la vidéo YouTube sans le son"
+          aria-label={ui("Lire la vidéo YouTube sans le son")}
           className="group absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-black text-white"
         >
           <img
@@ -79,7 +81,7 @@ function ViewportYouTube({ id, title, autoplay }: {
           <span className="relative flex h-14 w-20 items-center justify-center rounded-2xl bg-red-600 shadow-xl transition-transform group-hover:scale-105">
             <Play className="h-7 w-7 fill-white" aria-hidden="true" />
           </span>
-          <span className="sr-only">Vidéo silencieuse au démarrage, son activable dans le lecteur</span>
+          <span className="sr-only">{ui("Vidéo silencieuse au démarrage, son activable dans le lecteur")}</span>
         </button>
       )}
     </div>
@@ -87,6 +89,7 @@ function ViewportYouTube({ id, title, autoplay }: {
 }
 
 function ViewportVimeo({ url, title, autoplay }: { url: string; title: string; autoplay: boolean }) {
+  const ui = useEditionCopy();
   const host = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   const thumb = vimeoThumb(url);
@@ -111,7 +114,7 @@ function ViewportVimeo({ url, title, autoplay }: { url: string; title: string; a
       {started && src ? (
         <iframe
           src={src}
-          title={title || "Vidéo Vimeo"}
+          title={ui(title || "Vidéo Vimeo")}
           className="absolute inset-0 h-full w-full border-0"
           loading="eager"
           allow="autoplay; fullscreen; picture-in-picture"
@@ -119,7 +122,7 @@ function ViewportVimeo({ url, title, autoplay }: { url: string; title: string; a
           allowFullScreen
         />
       ) : (
-        <button type="button" onClick={() => setStarted(true)} aria-label="Lire la vidéo Vimeo" className="group absolute inset-0 flex h-full w-full items-center justify-center bg-black text-white">
+        <button type="button" onClick={() => setStarted(true)} aria-label={ui("Lire la vidéo Vimeo")} className="group absolute inset-0 flex h-full w-full items-center justify-center bg-black text-white">
           {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70" />}
           <span className="relative flex h-14 w-20 items-center justify-center rounded-2xl bg-[#1ab7ea] shadow-xl transition-transform group-hover:scale-105">
             <Play className="h-7 w-7 fill-white" aria-hidden="true" />
@@ -131,6 +134,7 @@ function ViewportVimeo({ url, title, autoplay }: { url: string; title: string; a
 }
 
 function SimpleVideoPlayer({ url, title, poster }: { url: string; title: string; poster?: string }) {
+  const ui = useEditionCopy();
   return (
     <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
       <video
@@ -140,10 +144,8 @@ function SimpleVideoPlayer({ url, title, poster }: { url: string; title: string;
         preload={poster ? "none" : "metadata"}
         playsInline
         className="absolute inset-0 h-full w-full object-contain"
-        title={title || "Vidéo"}
-      >
-        Votre navigateur ne supporte pas la lecture vidéo.
-      </video>
+        title={ui(title || "Vidéo")}
+      >{ui(" Votre navigateur ne supporte pas la lecture vidéo. ")}</video>
     </div>
   );
 }
@@ -153,6 +155,7 @@ export function FeaturedMedia({ media, title, autoplay = true }: {
   title: string;
   autoplay?: boolean;
 }) {
+  const ui = useEditionCopy();
   const featured = normalizeFeaturedEmbed(media);
   if (!featured) return null;
 
@@ -161,24 +164,24 @@ export function FeaturedMedia({ media, title, autoplay = true }: {
       return <WorkInProgress className="aspect-video max-h-[420px] w-full rounded-2xl" />;
     }
     return <div className="relative aspect-video w-full max-h-[420px] overflow-hidden rounded-2xl border border-white/10 bg-black/30">
-      <img src={displayImageUrl(featured.url, 1200)} alt={title || "Image intégrée"} loading="eager" decoding="async"
+      <img src={displayImageUrl(featured.url, 1200)} alt={ui(title || "Image intégrée")} loading="eager" decoding="async"
         className="absolute inset-0 h-full w-full object-cover object-center" />
     </div>;
   }
   if (featured.type === "x") {
     return (
       <div className="w-full">
-        <XEmbed url={featured.url} title={title || "Post X"} />
+        <XEmbed url={featured.url} title={ui(title || "Post X")} />
       </div>
     );
   }
   if (featured.type === "vimeo") {
     const video = vimeoVideo(featured.url);
-    return video ? <ViewportVimeo key={video.id} url={featured.url} title={title} autoplay={autoplay} /> : null;
+    return video ? <ViewportVimeo key={video.id} url={featured.url} title={ui(title)} autoplay={autoplay} /> : null;
   }
   if (featured.type === "video") {
-    return <SimpleVideoPlayer url={featured.url} title={title} poster={featured.posterUrl} />;
+    return <SimpleVideoPlayer url={featured.url} title={ui(title)} poster={featured.posterUrl} />;
   }
   const id = new URL(featured.url).searchParams.get("v");
-  return id ? <ViewportYouTube key={id} id={id} title={title} autoplay={autoplay} /> : null;
+  return id ? <ViewportYouTube key={id} id={id} title={ui(title)} autoplay={autoplay} /> : null;
 }

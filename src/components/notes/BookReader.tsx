@@ -1,6 +1,7 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { useMemo } from "react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -36,6 +37,7 @@ function formatDate(iso: string) {
 }
 
 export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+  const ui = useEditionCopy();
   const { data, editMode, l, isHydrated } = usePortfolio();
 
   const books = useMemo(
@@ -44,7 +46,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
   );
   const index = books.findIndex((post) => post.id === id);
   const stored = index >= 0 ? books[index] : null;
-  const post = isHydrated ? stored : (initialPost && coercePostCategory(initialPost) === "Livre" ? initialPost : stored);
+  const post = editMode ? stored : (initialPost ?? stored);
 
   if (!post && !isHydrated && !initialPost) {
     return <div className="mx-auto h-40 max-w-3xl animate-pulse rounded-3xl border border-white/5 bg-white/[0.025]" />;
@@ -54,10 +56,9 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
     return (
       <div className="mx-auto max-w-2xl px-3 sm:px-6">
         <Link href="/notes" className="inline-flex items-center gap-2 text-sm text-cyan-100/70 hover:text-cyan-50">
-          <ArrowLeft className="h-4 w-4" /> Retour à Notes
-        </Link>
+          <ArrowLeft className="h-4 w-4" />{ui(" Retour à Notes ")}</Link>
         <div className="mt-6 rounded-3xl border border-white/10 bg-black/25 p-6 text-center backdrop-blur-xl sm:p-10">
-          <p className="text-sm text-zinc-400">Ce chapitre n’est pas disponible.</p>
+          <p className="text-sm text-zinc-400">{ui("Ce chapitre n’est pas disponible.")}</p>
         </div>
       </div>
     );
@@ -83,21 +84,21 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
 
         <div className="min-w-0 p-4 sm:p-8 md:p-10">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] tracking-[0.04em] text-cyan-100/50">
-            <span>Livre</span>
+            <span>{ui("Livre")}</span>
             <span aria-hidden>·</span>
-            <time dateTime={post.date}>{formatDate(post.date)}</time>
-            {teaser ? <><span aria-hidden>·</span><span>{TEASER_LABEL}</span></> : null}
+            <time dateTime={post.date}>{ui(formatDate(post.date))}</time>
+            {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
           </div>
 
           <h1 id={`note-title-${post.id}`} className="entry-title mt-4 max-w-full break-words">
-            {title}
+            {ui(title)}
           </h1>
           {subtitle ? (
             <p className="entry-subtitle break-words">
-              {subtitle}
+              {ui(subtitle)}
             </p>
           ) : null}
-          {!teaser ? <NotesFloatingStack postId={post.id} title={title} subtitle={subtitle} allParts /> : null}
+          {!teaser ? <NotesFloatingStack postId={post.id} title={ui(title)} subtitle={subtitle} allParts /> : null}
 
           {post.tags?.length ? (
             <div className="mt-5 flex min-w-0 flex-wrap gap-1.5">
@@ -107,7 +108,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
                   href="/notes"
                   className="max-w-full break-words rounded-full border border-cyan-300/15 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-50/80"
                 >
-                  {tag}
+                  {ui(tag)}
                 </Link>
               ))}
             </div>
@@ -118,18 +119,18 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
           <div id={`note-body-${post.id}`}>
           {!teaser ? <ArticlePartNav targetId={`note-body-${post.id}`} tone="notes" allParts /> : null}
           {teaser ? (
-            <p className="text-sm leading-7 text-zinc-400">{TEASER_PUBLIC_LINE}</p>
+            <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p>
           ) : (
             <>
           {(post.featuredEmbed || post.youtubeUrl) && (
             <div className="mb-7">
-              <FeaturedMedia media={post.featuredEmbed ?? (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null)} title={title} />
+              <FeaturedMedia media={post.featuredEmbed ?? (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null)} title={ui(title)} />
             </div>
           )}
           <PostRichBody
             html={stampNotePartAnchors(body, post.id)}
             inlineMedia={post.inlineMedia}
-            title={title}
+            title={ui(title)}
             className="notes-force-white book-reading-text min-w-0 max-w-full text-[15px] leading-7 text-white sm:text-base sm:leading-7 [&_*]:max-w-full [&_a]:break-all"
           />
 
@@ -150,7 +151,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
           )}
           </div>
           <div className="mt-8">
-            <PostActions postId={post.id} title={title} summary={teaser ? "" : shareExcerpt(body)} visible={post.visible !== false} comments dock />
+            <PostActions postId={post.id} title={ui(title)} summary={ui(teaser ? "" : shareExcerpt(body))} visible={post.visible !== false} comments dock />
           </div>
         </div>
       </article>

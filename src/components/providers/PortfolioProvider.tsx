@@ -134,9 +134,9 @@ type PortfolioContextValue = {
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
-export function PortfolioProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<PortfolioData>(DEFAULT_PORTFOLIO);
-  const [isHydrated, setIsHydrated] = useState(false);
+export function PortfolioProvider({ children, initialData, initialLocale = "fr" }: { children: React.ReactNode; initialData?: PortfolioData; initialLocale?: Locale }) {
+  const [data, setData] = useState<PortfolioData>(initialData || DEFAULT_PORTFOLIO);
+  const [isHydrated, setIsHydrated] = useState(Boolean(initialData));
   const [editAllowed, setEditAllowed] = useState(false);
   const [cloudMode, setCloudMode] = useState(false);
   const [cloudStatus, setCloudStatus] = useState<"local" | "saved" | "saving" | "error">("local");
@@ -145,8 +145,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   });
   const [editModeRaw, setEditModeRaw] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [locale, setLocaleState] = useState<Locale>("fr");
-  const editingLocale: Locale = "fr";
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [editingLocale,setEditingLocale] = useState<Locale>("fr");
 
   // editMode is always false for public/production visitors
   const editMode = editAllowed && editModeRaw;
@@ -193,9 +193,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         } catch { if (!cancelled) setCloudStatus("error"); }
       }
 
-      let initial = local ? loadPortfolio() : structuredClone(DEFAULT_PORTFOLIO);
+      let initial = local ? loadPortfolio() : initialData || structuredClone(DEFAULT_PORTFOLIO);
       // The anonymous endpoint strips drafts; failures fall back to the deployed snapshot.
-      if (!local) {
+      if (!local && !initialData) {
         try {
           const response = await fetch("/api/portfolio");
           if (response.ok) {
@@ -323,9 +323,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setEditingLocale = useCallback((_next: Locale) => {
-    // Site volontairement mono-langue.
-  }, []);
+  
 
   const setEditMode = useCallback((v: boolean) => {
     if (!editAllowed) {

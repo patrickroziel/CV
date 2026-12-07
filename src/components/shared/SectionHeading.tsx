@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { motion } from "framer-motion";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -21,6 +22,7 @@ export function SectionHeading({
   eyebrowClassName,
   action,
 }: SectionHeadingProps) {
+  const ui = useEditionCopy();
   return (
     <div
       className={cn(
@@ -42,11 +44,11 @@ export function SectionHeading({
               eyebrowClassName
             )}
           >
-            {eyebrow}
+            {ui(eyebrow)}
           </p>
         )}
         <h2 className="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">
-          {title}
+          {ui(title)}
         </h2>
         {description && (
           <RichHtml
@@ -55,7 +57,7 @@ export function SectionHeading({
           />
         )}
       </motion.div>
-      {action && <div className="no-print shrink-0">{action}</div>}
+      {action && <div className="no-print shrink-0">{ui(action)}</div>}
     </div>
   );
 }

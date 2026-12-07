@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
@@ -32,6 +33,7 @@ export function CoverMotion({
   /** `edit` plays at once so the loop can be checked. `stage` waits until visible. */
   intent?: "stage" | "edit";
 }) {
+  const ui = useEditionCopy();
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const userPaused = useRef(false);
@@ -155,7 +157,7 @@ export function CoverMotion({
     <div ref={rootRef} className="absolute inset-0" data-cover-motion={still ? "still" : phase}>
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt={alt} className={`absolute inset-0 h-full w-full object-cover object-center ${mediaClassName}`} />
+        <img src={poster} alt={ui(alt)} className={`absolute inset-0 h-full w-full object-cover object-center ${mediaClassName}`} />
       ) : null}
       {showVideo ? (
         <video
@@ -177,7 +179,7 @@ export function CoverMotion({
           type="button"
           className="cover-motion-toggle"
           aria-pressed={phase === "playing"}
-          aria-label={phase === "playing" ? "Mettre l’animation en pause" : "Lire l’animation"}
+          aria-label={ui(phase === "playing" ? "Mettre l’animation en pause" : "Lire l’animation")}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();

@@ -735,6 +735,8 @@ export type InlinePostMedia =
  * Distinct from Portfolio projects.
  */
 export type SocialPost = {
+  /** French source fingerprint when an English field was corrected. */
+  englishSources?: Record<string,string>;
   id: string;
   /** Content universe. Missing = legacy Notes. */
   universe?: "notes" | "air";

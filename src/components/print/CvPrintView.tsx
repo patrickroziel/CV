@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -9,6 +10,7 @@ import { formatPeriod } from "@/lib/utils";
  * Print-only CV layout. Hidden on screen, shown when printing.
  */
 export function CvPrintView() {
+  const ui = useEditionCopy();
   const { data, l } = usePortfolio();
   const { profile, experiences, skills, education, languages } = data;
 
@@ -23,11 +25,10 @@ export function CvPrintView() {
         </p>
         <p className="mt-2 text-sm text-zinc-600">{l(profile.location)}</p>
         <p className="mt-1 text-sm text-zinc-600">
-          {profile.email}
+          {ui(profile.email)}
         </p>
         {profile.showreelUrl && (
-          <p className="mt-1 text-sm text-zinc-600">
-            Showreel : {profile.showreelUrl}
+          <p className="mt-1 text-sm text-zinc-600">{ui(" Showreel : ")}{ui(profile.showreelUrl)}
           </p>
         )}
         {l(profile.bio) && (
@@ -40,9 +41,7 @@ export function CvPrintView() {
       </header>
 
       <section className="mb-5">
-        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">
-          Expériences
-        </h2>
+        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">{ui(" Expériences ")}</h2>
         <ul className="space-y-3">
           {experiences.map((exp) => (
             <li key={exp.id}>
@@ -70,22 +69,18 @@ export function CvPrintView() {
       </section>
 
       <section className="mb-5">
-        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">
-          Compétences
-        </h2>
+        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">{ui(" Compétences ")}</h2>
         <p className="text-sm text-zinc-700">
           {skills.map((s) => l(s.name)).join(" · ")}
         </p>
       </section>
 
       <section className="mb-5">
-        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">
-          Formation
-        </h2>
+        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">{ui(" Formation ")}</h2>
         <ul className="space-y-2">
           {education.map((edu) => (
             <li key={edu.id} className="text-sm text-zinc-700">
-              <span className="font-semibold">{edu.year}</span> — {l(edu.degree)},{" "}
+              <span className="font-semibold">{ui(edu.year)}</span> — {l(edu.degree)},{ui(" ")}
               {l(edu.school)}
             </li>
           ))}
@@ -93,9 +88,7 @@ export function CvPrintView() {
       </section>
 
       <section>
-        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">
-          Langues
-        </h2>
+        <h2 className="mb-2 border-b border-zinc-300 pb-1 text-sm font-bold uppercase tracking-wider text-zinc-900">{ui(" Langues ")}</h2>
         <p className="text-sm text-zinc-700">
           {languages.map((lang) => `${l(lang.name)} (${l(lang.level)})`).join(" · ")}
         </p>

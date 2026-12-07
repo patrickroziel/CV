@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { FileText, ImageIcon, Search, Video, X } from "lucide-react";
 import { GlassPanel } from "@/components/glass/GlassCard";
@@ -30,6 +31,7 @@ export function MediasSearchBar({
   kind,
   onKindChange,
 }: MediasSearchBarProps) {
+  const ui = useEditionCopy();
   const { t } = usePortfolio();
 
   return (
@@ -45,7 +47,7 @@ export function MediasSearchBar({
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder={t("medias.searchPlaceholder")}
+            placeholder={ui(t("medias.searchPlaceholder"))}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
@@ -57,8 +59,8 @@ export function MediasSearchBar({
               type="button"
               onClick={() => onQueryChange("")}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/8 text-zinc-200 transition hover:bg-white/15 sm:h-9 sm:w-9"
-              aria-label={t("medias.searchClear")}
-              title={t("medias.searchClear")}
+              aria-label={ui(t("medias.searchClear"))}
+              title={ui(t("medias.searchClear"))}
             >
               <X className="h-4 w-4" />
             </button>
@@ -68,7 +70,7 @@ export function MediasSearchBar({
 
       <div
         role="tablist"
-        aria-label={t("medias.searchLabel")}
+        aria-label={ui(t("medias.searchLabel"))}
         className="flex gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {FILTERS.map(({ id, labelKey, icon: Icon }) => {

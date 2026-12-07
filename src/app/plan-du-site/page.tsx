@@ -1,17 +1,12 @@
+import { pageMetadata } from "@/lib/server/share-edition";
+export const generateMetadata = () => pageMetadata();
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 
 const title = "Plan du site — Patrick Roziel";
 const description =
   "Plan du site de Patrick Roziel : Scope, Notes, Work, Projets et pages principales.";
-
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  alternates: { canonical: `${NOTES_ORIGIN}/plan-du-site` },
-  robots: { index: true, follow: true },
-};
 
 const sections = [
   {

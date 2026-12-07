@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePublicPathname as usePathname } from "@/components/i18n/EditionLink";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { Wallpaper } from "@/components/background/Wallpaper";
 import { AmbientOrbs } from "@/components/background/AmbientOrbs";
@@ -21,6 +22,7 @@ import { BlobMediaGuard } from "@/components/media/BlobMediaGuard";
  * one top bar, no secondary top navigation, no floating bottom dock.
  */
 export function SiteChrome({ children }: { children: React.ReactNode }) {
+  const ui = useEditionCopy();
   const { data, editMode, editAllowed } = usePortfolio();
   const pathname = usePathname();
   const isGhost = Boolean(pathname?.startsWith("/g/"));
@@ -37,16 +39,16 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   }, [universe, publicComingSoon, isGhost]);
 
   // The private sign-in stays available if the public site is paused.
-  if (pathname.startsWith("/behind-the-glass/")) return <>{children}</>;
+  if (pathname.startsWith("/behind-the-glass/")) return <>{ui(children)}</>;
 
   if (isGhost) {
     return editMode ? (
       <>
         <Header />
-        <div className="relative z-10">{children}</div>
+        <div className="relative z-10">{ui(children)}</div>
       </>
     ) : (
-      <div className="relative z-10">{children}</div>
+      <div className="relative z-10">{ui(children)}</div>
     );
   }
 
@@ -66,7 +68,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <BlobMediaGuard />
       <ScrollProgress />
       <Header />
-      <div className="relative z-10">{children}</div>
+      <div className="relative z-10">{ui(children)}</div>
       <Footer />
       <SupportBar />
       <CvPrintView />
