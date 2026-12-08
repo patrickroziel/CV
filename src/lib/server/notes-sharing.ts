@@ -1,7 +1,6 @@
 import "server-only";
 
 import { cache } from "react";
-import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
 import { getL } from "@/lib/i18n-content";
 import { isVideoFileUrl } from "@/lib/cover-motion";
 import { stripHtml } from "@/lib/sanitize-html";
@@ -22,13 +21,7 @@ const isPostId = (id: string) => /^[a-zA-Z0-9_-]{1,128}$/.test(id);
  * Read the current cloud snapshot on the server, without ever disclosing drafts.
  */
 export const listPublicPosts = cache(async function listPublicPosts(): Promise<SocialPost[]> {
-  let posts = DEFAULT_PORTFOLIO.socialPosts ?? [];
-  try {
-    const saved = await readPublicPortfolio();
-    if (saved.data?.socialPosts) posts = saved.data.socialPosts;
-  } catch {
-    // The baked-in public snapshot remains a fallback if Neon is unavailable.
-  }
+  const posts = (await readPublicPortfolio()).data?.socialPosts ?? [];
   return posts
     .filter((post) => post.visible !== false)
     .map((post) => {
@@ -77,13 +70,14 @@ function pushYoutubeThumb(options: unknown[], url: unknown) {
 /** Prefer the actual cover, then the first photo, then a YouTube thumbnail. */
 export function getNoteSharePhoto(post: SocialPost): string | null {
   if (isWipCover(post)) return null;
-  if (isTeaserPost(post) || post.coverSource === "web" || post.coverSource === "cloudflare") {
+  if (isTeaserPost(post)) {
     return validPublicImage(post.bookCoverUrl);
   }
-  const options: unknown[] = [post.bookCoverUrl];
+  const options: unknown[] = [post.bookCoverUrl, post.featuredEmbed?.posterUrl];
   if (post.featuredEmbed?.type === "image") options.push(post.featuredEmbed.url);
   if (post.fileKind === "image") options.push(post.fileUrl);
   for (const item of post.inlineMedia ?? []) {
+    if (item.type === "video") options.push(item.posterUrl);
     if (item.type === "image") options.push(item.url);
     if (item.type === "carousel") {
       options.push(...item.items.filter((media) => media.type === "image").map((media) => media.url));
@@ -105,13 +99,13 @@ export function titleForSearch(title: string) {
   return title.replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u, "").trim() || title;
 }
 
-export function getNoteShareText(post: SocialPost) {
-  const title = stripHtml(getL(post.title, "fr")).replace(/\s+/g, " ").trim().slice(0, 130) || "Notes de Patrick Roziel";
-  const subtitle = stripHtml(getL(post.subtitle, "fr")).replace(/\s+/g, " ").trim().slice(0, 180);
+export function getNoteShareText(post: SocialPost, locale: "fr" | "en" = "fr") {
+  const title = stripHtml(getL(post.title, locale)).replace(/\s+/g, " ").trim().slice(0, 130) || (locale === "en" ? "Notes by Patrick Roziel" : "Notes de Patrick Roziel");
+  const subtitle = stripHtml(getL(post.subtitle, locale)).replace(/\s+/g, " ").trim().slice(0, 180);
   if (isTeaserPost(post)) {
-    return { title, subtitle, description: TEASER_PUBLIC_LINE };
+    return { title, subtitle, description: locale === "en" ? "Coming soon." : TEASER_PUBLIC_LINE };
   }
-  const lines = firstPostLines(getL(post.description, "fr"));
-  const description = lines.join(" ") || subtitle || "Une publication de Patrick Roziel, dans Notes.";
+  const lines = firstPostLines(getL(post.description, locale));
+  const description = lines.join(" ") || subtitle || (locale === "en" ? "From Patrick Roziel’s Notes." : "Une publication de Patrick Roziel, dans Notes.");
   return { title, subtitle, description };
 }

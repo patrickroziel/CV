@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -36,6 +37,7 @@ function sortExperiences(list: Experience[]) {
 }
 
 export function ExperienceSection() {
+  const ui = useEditionCopy();
   const {
     data,
     addExperience,
@@ -43,6 +45,7 @@ export function ExperienceSection() {
     removeExperience,
     updateSectionLabels,
     editMode,
+    locale,
     l,
     t,
   } = usePortfolio();
@@ -65,7 +68,7 @@ export function ExperienceSection() {
           onEyebrowChange={(experienceEyebrow) =>
             updateSectionLabels({ experienceEyebrow })
           }
-          title={t("sections.experienceTitle")}
+          title={ui(t("sections.experienceTitle"))}
           descriptionFallback={t("sections.experienceDesc")}
           action={
             <EditGate>
@@ -117,7 +120,7 @@ export function ExperienceSection() {
                               : ""}
                           </p>
                           <p className="mt-1.5 text-xs text-zinc-500">
-                            {formatPeriod(exp.startDate, exp.endDate)}
+                            {formatPeriod(exp.startDate, exp.endDate, locale)}
                           </p>
                         </div>
                         {editMode && (
@@ -142,7 +145,7 @@ export function ExperienceSection() {
                       {exp.technologies && exp.technologies.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {exp.technologies.map((t) => (
-                            <SkillTag key={t} label={t} variant="secondary" />
+                            <SkillTag key={t} label={ui(t)} variant="secondary" />
                           ))}
                         </div>
                       )}
@@ -162,7 +165,7 @@ export function ExperienceSection() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouvelle expérience</DialogTitle>
+            <DialogTitle>{ui("Nouvelle expérience")}</DialogTitle>
           </DialogHeader>
           <ExperienceForm
             onSubmit={(values: ExperienceFormValues) => {
@@ -181,7 +184,7 @@ export function ExperienceSection() {
       >
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Modifier l’expérience</DialogTitle>
+            <DialogTitle>{ui("Modifier l’expérience")}</DialogTitle>
           </DialogHeader>
           {editing && (
             <ExperienceForm

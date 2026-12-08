@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 /**
  * Hand-crafted country emblems (SVG) — clear, elegant, country-specific.
@@ -378,11 +379,12 @@ export function CountryFlagIcon({
   code: string;
   className?: string;
 }) {
+  const ui = useEditionCopy();
   const C = FLAG_MAP[code.toUpperCase()];
   if (!C) {
     return (
       <span className={className} style={{ fontSize: 18 }}>
-        {code}
+        {ui(code)}
       </span>
     );
   }

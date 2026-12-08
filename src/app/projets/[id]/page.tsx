@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { createPortal } from "react-dom";
@@ -21,6 +22,7 @@ import { DockShare } from "@/components/medias/PostActions";
 import { stripHtml } from "@/lib/sanitize-html";
 
 export default function ProjectDetailPage() {
+  const ui = useEditionCopy();
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
   const { data, isHydrated, l } = usePortfolio();
@@ -51,13 +53,11 @@ export default function ProjectDetailPage() {
     return (
       <main className="no-print relative z-10 pb-16 pt-32">
         <div className="mx-auto max-w-lg px-4 text-center">
-          <p className="text-zinc-400">Cette page n’est pas disponible.</p>
+          <p className="text-zinc-400">{ui("Cette page n’est pas disponible.")}</p>
           <Link
             href="/"
             className="mt-4 inline-flex text-sm text-teal-300 hover:underline"
-          >
-            Retour à l’accueil
-          </Link>
+          >{ui(" Retour à l’accueil ")}</Link>
         </div>
       </main>
     );
@@ -68,9 +68,9 @@ export default function ProjectDetailPage() {
       <main className="no-print relative z-10 pb-16 pt-32">
         <div className="mx-auto max-w-4xl px-4 text-center">
           <GlassCard className="p-12">
-            <p className="text-zinc-300">Projet introuvable.</p>
+            <p className="text-zinc-300">{ui("Projet introuvable.")}</p>
             <Button asChild className="mt-6">
-              <Link href="/projets">Retour à la galerie</Link>
+              <Link href="/projets">{ui("Retour à la galerie")}</Link>
             </Button>
           </GlassCard>
         </div>
@@ -83,15 +83,13 @@ export default function ProjectDetailPage() {
 
   return (
     <main className="no-print relative z-10 pb-20 pt-28 sm:pt-32">
-      <ProjectShareDock id={project.id} title={title} summary={summary} />
+      <ProjectShareDock id={project.id} title={ui(title)} summary={ui(summary)} />
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <Link
           href="/projets"
           className="mb-6 inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-teal-300"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Galerie
-        </Link>
+          <ArrowLeft className="h-4 w-4" />{ui(" Galerie ")}</Link>
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -120,7 +118,7 @@ export default function ProjectDetailPage() {
               />
               <div className="mt-4 flex flex-wrap gap-2">
                 {project.tags.map((t) => (
-                  <SkillTag key={t} label={t} variant="default" />
+                  <SkillTag key={t} label={ui(t)} variant="default" />
                 ))}
               </div>
               {project.longDescription && l(project.longDescription) && (
@@ -136,9 +134,7 @@ export default function ProjectDetailPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <ExternalLink className="h-4 w-4" />
-                    Voir le projet
-                  </a>
+                    <ExternalLink className="h-4 w-4" />{ui(" Voir le projet ")}</a>
                 </Button>
               )}
             </div>
@@ -171,6 +167,7 @@ export default function ProjectDetailPage() {
 }
 
 function ProjectShareDock({ id, title, summary }: { id: string; title: string; summary: string }) {
+  const ui = useEditionCopy();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setSlot(document.getElementById("bottom-nav-slot"));
@@ -178,7 +175,7 @@ function ProjectShareDock({ id, title, summary }: { id: string; title: string; s
   if (!slot) return null;
   return createPortal(
     <div className="air-float-bar">
-      <DockShare postId={id} sharePath="/projets" title={title} summary={summary} />
+      <DockShare postId={id} sharePath="/projets" title={ui(title)} summary={ui(summary)} />
     </div>,
     slot,
   );

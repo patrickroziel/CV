@@ -1,6 +1,7 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { motion } from "framer-motion";
 import {
   ExternalLink,
@@ -28,6 +29,7 @@ function mediaBadge(project: Project): { label: string; show: boolean } {
 }
 
 export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
+  const ui = useEditionCopy();
   const { editMode, removeProject, l } = usePortfolio();
   const badge = mediaBadge(project);
 
@@ -52,11 +54,11 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
             {badge.show && (
               <span className="glass-chip pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-teal-100">
                 {project.mediaType === "x" ? (
-                  <span className="text-[11px] leading-none">𝕏</span>
+                  <span className="text-[11px] leading-none">{ui("𝕏")}</span>
                 ) : (
                   <Video className="h-3 w-3" />
                 )}
-                {badge.label}
+                {ui(badge.label)}
               </span>
             )}
           </div>
@@ -71,7 +73,7 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
               {project.tags.slice(0, 4).map((tag) => (
                 <SkillTag
                   key={tag}
-                  label={tag}
+                  label={ui(tag)}
                   variant="secondary"
                   stopPropagation
                 />
@@ -82,8 +84,8 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
         <div className="border-t border-white/10 px-5 py-3 pr-14">
           <PostActions
             postId={project.id}
-            title={l(project.title)}
-            summary={stripHtml(l(project.description))}
+            title={ui(l(project.title))}
+            summary={ui(stripHtml(l(project.description)))}
             sharePath="/projets"
             shareOnly
           />
@@ -95,7 +97,7 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
             rel="noopener noreferrer"
             className="absolute bottom-4 right-4 z-[1] flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/40 text-zinc-300 opacity-0 backdrop-blur-md transition group-hover:opacity-100 hover:text-teal-200"
             onClick={(e) => e.stopPropagation()}
-            aria-label="Lien externe"
+            aria-label={ui("Lien externe")}
           >
             <ExternalLink className="h-4 w-4" />
           </a>

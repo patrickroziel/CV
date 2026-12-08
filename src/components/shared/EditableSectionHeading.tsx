@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { EditGate } from "@/components/shared/EditGate";
@@ -40,6 +41,7 @@ export function EditableSectionHeading({
   className,
   eyebrowClassName,
 }: EditableSectionHeadingProps) {
+  const ui = useEditionCopy();
   const { l } = usePortfolio();
 
   const eyebrowText = l(eyebrow);
@@ -55,35 +57,35 @@ export function EditableSectionHeading({
         eyebrowClassName={eyebrowClassName}
         eyebrow={eyebrowText || undefined}
         title={
-          titleValue != null ? l(titleValue).trim() || title : title
+          ui(titleValue != null ? l(titleValue).trim() || title : title)
         }
-        description={descriptionText}
+        description={ui(descriptionText)}
         action={action}
       />
       <EditGate>
         <div className="mb-8 grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
           <LocalizedField
-            label="Petit titre (eyebrow)"
+            label={ui("Petit titre (eyebrow)")}
             value={eyebrow}
             onChange={onEyebrowChange}
-            placeholder="Ex. International, Expertise…"
+            placeholder={ui("Ex. International, Expertise…")}
           />
           {onTitleChange && (
             <LocalizedField
-              label="Titre"
+              label={ui("Titre")}
               value={titleValue ?? title}
               onChange={onTitleChange}
-              placeholder={title}
+              placeholder={ui(title)}
             />
           )}
           {onDescriptionChange && (
             <LocalizedField
-              label="Description sous le titre"
+              label={ui("Description sous le titre")}
               value={description ?? {}}
               onChange={onDescriptionChange}
               multiline
               rows={2}
-              placeholder={descriptionFallback}
+              placeholder={ui(descriptionFallback)}
             />
           )}
         </div>

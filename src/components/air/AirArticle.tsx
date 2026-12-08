@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
+import Link from "@/components/i18n/EditionLink";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Layers } from "lucide-react";
@@ -25,6 +26,7 @@ import type { SocialPost } from "@/lib/types";
 const FORCE_WHITE_ARTICLE = "adbaf437-0909-4347-a846-7910e702b954";
 
 function ArticleCover({ sources, videoUrl, seriesLabel }: { sources: string[]; videoUrl?: string | null; seriesLabel?: string }) {
+  const ui = useEditionCopy();
   const [index, setIndex] = useState(0);
   const src = sources[index];
   const motion = videoUrl?.trim() || "";
@@ -48,7 +50,7 @@ function ArticleCover({ sources, videoUrl, seriesLabel }: { sources: string[]; v
         )}
         {seriesLabel ? (
           <div className="air-cover-series">
-            <AirSeriesLine label={seriesLabel} />
+            <AirSeriesLine label={ui(seriesLabel)} />
           </div>
         ) : null}
       </div>
@@ -74,6 +76,7 @@ function seriesLine(series: string, episode: string) {
 }
 
 export function AirSeriesLine({ label }: { label: string }) {
+  const ui = useEditionCopy();
   if (!label) return null;
   return (
     <p className="air-series-line">
@@ -81,7 +84,7 @@ export function AirSeriesLine({ label }: { label: string }) {
       <span className="air-series-mark" aria-hidden>
         <Layers className="h-3.5 w-3.5" />
       </span>
-      <span>{label}</span>
+      <span>{ui(label)}</span>
     </p>
   );
 }
@@ -95,23 +98,25 @@ function AirReadHead({
   lead: string;
   bodyId: string;
 }) {
+  const ui = useEditionCopy();
   return (
     <>
       <div className="px-5 pt-6 sm:px-10">
-        <h1 id={`${bodyId}-title`} className="entry-title break-words">{title}</h1>
-        {lead ? <p className="entry-subtitle break-words">{lead}</p> : null}
+        <h1 id={`${bodyId}-title`} className="entry-title break-words">{ui(title)}</h1>
+        {lead ? <p className="entry-subtitle break-words">{ui(lead)}</p> : null}
       </div>
       <div className="air-read-head">
-        <ReadingTitle anchorId={`${bodyId}-title`} title={title} subtitle={lead} targetId={bodyId} />
+        <ReadingTitle anchorId={`${bodyId}-title`} title={ui(title)} subtitle={lead} targetId={bodyId} />
       </div>
     </>
   );
 }
 
 export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+  const ui = useEditionCopy();
   const { data, editMode, l, isHydrated } = usePortfolio();
   const fromStore = (data.socialPosts ?? []).find(p => p.id === id && p.universe === "air" && (p.visible !== false || editMode));
-  const post = isHydrated ? (fromStore ?? null) : (initialPost ?? fromStore ?? null);
+  const post = editMode ? (fromStore ?? null) : (initialPost ?? fromStore ?? null);
   useEffect(() => {
     const anchor = window.location.hash.replace(/^#/, "");
     if (!anchor || !post) return;
@@ -126,7 +131,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
     setNavSlot(document.getElementById("bottom-nav-slot"));
   }, [post?.id]);
   if (!post && !isHydrated && initialPost === undefined) return <div className="mx-auto h-60 max-w-3xl animate-pulse rounded-2xl bg-white/10" />;
-  if (!post) return <div className="mx-auto max-w-3xl px-4 text-zinc-200"><Link href="/air" className="text-cyan-100">← Retour à Scope</Link><p className="mt-8">Article indisponible.</p></div>;
+  if (!post) return <div className="mx-auto max-w-3xl px-4 text-zinc-200"><Link href="/air" className="text-cyan-100">{ui("← Retour à Scope")}</Link><p className="mt-8">{ui("Article indisponible.")}</p></div>;
   const title = l(post.title);
   const series = post.subtitle ? l(post.subtitle).trim() : "";
   const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
@@ -146,7 +151,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
           reactions={
             <>
               <DockReactions postId={post.id} />
-              <DockShare postId={post.id} sharePath="/air" title={title} summary={lead} />
+              <DockShare postId={post.id} sharePath="/air" title={ui(title)} summary={ui(lead)} />
             </>
           }
           extra={<PostEditButton post={post} universe="air" className="dock-icon text-[0px] [&_svg]:h-3.5 [&_svg]:w-3.5" />}
@@ -161,7 +166,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
             <WorkInProgress className="blob-wip--fill" />
             {seriesLabel ? (
               <div className="air-cover-series">
-                <AirSeriesLine label={seriesLabel} />
+                <AirSeriesLine label={ui(seriesLabel)} />
               </div>
             ) : null}
           </div>
@@ -173,18 +178,18 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         <RichHtml html={airNoticeHtml(post.noticeIntro, AIR_NOTICE_INTRO)} className="px-5 pt-4 italic text-[13.5px] leading-6 text-white/70 sm:px-10" />
       )}
       <AirReadHead
-        title={title}
+        title={ui(title)}
         lead={lead}
         bodyId={bodyId}
       />
       <div id={bodyId} className="space-y-6 px-5 pb-5 sm:px-10 sm:pb-10">
-        {teaser ? <p className="text-sm leading-7 text-white/70">{TEASER_PUBLIC_LINE}</p> : <>
+        {teaser ? <p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav targetId={bodyId} />
-        <FeaturedMedia media={post.featuredEmbed} title={title}/>
-        <PostRichBody html={stampPartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={title} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
+        <FeaturedMedia media={post.featuredEmbed} title={ui(title)}/>
+        <PostRichBody html={stampPartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
         </>}
-        <PostActions postId={post.id} title={title} visible={post.visible!==false} sharePath="/air" comments dock />
-        <p className="text-right text-xs tracking-wide text-white/45">{teaser ? `${post.date} · ${TEASER_LABEL}` : post.date}</p>
+        <PostActions postId={post.id} title={ui(title)} visible={post.visible!==false} sharePath="/air" comments dock />
+        <p className="text-right text-xs tracking-wide text-white/45">{ui(teaser ? `${post.date} · ${TEASER_LABEL}` : post.date)}</p>
         {showNotices && (
           <RichHtml html={airNoticeHtml(post.noticeReply, AIR_NOTICE_REPLY)} className="border-t border-white/10 pt-4 text-[13px] leading-6 text-white/55" />
         )}

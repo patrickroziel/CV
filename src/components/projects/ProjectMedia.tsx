@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useRef, useState } from "react";
 import type { Project, ProjectMediaType } from "@/lib/types";
@@ -46,6 +47,7 @@ export function ProjectMedia({
   className,
   interactive = false,
 }: ProjectMediaProps) {
+  const ui = useEditionCopy();
   const { l } = usePortfolio();
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
@@ -73,7 +75,7 @@ export function ProjectMedia({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={project.image}
-            alt={title}
+            alt={ui(title)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
@@ -103,7 +105,7 @@ export function ProjectMedia({
             <iframe
               className="absolute inset-0 h-full w-full"
               src={src}
-              title={title}
+              title={ui(title)}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
@@ -140,7 +142,7 @@ export function ProjectMedia({
           <iframe
             className="pointer-events-none absolute inset-0 h-full w-full scale-[1.02]"
             src={autoSrc}
-            title={title}
+            title={ui(title)}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             tabIndex={-1}
@@ -159,7 +161,7 @@ export function ProjectMedia({
       >
         <XEmbed
           url={videoUrl}
-          title={title}
+          title={ui(title)}
           interactive={interactive}
           active={interactive || inView}
           poster={project.image}

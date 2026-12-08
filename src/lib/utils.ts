@@ -28,15 +28,16 @@ const MONTHS_FR = [
 ];
 
 /** Format "2023-01" or "2023" for display */
-export function formatPeriod(start: string, end: string | null): string {
+export function formatPeriod(start: string, end: string | null, locale = "fr"): string {
   const format = (d: string) => {
     if (/^\d{4}-\d{2}$/.test(d)) {
       const [y, m] = d.split("-");
-      return `${MONTHS_FR[parseInt(m, 10) - 1]} ${y}`;
+      const months = locale === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : MONTHS_FR;
+      return `${months[parseInt(m, 10) - 1]} ${y}`;
     }
     return d;
   };
-  return `${format(start)} — ${end ? format(end) : "Présent"}`;
+  return `${format(start)} — ${end ? format(end) : locale === "en" ? "Present" : "Présent"}`;
 }
 
 export function printCv(): void {

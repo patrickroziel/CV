@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { ArrowUpRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -42,6 +43,7 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 export function UniversesWidget({ current = "notes" }: { current?: Current }) {
+  const ui = useEditionCopy();
   const { data, l } = usePortfolio();
   const reduceMotion = useReducedMotion();
   const [articleIndex, setArticleIndex] = useState(0);
@@ -96,7 +98,7 @@ export function UniversesWidget({ current = "notes" }: { current?: Current }) {
   if (!featured) return null;
 
   return (
-    <section aria-label="À lire ailleurs" className="mt-3 min-w-0 md:mt-5">
+    <section aria-label={ui("À lire ailleurs")} className="mt-3 min-w-0 md:mt-5">
       <div className="relative overflow-hidden rounded-2xl border border-cyan-100/15 bg-[#031c25]/65 p-3.5 shadow-[0_16px_40px_-24px_rgba(0,0,0,.8)] backdrop-blur-xl">
         <span className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-cyan-200/10 blur-2xl" />
         <AnimatePresence mode="wait" initial={false}>
@@ -111,7 +113,7 @@ export function UniversesWidget({ current = "notes" }: { current?: Current }) {
             <Link
               href={featured.href}
               className="group flex min-w-0 items-center gap-2.5"
-              title="Lire une publication"
+              title={ui("Lire une publication")}
             >
               {featured.image ? (
                 <img
@@ -122,9 +124,9 @@ export function UniversesWidget({ current = "notes" }: { current?: Current }) {
                 />
               ) : null}
               <span className="min-w-0 flex-1">
-                <span className="block text-[9px] uppercase tracking-[.14em] text-cyan-100/50">{featured.label}</span>
+                <span className="block text-[9px] uppercase tracking-[.14em] text-cyan-100/50">{ui(featured.label)}</span>
                 <span className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-zinc-200 group-hover:text-cyan-100">
-                  {featured.quote}
+                  {ui(featured.quote)}
                 </span>
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-cyan-100/60" aria-hidden />

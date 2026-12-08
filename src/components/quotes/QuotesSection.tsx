@@ -1,7 +1,8 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { motion } from "framer-motion";
 import {
   Clapperboard,
@@ -30,6 +31,7 @@ const ICONS: Record<QuoteServiceId, LucideIcon> = {
 };
 
 export function QuotesSection() {
+  const ui = useEditionCopy();
   const { data, editMode, l, t } = usePortfolio();
   const quotes = data.quotes ?? DEFAULT_QUOTES;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -42,8 +44,8 @@ export function QuotesSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           eyebrow={l(quotes.sectionEyebrow)}
-          title={l(quotes.sectionTitle)}
-          description={l(quotes.sectionDescription)}
+          title={ui(l(quotes.sectionTitle))}
+          description={ui(l(quotes.sectionDescription))}
           action={
             <EditGate>
               <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
@@ -87,9 +89,7 @@ export function QuotesSection() {
                         {l(service.buttonLabel)}
                       </span>
                       {hidden && (
-                        <span className="text-[10px] text-amber-300/90">
-                          (masqué)
-                        </span>
+                        <span className="text-[10px] text-amber-300/90">{ui(" (masqué) ")}</span>
                       )}
                     </Link>
                   </Button>

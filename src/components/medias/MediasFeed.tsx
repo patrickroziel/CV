@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
@@ -28,6 +29,7 @@ import {
 import { DEFAULT_SOCIAL, type SocialPost } from "@/lib/types";
 
 export function MediasFeed() {
+  const ui = useEditionCopy();
   const {
     data,
     editMode,
@@ -79,10 +81,10 @@ export function MediasFeed() {
         eyebrow={social.eyebrow}
         eyebrowClassName="text-violet-300"
         onEyebrowChange={(eyebrow) => updateSocial({ eyebrow })}
-        title={l(social.title).trim() || t("medias.title")}
+        title={ui(l(social.title).trim() || t("medias.title"))}
         titleValue={social.title}
         onTitleChange={(title) => updateSocial({ title })}
-        description={social.description}
+        description={ui(social.description)}
         onDescriptionChange={(description) => updateSocial({ description })}
         descriptionFallback={t("medias.description")}
         action={
@@ -116,7 +118,7 @@ export function MediasFeed() {
               <WaterIcon className="h-5 w-5" />
             </span>
             <p className="text-sm text-zinc-400">
-              {editMode ? t("medias.emptyEdit") : t("medias.empty")}
+              {ui(editMode ? t("medias.emptyEdit") : t("medias.empty"))}
             </p>
             {editMode && (
               <Button
@@ -134,9 +136,9 @@ export function MediasFeed() {
         <GlassCard className="mx-auto max-w-3xl border-violet-300/15 p-10 text-center sm:p-12">
           <div className="mx-auto flex max-w-md flex-col items-center gap-3">
             <p className="text-sm text-zinc-300">
-              {query.trim()
+              {ui(query.trim()
                 ? `${t("medias.searchEmptyFor")} « ${query.trim()} ».`
-                : t("medias.searchEmpty")}
+                : t("medias.searchEmpty"))}
             </p>
             {hasActiveSearch && (
               <Button

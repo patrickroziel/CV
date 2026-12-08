@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo } from "react";
 import { motion } from "framer-motion";
@@ -36,6 +37,7 @@ function categoryStableKey(category: Skill["category"]): string {
 }
 
 export function SkillsSection() {
+  const ui = useEditionCopy();
   const { data, updateSectionLabels, t, locale } = usePortfolio();
   const { openSkillEditor } = useSkillDetail();
 
@@ -67,7 +69,7 @@ export function SkillsSection() {
           onEyebrowChange={(skillsEyebrow) =>
             updateSectionLabels({ skillsEyebrow })
           }
-          title={t("sections.skillsTitle")}
+          title={ui(t("sections.skillsTitle"))}
           descriptionFallback={t("sections.skillsDesc")}
           action={
             <EditGate>
@@ -89,7 +91,7 @@ export function SkillsSection() {
           {categories.map((category, index) => (
             <div key={category.key} className="flex items-baseline gap-4 sm:gap-6">
               <span className="text-xl font-semibold tracking-tight text-zinc-100 sm:text-2xl lg:text-[1.7rem]">
-                {category.label}
+                {ui(category.label)}
               </span>
               {index < categories.length - 1 && (
                 <span aria-hidden className="text-lg font-light text-teal-300/35">

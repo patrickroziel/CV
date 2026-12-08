@@ -1,3 +1,4 @@
+import { publicRichText, plainRichText } from "./public-rich-text";
 import {
   extractRichSpacing,
   isRichSpacingClass,
@@ -26,13 +27,7 @@ export function sanitizeBioHtml(
   options: SanitizeHtmlOptions = {}
 ): string {
   if (!input) return "";
-  if (typeof document === "undefined") {
-    // SSR / Node: strip tags that are clearly dangerous; full sanitize on client
-    return input
-      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-      .replace(/on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/javascript:/gi, "");
-  }
+  if (typeof document === "undefined") return publicRichText(input);
 
   const fromPaste = Boolean(options.fromPaste);
   const template = document.createElement("template");
@@ -352,38 +347,5 @@ export function toEditableHtml(value: string): string {
 
 /** Strip tags for plain-text contexts (CV print, aria, filenames, etc.) */
 export function stripHtml(input: string): string {
-  if (!input) return "";
-  if (typeof document === "undefined") {
-    return input
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
-      .replace(/<li[^>]*>/gi, "• ")
-      .replace(/<[^>]+>/g, "")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&#(?:160|xA0);/gi, " ")
-      .replace(/\u00a0/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/[ \t]+\n/g, "\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .replace(/[ \t]{2,}/g, " ")
-      .trim();
-  }
-  const div = document.createElement("div");
-  div.innerHTML = sanitizeBioHtml(input);
-  div.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
-  div.querySelectorAll("li").forEach((li) => {
-    li.prepend("• ");
-    li.append("\n");
-  });
-  div.querySelectorAll("p, div").forEach((block) => {
-    block.append("\n");
-  });
-  return (div.textContent || "")
-    .replace(/\u00a0/g, " ")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
+  return input ? plainRichText(input) : "";
 }

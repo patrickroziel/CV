@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -143,6 +144,7 @@ function MediaPlayer({
   /** object-cover fill (feature cards) vs contain (main showreel default) */
   cover?: boolean;
 }) {
+  const ui = useEditionCopy();
   const { videoType, videoUrl, fallbackImageUrl } = slot;
   const title = getL(slot.title);
 
@@ -152,7 +154,7 @@ function MediaPlayer({
         <VideoFallbackSurface imageUrl={fallbackImageUrl} />
         <div className="absolute inset-0 z-[1] flex flex-col items-center justify-center gap-2 text-zinc-500">
           <Play className="h-8 w-8 opacity-40" />
-          <span className="text-xs">Aucune vidéo</span>
+          <span className="text-xs">{ui("Aucune vidéo")}</span>
         </div>
       </div>
     );
@@ -173,7 +175,7 @@ function MediaPlayer({
           <iframe
             key={src}
             src={src}
-            title={title}
+            title={ui(title)}
             className={cn(
               "absolute inset-0 z-[2] h-full w-full border-0",
               cover && "pointer-events-none scale-[1.35]"
@@ -201,7 +203,7 @@ function MediaPlayer({
         {src ? (
           <iframe
             src={src}
-            title={title}
+            title={ui(title)}
             className={
               cover
                 ? // Crop tweet chrome → focus on media / video only
@@ -213,9 +215,7 @@ function MediaPlayer({
             tabIndex={cover ? -1 : undefined}
           />
         ) : (
-          <div className="absolute inset-0 z-[2] flex h-full items-center justify-center text-2xl text-zinc-500">
-            𝕏
-          </div>
+          <div className="absolute inset-0 z-[2] flex h-full items-center justify-center text-2xl text-zinc-500">{ui(" 𝕏 ")}</div>
         )}
       </div>
     );
@@ -234,7 +234,7 @@ function MediaPlayer({
         muted={autoplay}
         loop={autoplay}
         preload="metadata"
-        title={title}
+        title={ui(title)}
       />
     );
   }
@@ -271,6 +271,7 @@ function BlurFillVideo({
   active: boolean;
   poster?: string | null;
 }) {
+  const ui = useEditionCopy();
   const fgRef = useRef<HTMLVideoElement>(null);
   const bgRef = useRef<HTMLVideoElement>(null);
   /** width / height — null until metadata loads */
@@ -428,7 +429,7 @@ function BlurFillVideo({
           disablePictureInPicture
           disableRemotePlayback
           controlsList="nodownload nofullscreen noremoteplayback noplaybackrate"
-          title={title}
+          title={ui(title)}
         />
       </div>
     </div>
@@ -451,6 +452,7 @@ function BlurFillYouTube({
   /** YouTube Short / 9:16 */
   vertical?: boolean;
 }) {
+  const ui = useEditionCopy();
   return (
     <div className="absolute inset-0 overflow-hidden">
       {/* Base still — custom fallback, YT thumb, or discreet placeholder */}
@@ -483,7 +485,7 @@ function BlurFillYouTube({
             <iframe
               key={embedSrc}
               src={embedSrc}
-              title={title}
+              title={ui(title)}
               // Scale slightly to crop residual YouTube chrome
               className="pointer-events-none absolute left-1/2 top-1/2 h-[118%] w-[118%] max-w-none -translate-x-1/2 -translate-y-1/2 border-0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -506,6 +508,7 @@ function BlurFillYouTube({
  * Card frame is 1:1; video keeps original ratio with light blur fill behind.
  */
 function FeatureCardMedia({ slot }: { slot: MediaSlot }) {
+  const ui = useEditionCopy();
   const { ref, inView } = useInView<HTMLDivElement>(0.3, "80px");
   const { videoType, videoUrl, fallbackImageUrl } = slot;
   const title = getL(slot.title);
@@ -521,7 +524,7 @@ function FeatureCardMedia({ slot }: { slot: MediaSlot }) {
         <VideoFallbackSurface imageUrl={fallbackImageUrl} />
         <div className="absolute inset-0 z-[1] flex flex-col items-center justify-center gap-2 text-zinc-500">
           <Play className="h-7 w-7 opacity-35" />
-          <span className="text-[11px]">Aucune vidéo</span>
+          <span className="text-[11px]">{ui("Aucune vidéo")}</span>
         </div>
       </div>
     );
@@ -532,7 +535,7 @@ function FeatureCardMedia({ slot }: { slot: MediaSlot }) {
       <div ref={ref} className="absolute inset-0">
         <BlurFillVideo
           src={effectiveUrl}
-          title={title}
+          title={ui(title)}
           active={inView}
           poster={fallbackImageUrl}
         />
@@ -558,7 +561,7 @@ function FeatureCardMedia({ slot }: { slot: MediaSlot }) {
       <div ref={ref} className="absolute inset-0">
         <BlurFillYouTube
           embedSrc={src}
-          title={title}
+          title={ui(title)}
           posterUrl={thumb}
           vertical={vertical}
         />
@@ -581,6 +584,7 @@ function FeatureVideoCard({
   video: FeatureVideo;
   index: number;
 }) {
+  const ui = useEditionCopy();
   const { l } = usePortfolio();
   const title = l(video.title);
   const description = l(video.description);
@@ -622,11 +626,11 @@ function FeatureVideoCard({
               )}
             >
               <span className="max-w-full truncate text-[10px] sm:text-xs md:text-sm">
-                {title}
+                {ui(title)}
               </span>
               {description ? (
                 <span className="mt-0.5 max-w-full text-[10px] font-normal leading-tight text-zinc-200/80 max-sm:hidden sm:line-clamp-2 md:text-[11px]">
-                  {description}
+                  {ui(description)}
                 </span>
               ) : null}
             </span>
@@ -750,33 +754,34 @@ function SlotEditor({
   types?: typeof MAIN_VIDEO_TYPES;
   showDescription?: boolean;
 }) {
+  const ui = useEditionCopy();
   const cols =
     types.length <= 3 ? "grid-cols-3" : "grid-cols-4";
 
   return (
     <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
       <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
-        {heading}
+        {ui(heading)}
       </p>
       <LocalizedField
-        label="Titre"
+        label={ui("Titre")}
         value={title}
         onChange={(next) => onChange({ title: next })}
-        placeholder="Ex. Showreel, Motion design…"
+        placeholder={ui("Ex. Showreel, Motion design…")}
       />
       {showDescription ? (
         <LocalizedField
-          label="Description courte"
+          label={ui("Description courte")}
           value={description}
           onChange={(next) => onChange({ description: next })}
-          placeholder="Ex. Habillages, lower-thirds et animations de marque."
+          placeholder={ui("Ex. Habillages, lower-thirds et animations de marque.")}
           multiline
           rows={2}
           plain
         />
       ) : null}
       <div className="grid gap-2">
-        <Label>Type de média</Label>
+        <Label>{ui("Type de média")}</Label>
         <div className={cn("grid gap-1.5", cols)}>
           {types.map(({ type, label, icon: Icon }) => (
             <button
@@ -811,7 +816,7 @@ function SlotEditor({
               )}
             >
               <Icon className="h-3.5 w-3.5" />
-              {label}
+              {ui(label)}
             </button>
           ))}
         </div>
@@ -820,15 +825,15 @@ function SlotEditor({
       {(videoType === "youtube" || videoType === "x") && (
         <div className="grid gap-2">
           <Label>
-            {videoType === "youtube" ? "Lien YouTube" : "Lien X (post / vidéo)"}
+            {ui(videoType === "youtube" ? "Lien YouTube" : "Lien X (post / vidéo)")}
           </Label>
           <Input
             value={videoUrl ?? ""}
             onChange={(e) => onChange({ videoUrl: e.target.value })}
             placeholder={
-              videoType === "youtube"
+              ui(videoType === "youtube"
                 ? "https://youtu.be/…"
-                : "https://x.com/…/status/…"
+                : "https://x.com/…/status/…")
             }
           />
         </div>
@@ -838,25 +843,20 @@ function SlotEditor({
         <VideoUpload
           value={videoUrl && isFileVideoUrl(videoUrl) ? videoUrl : null}
           onChange={(url) => onChange({ videoUrl: url })}
-          label="Upload vidéo légère (Blob) — showreel long → YouTube"
+          label={ui("Upload vidéo légère (Blob) — showreel long → YouTube")}
           folder="patrick-roziel/showreel"
         />
       )}
 
       {videoType !== "none" && (
         <div className="grid gap-2">
-          <Label className="text-xs text-zinc-400">
-            Image de secours (si la vidéo ne charge pas)
-          </Label>
-          <p className="text-[10px] leading-relaxed text-zinc-500">
-            Affichée pendant le chargement et en cas d’erreur / format non
-            supporté. Si vide : placeholder discret.
-          </p>
+          <Label className="text-xs text-zinc-400">{ui(" Image de secours (si la vidéo ne charge pas) ")}</Label>
+          <p className="text-[10px] leading-relaxed text-zinc-500">{ui(" Affichée pendant le chargement et en cas d’erreur / format non supporté. Si vide : placeholder discret. ")}</p>
           <ImageUpload
             value={fallbackImageUrl ?? null}
             onChange={(url) => onChange({ fallbackImageUrl: url })}
             aspectClassName="aspect-video max-h-32"
-            label="Upload image de secours (JPG, PNG, WebP)"
+            label={ui("Upload image de secours (JPG, PNG, WebP)")}
             folder="patrick-roziel/showreel"
           />
         </div>
@@ -869,6 +869,7 @@ function SlotEditor({
  * Main showreel + 3 square (1:1) feature cards.
  */
 export function ShowreelEmbed({ className }: { className?: string }) {
+  const ui = useEditionCopy();
   const {
     data,
     updateMainShowreel,
@@ -967,9 +968,7 @@ export function ShowreelEmbed({ className }: { className?: string }) {
           <EditGate>
             <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
               <Button variant="secondary" size="sm" onClick={openEdit}>
-                <Pencil className="h-3.5 w-3.5" />
-                Modifier vidéos
-              </Button>
+                <Pencil className="h-3.5 w-3.5" />{ui(" Modifier vidéos ")}</Button>
             </div>
           </EditGate>
 
@@ -1007,13 +1006,9 @@ export function ShowreelEmbed({ className }: { className?: string }) {
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-              <p className="text-sm text-zinc-400">
-                Aucune vidéo principale. Configurez-la en Mode Édition.
-              </p>
+              <p className="text-sm text-zinc-400">{ui(" Aucune vidéo principale. Configurez-la en Mode Édition. ")}</p>
               {editMode && (
-                <Button size="sm" onClick={openEdit}>
-                  Configurer les vidéos
-                </Button>
+                <Button size="sm" onClick={openEdit}>{ui(" Configurer les vidéos ")}</Button>
               )}
             </div>
           )}
@@ -1025,12 +1020,12 @@ export function ShowreelEmbed({ className }: { className?: string }) {
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Showreel</DialogTitle>
+            <DialogTitle>{ui("Showreel")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-5">
             <SlotEditor
               heading="Carte principale (Showreel)"
-              title={draftMain.title}
+              title={ui(draftMain.title)}
               videoType={draftMain.videoType}
               videoUrl={draftMain.videoUrl}
               fallbackImageUrl={draftMain.fallbackImageUrl}
@@ -1039,15 +1034,11 @@ export function ShowreelEmbed({ className }: { className?: string }) {
               }
             />
 
-            {error && <p className="text-sm text-red-400">{error}</p>}
+            {error && <p className="text-sm text-red-400">{ui(error)}</p>}
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setEditOpen(false)}>
-              Annuler
-            </Button>
-            <Button type="button" onClick={handleSave}>
-              Enregistrer
-            </Button>
+            <Button variant="secondary" onClick={() => setEditOpen(false)}>{ui(" Annuler ")}</Button>
+            <Button type="button" onClick={handleSave}>{ui(" Enregistrer ")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

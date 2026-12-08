@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -30,6 +31,7 @@ import {
 import { LocalizedField } from "@/components/i18n/LocalizedField";
 
 export function EducationSection() {
+  const ui = useEditionCopy();
   const {
     data,
     addEducation,
@@ -103,7 +105,7 @@ export function EducationSection() {
           onEyebrowChange={(educationEyebrow) =>
             updateSectionLabels({ educationEyebrow })
           }
-          title={t("sections.educationTitle")}
+          title={ui(t("sections.educationTitle"))}
           descriptionFallback={t("sections.educationDesc")}
           action={
             <EditGate>
@@ -133,7 +135,7 @@ export function EducationSection() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="text-xs font-medium text-amber-400">
-                          {edu.year}
+                          {ui(edu.year)}
                         </p>
                         <h3 className="mt-0.5 font-semibold text-zinc-50">
                           {l(edu.degree)}
@@ -174,12 +176,12 @@ export function EducationSection() {
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Modifier la formation" : "Nouvelle formation"}
+              {ui(editing ? "Modifier la formation" : "Nouvelle formation")}
             </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="year">Année</Label>
+              <Label htmlFor="year">{ui("Année")}</Label>
               <Input
                 id="year"
                 value={year}
@@ -187,24 +189,22 @@ export function EducationSection() {
               />
             </div>
             <LocalizedField
-              label="Diplôme"
+              label={ui("Diplôme")}
               value={degree}
               onChange={setDegree}
               id="degree"
             />
             <LocalizedField
-              label="École"
+              label={ui("École")}
               value={school}
               onChange={setSchool}
               id="school"
             />
-            {error && <p className="text-sm text-red-400">{error}</p>}
+            {error && <p className="text-sm text-red-400">{ui(error)}</p>}
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Annuler
-            </Button>
-            <Button onClick={handleSave}>Enregistrer</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>{ui(" Annuler ")}</Button>
+            <Button onClick={handleSave}>{ui("Enregistrer")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

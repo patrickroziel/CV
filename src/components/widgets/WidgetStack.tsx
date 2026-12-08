@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -9,6 +10,7 @@ import { RichHtml } from "@/components/shared/RichHtml";
 import { QuickContactIconView } from "@/components/widgets/widget-icons";
 
 export function WidgetStack() {
+  const ui = useEditionCopy();
   const { data, isHydrated, l } = usePortfolio();
   if (!isHydrated) return null;
 
@@ -77,7 +79,7 @@ export function WidgetStack() {
               {tags.map((tag) => (
                 <SkillTag
                   key={tag}
-                  label={tag}
+                  label={ui(tag)}
                   variant="secondary"
                   className="text-[10px]"
                 />

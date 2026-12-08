@@ -1,48 +1,15 @@
-import type { Metadata } from "next";
+import {editionData} from "@/lib/server/english-data";
+import {editionRequest} from "@/lib/server/edition-request";
 import { AirFeed } from "@/components/air/AirFeed";
-import { listPublicPosts, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
-
-const title = "Scope — Récits, analyses et décryptages | Patrick Roziel";
-const description =
-  "Scope, le journal de Patrick Roziel : décryptages, récits et analyses sur la communication, les institutions et le monde du travail en France.";
-
-const ogImage = {
-  url: "/opengraph-image",
-  width: 1200,
-  height: 630,
-  alt: "Patrick Roziel — Scope",
-};
-
-export const metadata: Metadata = {
-  title,
-  description,
-  keywords: ["décryptages", "observations", "Patrick Roziel", "communication", "institutions", "France"],
-  alternates: { canonical: `${NOTES_ORIGIN}/air` },
-  openGraph: {
-    type: "website",
-    url: `${NOTES_ORIGIN}/air`,
-    title,
-    description,
-    locale: "fr_FR",
-    siteName: "Patrick Roziel",
-    images: [ogImage],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: ["/twitter-image"],
-  },
-};
-
-export const revalidate = 300;
-
+import { pageMetadata } from "@/lib/server/share-edition";
+export const generateMetadata = () => pageMetadata();
 export default async function AirPage() {
-  const posts = await listPublicPosts();
-  const air = posts.filter((post) => post.universe === "air");
+  const {locale}=await editionRequest();
+  const posts=(await editionData(locale)).socialPosts.filter(p=>(p.universe==="air")===true);
   return (
     <main className="no-print relative z-10 min-h-screen pb-20 pt-24 sm:pt-28">
-      <AirFeed seedPosts={air} />
+      {locale==="en" && <p className="mx-auto mb-4 max-w-[1180px] px-4 text-xs text-zinc-300">English translations are awaiting editorial review. <a className="underline" href="/fr/air" hrefLang="fr">Read the French originals</a></p>}
+      <AirFeed seedPosts={posts} />
     </main>
   );
 }

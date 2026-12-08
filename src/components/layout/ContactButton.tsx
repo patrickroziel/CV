@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { Mail } from "lucide-react";
 import { track } from "@vercel/analytics";
@@ -8,6 +9,7 @@ const EMAIL = "patrickroziel@gmail.com";
 const MAILTO = `mailto:${EMAIL}?subject=${encodeURIComponent("Contact depuis patrickroziel.com")}`;
 
 export function ContactButton({ className }: { className?: string }) {
+  const ui = useEditionCopy();
   return (
     <a
       href={MAILTO}
@@ -18,7 +20,7 @@ export function ContactButton({ className }: { className?: string }) {
       )}
     >
       <Mail className="h-4 w-4 text-amber-200/90" />
-      <span>Contact</span>
+      <span>{ui("Contact")}</span>
     </a>
   );
 }

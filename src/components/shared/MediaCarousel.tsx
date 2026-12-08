@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import {
   useCallback,
@@ -71,6 +72,7 @@ function SoundToggle({
   muted: boolean;
   onToggle: () => void;
 }) {
+  const ui = useEditionCopy();
   return (
     <button
       type="button"
@@ -83,8 +85,8 @@ function SoundToggle({
         "border border-white/20 bg-black/55 text-zinc-100 shadow-lg backdrop-blur-md",
         "transition hover:border-teal-300/40 hover:bg-black/70 hover:text-teal-100"
       )}
-      aria-label={muted ? "Activer le son" : "Couper le son"}
-      title={muted ? "Son" : "Muet"}
+      aria-label={ui(muted ? "Activer le son" : "Couper le son")}
+      title={ui(muted ? "Son" : "Muet")}
     >
       {muted ? (
         <VolumeX className="h-3.5 w-3.5" />
@@ -108,6 +110,7 @@ function FileVideoSlide({
   url: string;
   caption?: string;
 }) {
+  const ui = useEditionCopy();
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(() => getMuted(id));
 
@@ -147,7 +150,7 @@ function FileVideoSlide({
         loop
         playsInline
         preload="auto"
-        aria-label={caption || "Vidéo"}
+        aria-label={ui(caption || "Vidéo")}
       />
       <SoundToggle
         muted={muted}
@@ -166,6 +169,7 @@ function YoutubeSlide({
   url: string;
   caption?: string;
 }) {
+  const ui = useEditionCopy();
   const [muted, setMuted] = useState(() => getMuted(id));
 
   useEffect(() => {
@@ -187,7 +191,7 @@ function YoutubeSlide({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={thumb}
-        alt={caption || "YouTube"}
+        alt={ui(caption || "YouTube")}
         className="h-full w-full object-cover"
       />
     ) : null;
@@ -199,7 +203,7 @@ function YoutubeSlide({
         <iframe
           key={`${id}-mute-${muted ? "1" : "0"}`}
           src={src}
-          title={caption || "YouTube"}
+          title={ui(caption || "YouTube")}
           className="h-full w-full border-0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           referrerPolicy="strict-origin-when-cross-origin"
@@ -215,6 +219,7 @@ function YoutubeSlide({
 }
 
 function MediaCard({ item }: { item: MediaItem }) {
+  const ui = useEditionCopy();
   const caption = getL(item.caption);
   const credit = [item.credit, item.license].filter(Boolean).join(" · ");
   const alt = item.alt?.trim() || caption || "Média";
@@ -243,7 +248,7 @@ function MediaCard({ item }: { item: MediaItem }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={displayImageUrl(item.url, 828)}
-          alt={alt}
+          alt={ui(alt)}
           loading="eager"
           decoding="async"
           className="h-full w-full object-cover"
@@ -262,7 +267,7 @@ function MediaCard({ item }: { item: MediaItem }) {
           return (
             <iframe
               src={src}
-              title={caption || "X"}
+              title={ui(caption || "X")}
               className="absolute inset-0 h-full w-full border-0"
               allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               allowFullScreen
@@ -281,17 +286,17 @@ function MediaCard({ item }: { item: MediaItem }) {
 
       {caption && (
         <p className="pointer-events-none absolute bottom-2 left-2 right-10 z-[1] truncate text-[10px] font-medium text-zinc-100/90 drop-shadow">
-          {caption}{credit ? ` · ${credit}` : ""}
+          {ui(caption)}{ui(credit ? ` · ${credit}` : "")}
         </p>
       )}
       {!caption && credit && (
-        <p className="pointer-events-none absolute bottom-2 left-2 right-10 z-[1] truncate text-[10px] font-medium text-zinc-100/90 drop-shadow">{credit}</p>
+        <p className="pointer-events-none absolute bottom-2 left-2 right-10 z-[1] truncate text-[10px] font-medium text-zinc-100/90 drop-shadow">{ui(credit)}</p>
       )}
 
       {(kind === "youtube" || kind === "file") && (
         <span className="pointer-events-none absolute left-2 top-2 z-[1] inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-zinc-200 backdrop-blur-md">
           <Play className="h-2.5 w-2.5 fill-current" />
-          {kind === "youtube" ? "YT" : "Vidéo"}
+          {ui(kind === "youtube" ? "YT" : "Vidéo")}
         </span>
       )}
     </div>
@@ -299,6 +304,7 @@ function MediaCard({ item }: { item: MediaItem }) {
 }
 
 export function MediaCarousel({ items, className }: MediaCarouselProps) {
+  const ui = useEditionCopy();
   const visibleCount = useVisibleCount();
   const reducedMotion = useReducedMotion();
   const [start, setStart] = useState(0);
@@ -432,7 +438,7 @@ export function MediaCarousel({ items, className }: MediaCarouselProps) {
                 type="button"
                 onClick={prev}
                 disabled={start <= 0}
-                aria-label="Précédent"
+                aria-label={ui("Précédent")}
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full",
                   "border border-white/15 bg-white/5 text-zinc-200 backdrop-blur-md",
@@ -451,7 +457,7 @@ export function MediaCarousel({ items, className }: MediaCarouselProps) {
               )}
               aria-live="polite"
             >
-              {counterLabel}
+              {ui(counterLabel)}
             </span>
 
             {canNav && (
@@ -459,7 +465,7 @@ export function MediaCarousel({ items, className }: MediaCarouselProps) {
                 type="button"
                 onClick={next}
                 disabled={start >= maxStart}
-                aria-label="Suivant"
+                aria-label={ui("Suivant")}
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full",
                   "border border-white/15 bg-white/5 text-zinc-200 backdrop-blur-md",
@@ -478,7 +484,7 @@ export function MediaCarousel({ items, className }: MediaCarouselProps) {
                 <button
                   key={i}
                   type="button"
-                  aria-label={`Page ${i + 1}`}
+                  aria-label={ui(`Page ${i + 1}`)}
                   onClick={() => goTo(i)}
                   className={cn(
                     "h-1.5 rounded-full transition-all duration-300",

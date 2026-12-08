@@ -1,5 +1,7 @@
 "use client";
 
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
+import {languageUrl,SITE_ORIGIN} from "@/lib/editions/urls";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   DEFAULT_LINE_HEIGHT,
@@ -8,14 +10,15 @@ import {
 } from "@/lib/rich-spacing";
 import {
   looksLikeHtml,
-  sanitizeBioHtml,
+
   stripHtml,
 } from "@/lib/sanitize-html";
+import { publicRichText } from "@/lib/public-rich-text";
 import { cn } from "@/lib/utils";
 import { shrinkHostedImages } from "@/lib/display-image";
 import { ghostSlugFromHref } from "@/lib/ghost-href";
 import { internalPublicationRef, previewFromPublication, publicationReadLabel } from "@/lib/internal-publication";
-import type { MaybeLocalized } from "@/lib/i18n-content";
+import { getL, type MaybeLocalized } from "@/lib/i18n-content";
 import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
 import type { SocialPost } from "@/lib/types";
 
@@ -132,9 +135,15 @@ export function RichHtml({
         : { lineHeight: DEFAULT_LINE_HEIGHT, body: html },
     [html, isHtml]
   );
+  const language=useEditionLanguage();
   const safe = useMemo(
-    () => (isHtml ? shrinkHostedImages(sanitizeBioHtml(body)) : body),
-    [body, isHtml]
+    () => (isHtml ? shrinkHostedImages(publicRichText(body)).replace(/(<a\s[^>]*?\bhref=")([^"]+)(")/gi, (whole,prefix:string,href:string,suffix:string)=>{
+      if(!href.startsWith("/") && !href.startsWith(SITE_ORIGIN+"/") && !href.startsWith("https://www.patrickroziel.com/"))return whole;
+      const url=new URL(href.replaceAll("&amp;","&"),SITE_ORIGIN);
+      if(![SITE_ORIGIN,"https://www.patrickroziel.com"].includes(url.origin))return whole;
+      return prefix+languageUrl(url.pathname+url.search+url.hash,language).replaceAll("&","&amp;").replaceAll('"',"&quot;")+suffix;
+    }) : body),
+    [body, isHtml, language]
   );
   const rootRef = useRef<HTMLElement>(null);
   const portfolio = useOptionalPortfolio();
@@ -145,9 +154,9 @@ export function RichHtml({
     .join("|");
   const publicationKey = (portfolio?.data.socialPosts ?? [])
     .map((post) => {
-      const title = typeof post.title === "string" ? post.title : post.title?.fr ?? "";
-      const subtitle = typeof post.subtitle === "string" ? post.subtitle : post.subtitle?.fr ?? "";
-      const description = typeof post.description === "string" ? post.description : post.description?.fr ?? "";
+      const title = getL(post.title,portfolio?.locale);
+      const subtitle = getL(post.subtitle,portfolio?.locale);
+      const description = getL(post.description,portfolio?.locale);
       return `${post.id}:${post.visible === false ? 0 : 1}:${post.contentHidden ? 1 : 0}:${post.bookCoverUrl ?? ""}:${post.universe ?? ""}:${post.category ?? ""}:${title.slice(0, 48)}:${subtitle.slice(0, 24)}:${description.length}`;
     })
     .join("|");
@@ -194,17 +203,17 @@ export function RichHtml({
       panel.className = "ghost-inline-read";
       const scroller = document.createElement("div");
       scroller.className = "ghost-inline-scroll rich-html";
-      scroller.innerHTML = sanitizeBioHtml(text);
+      scroller.innerHTML = publicRichText(text);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "ghost-inline-more";
-      button.textContent = "Lire plus";
+      button.textContent = locale==="en"?"Read more":"Lire plus";
       button.setAttribute("aria-expanded", "false");
       button.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
         const open = panel.classList.toggle("is-open");
-        button.textContent = open ? "Réduire" : "Lire plus";
+        button.textContent = locale==="en"?(open?"Show less":"Read more"):(open?"Réduire":"Lire plus");
         button.setAttribute("aria-expanded", open ? "true" : "false");
       });
       panel.append(scroller, button);

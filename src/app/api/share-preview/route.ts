@@ -1,3 +1,4 @@
+import { languageUrl } from "@/lib/editions/urls";
 import { getNoteSharePhoto, getNoteShareText, getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { localizedShareText, localizedShareUrl, openGraphLocale, requestedShareLanguage, shareImageUrl } from "@/lib/server/share-locale";
 
@@ -19,6 +20,10 @@ export async function GET(request: Request) {
   const id = url.searchParams.get("id") || "";
   const kind = url.searchParams.get("kind") === "air" ? "air" : "notes";
   const lang = requestedShareLanguage(url.searchParams.get("lang"));
+  if ((!lang || lang === "en-US") && /^[\w-]{1,128}$/.test(id)) {
+    const edition = url.searchParams.get("lang") === "fr" ? "fr" : "en";
+    return Response.redirect(NOTES_ORIGIN + languageUrl("/" + kind + "/" + id, edition),307);
+  }
   const post = await getPublicNote(id);
   if (!post || (kind === "air" ? post.universe !== "air" : post.universe === "air")) {
     return new Response("Publication indisponible", { status: 404 });

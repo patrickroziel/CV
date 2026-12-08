@@ -1,6 +1,8 @@
 "use client";
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -81,8 +83,7 @@ function articleId(href: string | null) {
 }
 
 function shareUrlOf(item: LightCard) {
-  if (item.href) return `https://patrickroziel.com${item.href}`;
-  return `https://patrickroziel.com/lights#${encodeURIComponent(item.id)}`;
+  return `https://patrickroziel.com/lights/${encodeURIComponent(item.id)}#${encodeURIComponent(item.id)}`;
 }
 
 function embedOf(item: LightCard, id: string): InlinePostMedia | null {
@@ -141,22 +142,23 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, language:string) {
   if (!iso) return "";
   const value = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onOpen: () => void }) {
+  const ui = useEditionCopy();
   if (item.kind === "words" || item.kind === "quote" || item.kind === "x") return null;
   if (item.kind === "instagram" && item.embed) {
-    return <iframe src={item.embed} title={item.text || "Instagram"} className="absolute inset-0 h-full w-full bg-white" allow="encrypted-media" />;
+    return <iframe src={item.embed} title={ui(item.text || "Instagram")} className="absolute inset-0 h-full w-full bg-white" allow="encrypted-media" />;
   }
   if (open && item.embed) {
     return (
       <iframe
         src={youtubeEmbedUrl(item.mediaUrl || "", { autoplay: true }) ?? item.embed}
-        title={item.text || "Vidéo"}
+        title={ui(item.text || "Vidéo")}
         className="absolute inset-0 h-full w-full"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
@@ -178,7 +180,7 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
   }
   if (item.kind === "video") {
     return (
-      <button type="button" onClick={onOpen} className="absolute inset-0" aria-label="Lire la vidéo">
+      <button type="button" onClick={onOpen} className="absolute inset-0" aria-label={ui("Lire la vidéo")}>
         {item.thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.thumb} alt="" className="h-full w-full object-contain" />
@@ -198,15 +200,16 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
 }
 
 function QuoteBody({ item }: { item: LightCard }) {
+  const ui = useEditionCopy();
   return (
     <div>
-      {item.text ? <p className="font-serif text-lg leading-snug text-white">« {item.text} »</p> : null}
-      {item.author ? <p className="mt-2 text-sm font-bold text-white">{item.author}</p> : null}
+      {item.text ? <p className="font-serif text-lg leading-snug text-white">« {ui(item.text)} »</p> : null}
+      {item.author ? <p className="mt-2 text-sm font-bold text-white">{ui(item.author)}</p> : null}
       {item.quoteSource ? (
         item.sourceUrl ? (
-          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs text-white/55 underline-offset-2 hover:text-white hover:underline">{item.quoteSource}</a>
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs text-white/55 underline-offset-2 hover:text-white hover:underline">{ui(item.quoteSource)}</a>
         ) : (
-          <p className="mt-1 text-xs text-white/55">{item.quoteSource}</p>
+          <p className="mt-1 text-xs text-white/55">{ui(item.quoteSource)}</p>
         )
       ) : null}
     </div>
@@ -214,13 +217,14 @@ function QuoteBody({ item }: { item: LightCard }) {
 }
 
 function QuoteEditor({ item, onSave }: { item: LightCard; onSave: (partial: { text: string; author: string; source: string; sourceUrl?: string }) => void }) {
+  const ui = useEditionCopy();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(item.text);
   const [author, setAuthor] = useState(item.author);
   const [source, setSource] = useState(item.quoteSource);
   const [sourceUrl, setSourceUrl] = useState(item.sourceUrl ?? "");
   const [error, setError] = useState("");
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-[11px] font-semibold text-cyan-100">Modifier</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-[11px] font-semibold text-cyan-100">{ui("Modifier")}</button>;
   return (
     <form className="mt-2 grid w-full gap-2" onSubmit={(event) => {
       event.preventDefault();
@@ -232,20 +236,21 @@ function QuoteEditor({ item, onSave }: { item: LightCard; onSave: (partial: { te
       setError("");
       setOpen(false);
     }}>
-      <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={500} placeholder="Citation" className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
-      <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={160} placeholder="Nom" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
-      <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={240} placeholder="Source" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
-      <input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} maxLength={400} placeholder="Lien https://" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
-      {error ? <p className="text-sm text-red-200">{error}</p> : null}
+      <textarea value={text} onChange={(event) => setText(event.target.value)} rows={3} maxLength={500} placeholder={ui("Citation")} className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={160} placeholder={ui("Nom")} className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={240} placeholder={ui("Source")} className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      <input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} maxLength={400} placeholder={ui("Lien https://")} className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none" />
+      {error ? <p className="text-sm text-red-200">{ui(error)}</p> : null}
       <div className="flex gap-2">
-        <button type="submit" className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-zinc-950">Enregistrer</button>
-        <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-zinc-300">Annuler</button>
+        <button type="submit" className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-zinc-950">{ui("Enregistrer")}</button>
+        <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-zinc-300">{ui("Annuler")}</button>
       </div>
     </form>
   );
 }
 
 function LightComposer() {
+  const ui = useEditionCopy();
   const { addLightNote } = usePortfolio();
   const [kind, setKind] = useState<LightKind>("words");
   const [text, setText] = useState("");
@@ -335,20 +340,20 @@ function LightComposer() {
 
   return (
     <form className="mb-6 rounded-2xl border border-white/15 bg-black/35 p-4" onSubmit={(event) => { event.preventDefault(); publish(); }}>
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-100/80">Publier dans Lights</p>
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-100/80">{ui("Publier dans Lights")}</p>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {KINDS.map((entry) => (
           <button key={entry.id} type="button" onClick={() => setKind(entry.id)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${kind === entry.id ? "border-white/50 bg-white text-zinc-950" : "border-white/15 text-zinc-200"}`}>
-            {entry.label}
+            {ui(entry.label)}
           </button>
         ))}
       </div>
       {kind === "quote" ? (
         <div className="grid gap-2">
-          <textarea value={text} onChange={(event) => setText(event.target.value)} rows={4} maxLength={500} placeholder="Citation" className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
-          <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={160} placeholder="Nom" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
-          <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={240} placeholder="Source — média, ouvrage, interview ou événement" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
-          <input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} maxLength={400} placeholder="Lien de la source, https://" className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <textarea value={text} onChange={(event) => setText(event.target.value)} rows={4} maxLength={500} placeholder={ui("Citation")} className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={160} placeholder={ui("Nom")} className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={240} placeholder={ui("Source — média, ouvrage, interview ou événement")} className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
+          <input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} maxLength={400} placeholder={ui("Lien de la source, https://")} className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none" />
         </div>
       ) : (
       <textarea
@@ -356,7 +361,7 @@ function LightComposer() {
         onChange={(event) => setText(event.target.value)}
         rows={2}
         maxLength={500}
-        placeholder="Quelques mots, si tu veux"
+        placeholder={ui("Quelques mots, si tu veux")}
         className="w-full resize-y rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none"
       />
       )}
@@ -364,37 +369,38 @@ function LightComposer() {
         <input
           value={url}
           onChange={(event) => setUrl(event.target.value)}
-          placeholder={kind === "image" || kind === "video" ? "Adresse du fichier, ou envoie-le" : "Adresse du post"}
+          placeholder={ui(kind === "image" || kind === "video" ? "Adresse du fichier, ou envoie-le" : "Adresse du post")}
           className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base text-white outline-none"
         />
       )}
       {(kind === "image" || kind === "video") && (
-        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ratio">
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={ui("Ratio")}>
           {RATIOS.map((entry) => (
             <button key={entry.id} type="button" onClick={() => setRatio(entry.id)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${ratio === entry.id ? "border-white/50 bg-white text-zinc-950" : "border-white/15 text-zinc-200"}`}>
-              {entry.label}
+              {ui(entry.label)}
             </button>
           ))}
         </div>
       )}
       {(kind === "image" || kind === "video") && (
         <label className="mt-2 inline-flex cursor-pointer text-xs font-medium text-cyan-100">
-          {busy ? "Envoi…" : "Envoyer un fichier"}
+          {ui(busy ? "Envoi…" : "Envoyer un fichier")}
           <input type="file" accept={kind === "video" ? "video/*" : "image/*,video/*"} className="sr-only" disabled={busy} onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void onFile(file);
           }} />
         </label>
       )}
-      {error && <p className="mt-2 text-sm text-red-200">{error}</p>}
-      <button type="submit" disabled={busy} className="mt-3 rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 disabled:opacity-50">
-        Publier · {formatDate(today())}
+      {error && <p className="mt-2 text-sm text-red-200">{ui(error)}</p>}
+      <button type="submit" disabled={busy} className="mt-3 rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 disabled:opacity-50">{ui(" Publier · ")}{ui(formatDate(today(),"fr"))}
       </button>
     </form>
   );
 }
 
-export function LightsFeed() {
+export function LightsFeed({focusId}:{focusId?:string}={}) {
+  const language=useEditionLanguage();
+  const ui = useEditionCopy();
   const { data, l, editMode, removeLightNote, updateLightNote, updateSocialPost } = usePortfolio();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -441,8 +447,8 @@ export function LightsFeed() {
     <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
       <aside className="min-w-0">
         <div className="universe-rail">
-          <SectionHeading title="Lights">Citations, images, vidéos et posts.</SectionHeading>
-          <nav aria-label="Filtres" className="mt-7 hidden space-y-0.5 md:block">
+          <SectionHeading title={ui("Lights")}>{ui("Citations, images, vidéos et posts.")}</SectionHeading>
+          <nav aria-label={ui("Filtres")} className="mt-7 hidden space-y-0.5 md:block">
             {FILTERS.map((entry) => {
               const active = filter === entry.id;
               const total = entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
@@ -456,15 +462,15 @@ export function LightsFeed() {
                     active ? "bg-white/[0.12] text-white" : "text-white/70 hover:bg-white/[0.08] hover:text-white",
                   ].join(" ")}
                 >
-                  <span className="truncate">{entry.label}</span>
-                  <span className="text-[11px] tabular-nums text-white/40">{total}</span>
+                  <span className="truncate">{ui(entry.label)}</span>
+                  <span className="text-[11px] tabular-nums text-white/40">{ui(total)}</span>
                 </button>
               );
             })}
           </nav>
           <UniversesWidget current="lights" />
         </div>
-        <nav aria-label="Filtres" className="section-menu-bar mt-3 md:hidden">
+        <nav aria-label={ui("Filtres")} className="section-menu-bar mt-3 md:hidden">
           {FILTERS.map((entry) => {
             const active = filter === entry.id;
             const total = entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
@@ -478,14 +484,14 @@ export function LightsFeed() {
                   active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
                 ].join(" ")}
               >
-                <span>{entry.label}</span>
-                <span className="text-[11px] tabular-nums text-white/40">{total}</span>
+                <span>{ui(entry.label)}</span>
+                <span className="text-[11px] tabular-nums text-white/40">{ui(total)}</span>
               </button>
             );
           })}
         </nav>
       </aside>
-      <SectionDock label="Filtres Lights">
+      <SectionDock label={ui("Filtres Lights")}>
         {FILTERS.map((entry) => {
           const active = filter === entry.id;
           return (
@@ -496,7 +502,7 @@ export function LightsFeed() {
               aria-pressed={active}
               onClick={() => setFilter(active && entry.id !== "all" ? "all" : entry.id)}
             >
-              <span>{entry.label}</span>
+              <span>{ui(entry.label)}</span>
             </button>
           );
         })}
@@ -505,12 +511,10 @@ export function LightsFeed() {
       {editMode && <LightComposer />}
 
       {visible.length === 0 ? (
-        <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-8 text-sm text-zinc-300">
-          Rien dans ce filtre pour l’instant.
-        </p>
+        <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-8 text-sm text-zinc-300">{ui(" Rien dans ce filtre pour l’instant. ")}</p>
       ) : (
         <ol className="grid gap-4">
-          {visible.map((item) => {
+          {(focusId ? items.filter(item=>item.id===focusId) : visible).map((item) => {
             const face = item.kind === "image" || item.kind === "video" || item.kind === "instagram";
             return (
               <li key={item.id} id={item.id} className="overflow-hidden rounded-2xl border border-white/12 bg-black/30">
@@ -524,24 +528,22 @@ export function LightsFeed() {
                 <div className="px-3.5 py-3">
                   <div className="mb-1 flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
                     <span>{item.source ?? (item.kind === "quote" ? "Citation" : item.kind === "x" ? "X" : item.kind === "instagram" ? "Instagram" : "Lights")}</span>
-                    <span className="font-medium normal-case tracking-normal">{formatDate(item.date)}</span>
+                    <span className="font-medium normal-case tracking-normal">{ui(formatDate(item.date,language))}</span>
                   </div>
                   {item.kind === "quote" ? (
                     <QuoteBody item={item} />
                   ) : item.text ? (
-                    <p className="text-sm leading-6 text-zinc-100">{item.text}</p>
+                    <p className="text-sm leading-6 text-zinc-100">{ui(item.text)}</p>
                   ) : null}
                   <LightActions
                     reactId={item.ownId ?? articleId(item.href)}
                     shareUrl={shareUrlOf(item)}
-                    title={item.text || "Lights"}
+                    title={ui(item.text || "Lights")}
                     text={item.text}
                   />
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     {item.href ? (
-                      <Link href={item.href} className="text-[11px] font-medium text-zinc-300 underline-offset-2 hover:text-white hover:underline">
-                        Ouvrir l’article
-                      </Link>
+                      <Link href={item.href} className="text-[11px] font-medium text-zinc-300 underline-offset-2 hover:text-white hover:underline">{ui(" Ouvrir l’article ")}</Link>
                     ) : <span />}
                     {editMode && item.ownId && item.kind === "quote" && (
                       <QuoteEditor item={item} onSave={(partial) => updateLightNote(item.ownId!, partial)} />
@@ -555,20 +557,17 @@ export function LightsFeed() {
                             onClick={() => updateLightNote(item.ownId!, { ratio: entry.id })}
                             className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.ratio === entry.id ? "border-white/50 bg-white text-zinc-950" : "border-white/15 text-zinc-300"}`}
                           >
-                            {entry.label}
+                            {ui(entry.label)}
                           </button>
                         ))}
                       </div>
                     )}
                     {editMode && item.ownId && (
-                      <button type="button" onClick={() => { setEmbedId(item.id); setEmbedNote(""); }} className="text-[11px] font-semibold text-cyan-100">
-                        Intégrer dans un article
-                      </button>
+                      <button type="button" onClick={() => { setEmbedId(item.id); setEmbedNote(""); }} className="text-[11px] font-semibold text-cyan-100">{ui(" Intégrer dans un article ")}</button>
                     )}
                     {editMode && item.ownId && (
-                      <button type="button" onClick={() => removeLightNote(item.ownId!)} className="inline-flex items-center gap-1 text-[11px] text-red-200" title="Retirer">
-                        <Trash2 className="h-3.5 w-3.5" /> Retirer
-                      </button>
+                      <button type="button" onClick={() => removeLightNote(item.ownId!)} className="inline-flex items-center gap-1 text-[11px] text-red-200" title={ui("Retirer")}>
+                        <Trash2 className="h-3.5 w-3.5" />{ui(" Retirer ")}</button>
                     )}
                   </div>
                 </div>
@@ -577,16 +576,16 @@ export function LightsFeed() {
           })}
         </ol>
       )}
-      {embedNote && <p className="mt-4 text-sm text-cyan-100">{embedNote}</p>}
+      {embedNote && <p className="mt-4 text-sm text-cyan-100">{ui(embedNote)}</p>}
       {embedding && (
         <div className="fixed inset-0 z-40 flex items-end bg-black/70 p-3 sm:items-center sm:justify-center">
           <div className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950 p-4" role="dialog" aria-labelledby="embed-title">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="embed-title" className="text-lg font-semibold text-white">Intégrer dans un article</h2>
-              <button type="button" onClick={() => setEmbedId(null)} className="text-sm text-zinc-300">Fermer</button>
+              <h2 id="embed-title" className="text-lg font-semibold text-white">{ui("Intégrer dans un article")}</h2>
+              <button type="button" onClick={() => setEmbedId(null)} className="text-sm text-zinc-300">{ui("Fermer")}</button>
             </div>
             {articles.length === 0 ? (
-              <p className="text-sm text-zinc-300">Aucun article pour l’instant.</p>
+              <p className="text-sm text-zinc-300">{ui("Aucun article pour l’instant.")}</p>
             ) : (
               <ul className="grid gap-2">
                 {articles.map((post) => (
@@ -597,7 +596,7 @@ export function LightsFeed() {
                       className="flex w-full flex-col items-start rounded-xl border border-white/15 px-3 py-3 text-left"
                     >
                       <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-100/80">
-                        {post.universe === "air" ? "Air" : "Notes"}
+                        {ui(post.universe === "air" ? "Air" : "Notes")}
                       </span>
                       <span className="text-sm text-white">{l(post.title).trim() || "Sans titre"}</span>
                     </button>

@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {languageOfUrl,languageUrl} from "../src/lib/editions/urls";
+import {translateField,textKey} from "../src/lib/editions/text";
+import {englishPost} from "../src/lib/editions/content";
+import {plainRichText,publicRichText} from "../src/lib/public-rich-text";
+import type {SocialPost} from "../src/lib/types";
+test("destination language survives links, fragments and legacy query parameters",()=>{
+  assert.equal(languageOfUrl("/work"),"en-US");
+  assert.equal(languageUrl("/notes/id?lang=en&share=1#part","fr"),"/fr/notes/id#part");
+  assert.equal(languageUrl("/fr/notes/id#part","en"),"/notes/id#part");
+  assert.equal(languageUrl("/notes/id","el"),"/notes/id?lang=el");
+});
+test("translation preserves heading structure, URLs and media references",()=>{
+  const text='<h2 id="part-1">Mon titre</h2><p>[[MEDIA:original-1]] <a href="/notes/exemple">Lire</a></p>';
+  const terms:Record<string,string>={"Mon titre":"My title","Lire":"Read"};
+  const result=translateField(text,s=>terms[s]);
+  assert.equal(result.complete,true);
+  assert.equal(result.text,'<h2 id="part-1">My title</h2><p>[[MEDIA:original-1]] <a href="/notes/exemple">Read</a></p>');
+});
+test("a revised source cannot reuse a stale correction or expose an incomplete English body",()=>{
+  const post={title:{fr:"Titre",en:"Title"},description:{fr:"Nouveau",en:"Old"},englishSources:{description:textKey("Ancien")},inlineMedia:[]} as unknown as SocialPost;
+  assert.equal(englishPost(post,()=>undefined).editionState,"pending");
+  assert.deepEqual(englishPost(post,()=>undefined).inlineMedia,[]);
+  assert.equal(englishPost(post,s=>s==="Nouveau"?"New":undefined).editionState,"translated");
+  assert.equal(post.description && typeof post.description==="object" && post.description.fr,"Nouveau");
+});
+test("display preserves article headings and emphasis with consistent plain excerpts",()=>{
+ const html='<p>One &amp; two</p><h2 id="part-1"><em>Three</em></h2>';
+ assert.equal(plainRichText(html),"One & two\nThree");
+ assert.equal(publicRichText(html),html);
+});

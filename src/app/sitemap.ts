@@ -1,44 +1,16 @@
 import type { MetadataRoute } from "next";
-import { listPublicPosts, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
-import { listPublicGhosts } from "@/lib/server/ghost-pages";
-
-export const runtime = "nodejs";
-export const revalidate = 300;
-
-function lastModified(date: string | undefined) {
-  if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return undefined;
-  const parsed = new Date(date.length === 10 ? `${date}T12:00:00.000Z` : date);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-}
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await listPublicPosts();
-  const ghosts = await listPublicGhosts();
-  const staticPages: MetadataRoute.Sitemap = [
-    { url: `${NOTES_ORIGIN}/notes`, changeFrequency: "daily", priority: 1 },
-    { url: `${NOTES_ORIGIN}/air`, changeFrequency: "daily", priority: 0.85 },
-    { url: `${NOTES_ORIGIN}/work`, changeFrequency: "weekly", priority: 0.85 },
-    { url: `${NOTES_ORIGIN}/lights`, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${NOTES_ORIGIN}/projets`, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${NOTES_ORIGIN}/plan-du-site`, changeFrequency: "monthly", priority: 0.3 },
-  ];
-
-  const articles: MetadataRoute.Sitemap = posts.map((post) => {
-    const universe = post.universe === "air" ? "air" : "notes";
-    return {
-      url: `${NOTES_ORIGIN}/${universe}/${post.id}`,
-      lastModified: lastModified(post.date),
-      changeFrequency: "weekly",
-      priority: universe === "air" ? 0.7 : 0.8,
-    };
+import { editionData } from "@/lib/server/english-data";
+import { languageUrl, SITE_ORIGIN } from "@/lib/editions/urls";
+export const dynamic = "force-dynamic";
+export default async function sitemap():Promise<MetadataRoute.Sitemap>{
+  const data=await editionData("fr");
+  const paths=["/","/notes","/air","/work","/lights","/projets","/plan-du-site",
+    ...data.socialPosts.map(p=>`/${p.universe==="air"?"air":"notes"}/${p.id}`),
+    ...(data.ghostPages||[]).map(p=>"/g/"+p.slug),...data.projects.map(p=>"/projets/"+p.id),
+    ...(data.lightNotes||[]).filter(n=>n.visible).map(n=>"/lights/"+n.id),
+    ...(data.quotes?.services||[]).filter(s=>s.show).map(s=>"/devis/"+s.id)];
+  return paths.flatMap(path=>{
+    const languages={en:SITE_ORIGIN+path,fr:SITE_ORIGIN+languageUrl(path,"fr"),"x-default":SITE_ORIGIN+path};
+    return [languages.en,languages.fr].map(url=>({url,alternates:{languages}}));
   });
-
-  const ghostPages: MetadataRoute.Sitemap = ghosts.map((page) => ({
-    url: `${NOTES_ORIGIN}/g/${page.slug}`,
-    lastModified: lastModified(page.updatedAt),
-    changeFrequency: "weekly",
-    priority: 0.4,
-  }));
-
-  return [...staticPages, ...articles, ...ghostPages];
 }

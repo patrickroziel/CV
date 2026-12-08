@@ -1,5 +1,6 @@
 "use client";
 
+import { EnglishPostFields } from "@/components/i18n/EnglishPostFields";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Cloud, FileText, FileUp, Film, ImageIcon, Link2, Loader2, Plus, Save, X } from "lucide-react";
 import type { SocialPost, SocialPostCoverSource, SocialPostFileKind, InlinePostMedia, FeaturedEmbed, MediaItem } from "@/lib/types";
@@ -975,6 +976,7 @@ export function SocialPostForm({
         </div>
       )}
 
+      <EnglishPostFields id={initial?.id} scope={universe==="air"} values={{title,subtitle,articleSubtitle,description}} onChange={(field,next)=>({title:setTitle,subtitle:setSubtitle,articleSubtitle:setArticleSubtitle,description:setDescription})[field](next)}/>
       <ArticlePartsField
         label={isBook ? "Texte du chapitre *" : "Texte"}
         value={description}

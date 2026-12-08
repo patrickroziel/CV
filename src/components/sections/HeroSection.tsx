@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -57,6 +58,7 @@ export function HeroSection({
   /** Edit control only. The public Work rail no longer shows the identity card. */
   editorOnly?: boolean;
 } = {}) {
+  const ui = useEditionCopy();
   const {
     data,
     updateProfile,
@@ -200,9 +202,7 @@ export function HeroSection({
           onClick={openEdit}
           className="h-7 gap-1 px-2 text-xs text-zinc-300"
         >
-          <Pencil className="h-3 w-3" />
-          Modifier le profil
-        </Button>
+          <Pencil className="h-3 w-3" />{ui(" Modifier le profil ")}</Button>
       ) : (
       <div className={sidebarMode ? "space-y-4" : "mx-auto max-w-6xl space-y-6 px-4 sm:px-6 sm:space-y-8"}>
         {/*
@@ -247,7 +247,7 @@ export function HeroSection({
                         type="button"
                         onClick={() => setPhotoOpen(true)}
                         className="absolute bottom-1 right-1 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/50 text-zinc-200 shadow-lg backdrop-blur-md transition hover:bg-black/70 hover:text-white"
-                        aria-label="Changer la photo"
+                        aria-label={ui("Changer la photo")}
                       >
                         <Camera className="h-4 w-4" />
                       </button>
@@ -278,9 +278,7 @@ export function HeroSection({
                     onClick={openEdit}
                     className="h-7 gap-1 self-start px-2 text-xs text-zinc-400"
                   >
-                    <Pencil className="h-3 w-3" />
-                    Modifier le profil
-                  </Button>
+                    <Pencil className="h-3 w-3" />{ui(" Modifier le profil ")}</Button>
                 )}
 
                 {/* Badges (éditables) */}
@@ -422,23 +420,23 @@ export function HeroSection({
         >
           <div className="shrink-0 border-b border-white/10 px-6 pb-3 pt-6 pr-12">
             <DialogHeader>
-              <DialogTitle>Modifier le profil (Hero)</DialogTitle>
-              <p className="text-xs text-zinc-500">Nom, métier et présentation. Rien de plus.</p>
+              <DialogTitle>{ui("Modifier le profil (Hero)")}</DialogTitle>
+              <p className="text-xs text-zinc-500">{ui("Nom, métier et présentation. Rien de plus.")}</p>
             </DialogHeader>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">
             <div className="grid gap-4">
               <RichTextField
-                label="Nom"
+                label={ui("Nom")}
                 value={draft.name}
                 onChange={(name) => setDraft((prev) => ({ ...prev, name }))}
                 compact
-                placeholder="Patrick Roziel"
+                placeholder={ui("Patrick Roziel")}
                 id="name"
               />
               <RichLocalizedField
-                label="Ce que je fais"
+                label={ui("Ce que je fais")}
                 value={draft.title}
                 onChange={(title) => setDraft((prev) => ({ ...prev, title }))}
                 compact
@@ -446,22 +444,20 @@ export function HeroSection({
                 id="title"
               />
               <RichLocalizedField
-                label="Présentation"
+                label={ui("Présentation")}
                 value={draft.bio}
                 onChange={(bio) => setDraft((prev) => ({ ...prev, bio }))}
                 rows={5}
                 id="bio"
               />
-              <p className="text-[11px] leading-relaxed text-zinc-500">Le fond se change avec le bouton « Fond » dans la barre du haut. Les autres réglages avancés sont conservés mais volontairement masqués.</p>
+              <p className="text-[11px] leading-relaxed text-zinc-500">{ui("Le fond se change avec le bouton « Fond » dans la barre du haut. Les autres réglages avancés sont conservés mais volontairement masqués.")}</p>
             </div>
           </div>
 
           <div className="shrink-0 border-t border-white/10 bg-black/20 px-6 py-3">
             <DialogFooter className="sm:justify-end">
-              <Button variant="secondary" onClick={() => setEditOpen(false)}>
-                Annuler
-              </Button>
-              <Button onClick={saveProfile}>Enregistrer</Button>
+              <Button variant="secondary" onClick={() => setEditOpen(false)}>{ui(" Annuler ")}</Button>
+              <Button onClick={saveProfile}>{ui("Enregistrer")}</Button>
             </DialogFooter>
           </div>
         </DialogContent>
@@ -470,18 +466,18 @@ export function HeroSection({
       <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Photo de profil</DialogTitle>
+            <DialogTitle>{ui("Photo de profil")}</DialogTitle>
           </DialogHeader>
           <ImageUpload
             value={profile.photo}
             onChange={(photo) => updateProfile({ photo })}
             aspectClassName="aspect-square max-w-[240px] mx-auto w-full"
             round
-            label="Glissez ou cliquez pour uploader"
+            label={ui("Glissez ou cliquez pour uploader")}
             folder="patrick-roziel/profile"
           />
           <DialogFooter>
-            <Button onClick={() => setPhotoOpen(false)}>Fermer</Button>
+            <Button onClick={() => setPhotoOpen(false)}>{ui("Fermer")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

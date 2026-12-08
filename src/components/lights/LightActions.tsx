@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Heart, MessageCircle } from "lucide-react";
@@ -18,6 +19,7 @@ export function LightActions({
   title: string;
   text: string;
 }) {
+  const ui = useEditionCopy();
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState(0);
   const [enabled, setEnabled] = useState(Boolean(reactId));
@@ -100,7 +102,7 @@ export function LightActions({
   return (
     <div className="mt-3">
       <div className="flex items-center gap-3">
-        <ShareButton url={shareUrl} title={title} summary={text} />
+        <ShareButton url={shareUrl} title={ui(title)} summary={ui(text)} />
         {reactId && (
           <>
             <button
@@ -110,16 +112,14 @@ export function LightActions({
               aria-pressed={liked}
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-cyan-100 disabled:opacity-40"
             >
-              <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} />
-              J’aime{count > 0 ? ` · ${count}` : ""}
+              <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} />{ui(" J’aime")}{ui(count > 0 ? ` · ${count}` : "")}
             </button>
             <button
               type="button"
               onClick={() => setOpen((value) => !value)}
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-cyan-100"
             >
-              <MessageCircle className="h-3.5 w-3.5" />
-              Commenter{comments.length > 0 ? ` · ${comments.length}` : ""}
+              <MessageCircle className="h-3.5 w-3.5" />{ui(" Commenter")}{ui(comments.length > 0 ? ` · ${comments.length}` : "")}
             </button>
           </>
         )}
@@ -130,7 +130,7 @@ export function LightActions({
             <ul className="mb-3 space-y-2">
               {comments.map((comment) => (
                 <li key={comment.id} className="text-sm leading-relaxed text-zinc-300">
-                  <span className="text-white">{comment.name}</span> — {comment.body}
+                  <span className="text-white">{ui(comment.name)}</span> — {ui(comment.body)}
                 </li>
               ))}
             </ul>
@@ -140,23 +140,21 @@ export function LightActions({
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Prénom ou pseudo"
+              placeholder={ui("Prénom ou pseudo")}
               className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none"
             />
             <textarea
               value={body}
               onChange={(event) => setBody(event.target.value)}
               rows={3}
-              placeholder="Un commentaire"
+              placeholder={ui("Un commentaire")}
               className="w-full resize-none rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none"
             />
-            <button type="submit" disabled={busy} className="w-fit rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 disabled:opacity-50">
-              Envoyer
-            </button>
+            <button type="submit" disabled={busy} className="w-fit rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 disabled:opacity-50">{ui(" Envoyer ")}</button>
           </form>
         </div>
       )}
-      {note && <p className="mt-2 text-xs text-cyan-100/80">{note}</p>}
+      {note && <p className="mt-2 text-xs text-cyan-100/80">{ui(note)}</p>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -36,6 +37,7 @@ export function PostPager({
   extra?: ReactNode;
   reactions?: ReactNode;
 }) {
+  const ui = useEditionCopy();
   const { data, editMode, l, isHydrated } = usePortfolio();
   const posts = useMemo(() => {
     const source = !isHydrated && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
@@ -78,6 +80,7 @@ export function PostPager({
     post: SocialPost | null;
     direction: "previous" | "next";
   }) {
+  const ui = useEditionCopy();
     const forward = direction === "next";
     const caption = forward ? "Suivant" : "Précédent";
     const className = `flex min-h-16 min-w-0 items-center gap-2 rounded-2xl border p-3 text-left transition sm:min-h-[4.5rem] sm:p-4 ${post ? side : `${idle} pointer-events-none`}`;
@@ -85,18 +88,18 @@ export function PostPager({
       <>
         {!forward ? <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden /> : null}
         <span className={`min-w-0 flex-1 ${forward ? "text-right" : ""}`}>
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] opacity-70">{caption}</span>
+          <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] opacity-70">{ui(caption)}</span>
           <span className="mt-1 block line-clamp-2 text-sm font-medium leading-snug">
-            {post ? label(post) : "—"}
+            {ui(post ? label(post) : "—")}
           </span>
         </span>
         {forward ? <ChevronRight className="h-4 w-4 shrink-0" aria-hidden /> : null}
       </>
     );
-    if (!post) return <span className={className} aria-hidden="true">{body}</span>;
+    if (!post) return <span className={className} aria-hidden="true">{ui(body)}</span>;
     return (
-      <Link href={href(post.id)} className={className} aria-label={`${caption} : ${label(post)}`}>
-        {body}
+      <Link href={href(post.id)} className={className} aria-label={ui(`${caption} : ${label(post)}`)}>
+        {ui(body)}
       </Link>
     );
   }
@@ -104,19 +107,19 @@ export function PostPager({
   if (placement === "pills") {
     return (
       <>
-        <Link href={home} className="dock-pill">Retour</Link>
-        {reactions}
-        {extra}
-        <nav className="no-print flex shrink-0 items-center gap-1.5" aria-label="Navigation entre les publications">
+        <Link href={home} className="dock-pill">{ui("Retour")}</Link>
+        {ui(reactions)}
+        {ui(extra)}
+        <nav className="no-print flex shrink-0 items-center gap-1.5" aria-label={ui("Navigation entre les publications")}>
           {previous ? (
-            <Link href={href(previous.id)} className="dock-icon" aria-label={`Précédent : ${label(previous)}`} title={label(previous)}>
+            <Link href={href(previous.id)} className="dock-icon" aria-label={ui(`Précédent : ${label(previous)}`)} title={ui(label(previous))}>
               <ChevronLeft aria-hidden />
             </Link>
           ) : (
             <span className="dock-icon is-idle" aria-hidden="true"><ChevronLeft aria-hidden /></span>
           )}
           {next ? (
-            <Link href={href(next.id)} className="dock-icon" aria-label={`Suivant : ${label(next)}`} title={label(next)}>
+            <Link href={href(next.id)} className="dock-icon" aria-label={ui(`Suivant : ${label(next)}`)} title={ui(label(next))}>
               <ChevronRight aria-hidden />
             </Link>
           ) : (
@@ -128,13 +131,11 @@ export function PostPager({
   }
 
   return (
-    <nav className="no-print mt-6 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3" aria-label="Navigation entre les publications">
+    <nav className="no-print mt-6 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3" aria-label={ui("Navigation entre les publications")}>
       <Link
         href={home}
         className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-2xl border px-4 text-sm font-semibold transition sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:px-5 ${homeClass}`}
-      >
-        Page principale
-      </Link>
+      >{ui(" Page principale ")}</Link>
       <div className="min-w-0 sm:col-start-1 sm:row-start-1">
         <Side post={previous} direction="previous" />
       </div>
@@ -148,6 +149,7 @@ export function PostPager({
 const notesEditClass = "dock-icon text-[0px] [&_svg]:h-3.5 [&_svg]:w-3.5";
 
 export function NotesBottomNav({ post, seedPosts = [] }: { post: SocialPost; seedPosts?: SocialPost[] }) {
+  const ui = useEditionCopy();
   const { l } = usePortfolio();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -164,7 +166,7 @@ export function NotesBottomNav({ post, seedPosts = [] }: { post: SocialPost; see
         reactions={
           <>
             <DockReactions postId={post.id} />
-            <DockShare postId={post.id} sharePath="/notes" title={l(post.title)} />
+            <DockShare postId={post.id} sharePath="/notes" title={ui(l(post.title))} />
           </>
         }
         extra={<PostEditButton post={post} universe="notes" className={notesEditClass} />}

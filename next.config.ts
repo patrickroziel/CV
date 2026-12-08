@@ -27,15 +27,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  async redirects() {
-    return [
-      {
-        source: "/",
-        destination: "/notes",
-        permanent: true,
-      },
-    ];
+  outputFileTracingIncludes: {
+    "/cards/**/*": ["./public/share/*.jpg", "./src/lib/og/fonts/*.ttf"],
+    "/api/notes/*/share-image": ["./public/share/*.jpg", "./src/lib/og/fonts/*.ttf"]
   },
+  htmlLimitedBots: /.*/,
 };
 
 export default nextConfig;

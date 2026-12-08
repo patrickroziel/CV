@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePublicPathname as usePathname } from "@/components/i18n/EditionLink";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { DEFAULT_BACKGROUND } from "@/lib/defaults";
 import {

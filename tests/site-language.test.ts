@@ -128,7 +128,7 @@ test("search matches the French name, the native name and the code without accen
 });
 
 test("the paid route reserves a budget and does not fall through to a second model", () => {
-  const source = readFileSync(new URL("../src/app/api/translate/route.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/lib/server/translation-handler.ts", import.meta.url), "utf8");
   assert.equal(source.includes("preferLlm"), false);
   assert.equal(source.includes("await callDialectGemini"), false);
   assert.match(source, /dialect: "cache-only"/);

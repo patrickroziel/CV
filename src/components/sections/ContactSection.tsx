@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -30,6 +31,7 @@ function hasContactExtraDocs(c: ContactConfig): boolean {
 }
 
 export function ContactSection() {
+  const ui = useEditionCopy();
   const { data, showToast, editMode, l, t } = usePortfolio();
   const { profile, contact: c } = data;
   const [copied, setCopied] = useState(false);
@@ -67,8 +69,8 @@ export function ContactSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           eyebrow={l(c.sectionEyebrow)}
-          title={l(c.sectionTitle)}
-          description={l(c.introText)}
+          title={ui(l(c.sectionTitle))}
+          description={ui(l(c.introText))}
           action={
             <EditGate>
               <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
@@ -175,7 +177,7 @@ export function ContactSection() {
                       id="c-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder={t("contact.namePlaceholder")}
+                      placeholder={ui(t("contact.namePlaceholder"))}
                     />
                   </div>
                   <div className="grid gap-2">
@@ -185,7 +187,7 @@ export function ContactSection() {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       rows={4}
-                      placeholder={t("contact.messagePlaceholder")}
+                      placeholder={ui(t("contact.messagePlaceholder"))}
                     />
                   </div>
                   <Button type="submit" variant="outline" className="w-full sm:w-auto">

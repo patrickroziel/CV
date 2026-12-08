@@ -1,4 +1,5 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
@@ -32,6 +33,7 @@ export function XEmbed({
   className,
   poster,
 }: XEmbedProps) {
+  const ui = useEditionCopy();
   const id = xStatusId(url);
   const postUrl = xPostUrl(url) ?? url;
   const [data, setData] = useState<FxTweet | null>(null);
@@ -54,7 +56,7 @@ export function XEmbed({
   if (!id) {
     return (
       <div className={cn("flex items-center justify-center rounded-2xl border border-white/10 bg-zinc-900/60 p-6 text-center", className)}>
-        <p className="text-sm text-zinc-400">Lien X invalide</p>
+        <p className="text-sm text-zinc-400">{ui("Lien X invalide")}</p>
       </div>
     );
   }
@@ -80,18 +82,18 @@ export function XEmbed({
           <img src={avatar} alt="" className="h-9 w-9 rounded-full" />
         ) : (
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black text-white">
-            <span className="text-base font-bold">𝕏</span>
+            <span className="text-base font-bold">{ui("𝕏")}</span>
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-zinc-100">{authorName}</p>
-          <p className="text-xs text-zinc-500">{authorHandle ? `@${authorHandle}` : "Post sur X"}</p>
+          <p className="truncate text-sm font-medium text-zinc-100">{ui(authorName)}</p>
+          <p className="text-xs text-zinc-500">{ui(authorHandle ? `@${authorHandle}` : "Post sur X")}</p>
         </div>
         <ExternalLink className="h-4 w-4 shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-300" />
       </div>
 
       {text ? (
-        <p className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-zinc-100">{text}</p>
+        <p className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-zinc-100">{ui(text)}</p>
       ) : null}
 
       {image ? (
@@ -101,14 +103,12 @@ export function XEmbed({
       ) : !text ? (
         <div className="flex min-h-[160px] items-center justify-center bg-zinc-900 px-6 py-10 text-center">
           <p className="text-sm leading-relaxed text-zinc-400">
-            {loading ? "Chargement…" : "Voir le post complet sur X"}
+            {ui(loading ? "Chargement…" : "Voir le post complet sur X")}
           </p>
         </div>
       ) : null}
 
-      <div className="px-4 py-3 text-xs text-zinc-500 group-hover:text-zinc-400">
-        Ouvrir sur x.com →
-      </div>
+      <div className="px-4 py-3 text-xs text-zinc-500 group-hover:text-zinc-400">{ui(" Ouvrir sur x.com → ")}</div>
     </a>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
-import { LOCALIZED_SHARE_VERSION, SITE_LANGUAGE_STORAGE_KEY, canonicalSiteLanguage, parseStoredPreference } from "@/lib/site-translation";
+import { languageOfUrl, languageUrl } from "@/lib/editions/urls";
 
 type ResponseState = { available?: boolean; count?: number; liked?: boolean };
 type PublicComment = { id: string; name: string; body: string; createdAt: string };
@@ -48,28 +49,14 @@ const SHARE_MENU: { id: ShareTarget; label: string }[] = [
   { id: "copy", label: "Copier le lien" },
 ];
 
-function selectedLanguage() {
-  if (typeof document !== "undefined") {
-    const active = canonicalSiteLanguage(document.documentElement.dataset.translationLanguage);
-    if (active) return active === "fr" ? null : active;
-  }
-  try {
-    const stored = parseStoredPreference(localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY));
-    if (stored?.mode === "manual" && stored.code !== "fr") return stored.code;
-  } catch {
-    return null;
-  }
-  return null;
+function currentShareUrl(href:string) {
+  const url = new URL(href,"https://patrickroziel.com");
+  if (url.origin !== "https://patrickroziel.com") return url.href;
+  const language = typeof window === "undefined" ? "en-US" : languageOfUrl(window.location.pathname,new URLSearchParams(window.location.search).get("lang"));
+  return url.origin + languageUrl(url.pathname + url.search + url.hash,language);
 }
-
-function articleShareUrl(sharePath: string, postId: string) {
-  const url = new URL(`${sharePath}/${encodeURIComponent(postId)}`, "https://patrickroziel.com");
-  const lang = selectedLanguage();
-  if (lang) {
-    url.searchParams.set("lang", lang);
-    url.searchParams.set("share", LOCALIZED_SHARE_VERSION);
-  }
-  return url.toString();
+function articleShareUrl(sharePath:string,postId:string) {
+  return currentShareUrl(sharePath+"/"+encodeURIComponent(postId));
 }
 
 function openPopup(href: string) {
@@ -77,7 +64,7 @@ function openPopup(href: string) {
 }
 
 async function shareLink(target: ShareTarget, options: { url: string; title: string; summary?: string; onMessage: (message: string) => void }) {
-  const url = options.url;
+  const url = currentShareUrl(options.url);
   const headline = options.title.trim() || "Patrick Roziel";
   const excerpt = (options.summary || "").trim();
   const text = [excerpt, url].filter(Boolean).join("\n");
@@ -128,6 +115,7 @@ async function shareLink(target: ShareTarget, options: { url: string; title: str
 export function ShareButton({ postId = "", sharePath = "", url = "", title, summary = "", dock = false }: {
   postId?: string; sharePath?: string; url?: string; title: string; summary?: string; dock?: boolean;
 }) {
+  const ui = useEditionCopy();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [spot, setSpot] = useState<{ top: number; left: number; up: boolean } | null>(null);
@@ -171,7 +159,7 @@ export function ShareButton({ postId = "", sharePath = "", url = "", title, summ
         ref={buttonRef}
         type="button"
         className={dock ? `dock-icon${open ? " is-on" : ""}` : "inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"}
-        aria-label="Partager"
+        aria-label={ui("Partager")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -194,10 +182,10 @@ export function ShareButton({ postId = "", sharePath = "", url = "", title, summ
                 if (item.id !== "copy" && item.id !== "instagram") setOpen(false);
               }}
             >
-              {item.label}
+              {ui(item.label)}
             </button>
           ))}
-          {message ? <p role="status" className="px-3 py-1.5 text-[11px] leading-snug text-cyan-100">{message}</p> : null}
+          {message ? <p role="status" className="px-3 py-1.5 text-[11px] leading-snug text-cyan-100">{ui(message)}</p> : null}
         </div>,
         document.body,
       ) : null}
@@ -206,10 +194,12 @@ export function ShareButton({ postId = "", sharePath = "", url = "", title, summ
 }
 
 export function DockShare({ postId, sharePath, title, summary = "" }: { postId: string; sharePath: string; title: string; summary?: string }) {
-  return <ShareButton dock postId={postId} sharePath={sharePath} title={title} summary={summary} />;
+  const ui = useEditionCopy();
+  return <ShareButton dock postId={postId} sharePath={sharePath} title={ui(title)} summary={ui(summary)} />;
 }
 
 function CommentThread({ postId, tone, open, onSent }: { postId: string; tone: "dark" | "light"; open: boolean; onSent: () => void }) {
+  const ui = useEditionCopy();
   const [comments, setComments] = useState<PublicComment[]>([]);
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
@@ -260,30 +250,31 @@ function CommentThread({ postId, tone, open, onSent }: { postId: string; tone: "
     {comments.length > 0 && <ul className="mb-2 space-y-1.5">
       {comments.map((comment) => (
         <li key={comment.id} className={`text-xs leading-5 ${text}`}>
-          <span className="font-medium">{comment.name}</span>
-          <span className={quiet}> — {comment.body}</span>
+          <span className="font-medium">{ui(comment.name)}</span>
+          <span className={quiet}> — {ui(comment.body)}</span>
         </li>
       ))}
     </ul>}
     {open && (
       <form className="space-y-2" onSubmit={(event) => void send(event)}>
-        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required placeholder="Prénom ou pseudo" aria-label="Prénom ou pseudo"
+        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required placeholder={ui("Prénom ou pseudo")} aria-label={ui("Prénom ou pseudo")}
           className={`w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none ${field}`} />
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={800} required rows={3} placeholder="Ton message" aria-label="Message"
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={800} required rows={3} placeholder={ui("Ton message")} aria-label={ui("Message")}
           className={`w-full resize-y rounded-lg border px-2.5 py-1.5 text-xs outline-none ${field}`} />
         <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
         <button type="submit" disabled={sending} className={`text-[13px] font-medium underline-offset-2 hover:underline disabled:opacity-50 ${text}`}>
-          {sending ? "Envoi…" : "Envoyer"}
+          {ui(sending ? "Envoi…" : "Envoyer")}
         </button>
       </form>
     )}
-    {note && <p role="status" className={`text-[11px] ${text}`}>{note}</p>}
+    {note && <p role="status" className={`text-[11px] ${text}`}>{ui(note)}</p>}
   </div>;
 }
 
 export function PostActions({ postId, title, summary = "", visible = true, sharePath = "/notes", tone = "dark", comments = false, floating = false, dock = false, card = false, commentLink = "", shareOnly = false }: {
   postId: string; title: string; summary?: string; visible?: boolean; sharePath?: string; tone?: "dark" | "light"; comments?: boolean; floating?: boolean; dock?: boolean; card?: boolean; commentLink?: string; shareOnly?: boolean;
 }) {
+  const ui = useEditionCopy();
   const [enabled, setEnabled] = useState(false);
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState(0);
@@ -350,60 +341,61 @@ export function PostActions({ postId, title, summary = "", visible = true, share
   const reactions = (
     <div className={floating ? "article-actions-float" : "flex items-center gap-3"}>
       <button type="button" onClick={() => void react()} disabled={!enabled || busy}
-        aria-pressed={liked} aria-label={liked ? "Retirer mon like" : "J'aime"}
+        aria-pressed={liked} aria-label={ui(liked ? "Retirer mon like" : "J'aime")}
         className={`inline-flex items-center gap-1.5 text-[13px] font-medium transition disabled:opacity-40 ${reactionClass}`}>
         <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} aria-hidden />
-        <span>J'aime</span>
+        <span>{ui("J'aime")}</span>
         {count > 0 ? <span className="tabular-nums">{count.toLocaleString("fr-FR")}</span> : null}
       </button>
       {comments && !commentLink && (
         <button type="button" onClick={() => setCommentOpen((value) => !value)} aria-expanded={commentOpen}
           className={`text-[13px] font-medium transition ${reactionClass}`}>
-          {commentOpen ? "Fermer" : "Commenter"}
+          {ui(commentOpen ? "Fermer" : "Commenter")}
         </button>
       )}
       {commentLink ? (
-        <Link href={commentLink} aria-label="Commenter" className={`inline-flex ${reactionClass}`}>
+        <Link href={commentLink} aria-label={ui("Commenter")} className={`inline-flex ${reactionClass}`}>
           <MessageCircle className="h-3.5 w-3.5" aria-hidden />
         </Link>
       ) : null}
     </div>
   );
-  const share = <ShareButton postId={postId} sharePath={sharePath} title={title} summary={summary} />;
+  const share = <ShareButton postId={postId} sharePath={sharePath} title={ui(title)} summary={ui(summary)} />;
   const thread = comments ? (
     <div id={`post-comments-${postId}`}>
       <CommentThread postId={postId} tone={tone} open={commentOpen} onSent={() => setCommentOpen(false)} />
     </div>
   ) : null;
-  const likeError = message ? <span role="status" className={`w-full text-xs font-medium ${tone === "light" ? "text-sky-900" : "text-cyan-100"}`}>{message}</span> : null;
+  const likeError = message ? <span role="status" className={`w-full text-xs font-medium ${tone === "light" ? "text-sky-900" : "text-cyan-100"}`}>{ui(message)}</span> : null;
 
   if (shareOnly) return share;
   if (card) {
     return <div className="flex flex-col gap-2">
       <div className="inline-flex items-center gap-3">
-        {share}
+        {ui(share)}
         <button type="button" onClick={() => void react()} disabled={!enabled || busy}
-          aria-pressed={liked} aria-label={liked ? "Retirer mon like" : "J'aime"}
+          aria-pressed={liked} aria-label={ui(liked ? "Retirer mon like" : "J'aime")}
           className="inline-flex items-center gap-1.5 text-[13px] text-white/70 transition hover:text-white disabled:opacity-40">
           <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current text-white" : ""}`} aria-hidden />
           {count > 0 ? <span className="tabular-nums">{count.toLocaleString("fr-FR")}</span> : null}
         </button>
-        <Link href={`${sharePath}/${postId}#commenter`} aria-label="Commenter" className="inline-flex text-white/70 transition hover:text-white">
+        <Link href={`${sharePath}/${postId}#commenter`} aria-label={ui("Commenter")} className="inline-flex text-white/70 transition hover:text-white">
           <MessageCircle className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>
-      {likeError}
+      {ui(likeError)}
     </div>;
   }
   if (dock) return thread;
-  if (!floating) return <div className="flex min-w-0 flex-col gap-2"><div className="flex items-center gap-3">{share}{reactions}</div>{thread}{likeError}</div>;
+  if (!floating) return <div className="flex min-w-0 flex-col gap-2"><div className="flex items-center gap-3">{ui(share)}{ui(reactions)}</div>{ui(thread)}{ui(likeError)}</div>;
   return <>
-    {mounted ? createPortal(reactions, document.body) : null}
-    {thread}
+    {ui(mounted ? createPortal(reactions, document.body) : null)}
+    {ui(thread)}
   </>;
 }
 
 export function DockReactions({ postId, comments = true }: { postId: string; comments?: boolean }) {
+  const ui = useEditionCopy();
   const [enabled, setEnabled] = useState(false);
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState(0);
@@ -441,13 +433,13 @@ export function DockReactions({ postId, comments = true }: { postId: string; com
 
   return <>
     <button type="button" onClick={() => void react()} disabled={!enabled || busy}
-      aria-pressed={liked} aria-label={liked ? "Retirer mon like" : "J'aime"}
+      aria-pressed={liked} aria-label={ui(liked ? "Retirer mon like" : "J'aime")}
       className={`dock-icon${count > 0 ? " is-wide" : ""}${liked ? " is-on" : ""}`}>
       <Heart className={liked ? "fill-current" : ""} aria-hidden />
       {count > 0 ? <span className="dock-count">{count.toLocaleString("fr-FR")}</span> : null}
     </button>
     {comments ? (
-      <button type="button" className="dock-icon" aria-label="Commenter"
+      <button type="button" className="dock-icon" aria-label={ui("Commenter")}
         onClick={() => window.dispatchEvent(new CustomEvent("article-comments", { detail: postId }))}>
         <MessageCircle aria-hidden />
       </button>

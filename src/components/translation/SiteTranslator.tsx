@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePublicPathname as usePathname } from "@/components/i18n/EditionLink";
 import { Check, Languages, LoaderCircle } from "lucide-react";
 import {
   DropdownMenu,
@@ -25,16 +25,9 @@ import {
 } from "@/lib/site-translation";
 import { hasTranslatableProse } from "@/lib/translation-shield";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { languageUrl } from "@/lib/editions/urls";
+import { useEditionLanguage } from "@/components/i18n/EditionLink";
 import { cn } from "@/lib/utils";
-
-function rememberLanguageInLink(code: string) {
-  const url = new URL(window.location.href);
-  if (!code || code === DEFAULT_SITE_LANGUAGE) url.searchParams.delete("lang");
-  else url.searchParams.set("lang", code);
-  const next = `${url.pathname}${url.search}${url.hash}`;
-  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  if (next !== current) window.history.replaceState(window.history.state, "", next);
-}
 
 function readBrowserLanguages() {
   const list = Array.isArray(navigator.languages) ? [...navigator.languages] : [];
@@ -409,14 +402,16 @@ async function translateBatches({
 
 export function SiteTranslator({ className, tone = "site" }: { className?: string; tone?: "site" | "ghost" }) {
   const pathname = usePathname();
+  const routeLanguage = useEditionLanguage();
+  const native = routeLanguage === "fr" || routeLanguage === "en-US";
   const { setLocale, editMode } = usePortfolio();
-  const [languageCode, setLanguageCode] = useState(DEFAULT_SITE_LANGUAGE);
-  const [preferenceMode, setPreferenceMode] = useState<PreferenceMode>("auto");
+  const [languageCode, setLanguageCode] = useState(routeLanguage);
+  const [preferenceMode, setPreferenceMode] = useState<PreferenceMode>("url");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [partialNotice, setPartialNotice] = useState(false);
-  const languageRef = useRef(DEFAULT_SITE_LANGUAGE);
+  const languageRef = useRef(routeLanguage);
   const editModeRef = useRef(false);
   const bootedRef = useRef(false);
   const mutationTimerRef = useRef<number | null>(null);
@@ -543,7 +538,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   );
 
   const translatePendingRoots = useCallback(async () => {
-    if (editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
+    if (native || editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
     const roots = Array.from(pendingRootsRef.current);
     pendingRootsRef.current.clear();
     if (!roots.length) return;
@@ -552,21 +547,12 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   }, [translateTargets]);
 
   useEffect(() => {
-    if (isAutomatedVisitor() || pathname.startsWith("/behind-the-glass")) return;
-    const urlLang = new URLSearchParams(window.location.search).get("lang");
-    const stored = readPreference();
-    const resolved = resolveDisplayLanguage({
-      urlLang,
-      stored,
-      browserLanguages: readBrowserLanguages(),
-    });
-    languageRef.current = resolved.code;
-    setLanguageCode(resolved.code);
-    setPreferenceMode(resolved.source === "url" ? "url" : stored?.mode === "manual" ? "manual" : "auto");
-    syncContentLocale(resolved.code);
-    publishLanguage(resolved.code);
-    const timer = window.setTimeout(() => void translateCurrentPage(resolved.code), 120);
+    if (pathname.startsWith("/behind-the-glass")) return;
+    languageRef.current = routeLanguage;
+    publishLanguage(routeLanguage);
+    if (native || isAutomatedVisitor()) return;
     bootedRef.current = true;
+    const timer = window.setTimeout(() => void translateCurrentPage(routeLanguage), 40);
     return () => {
       window.clearTimeout(timer);
       abortRef.current?.abort();
@@ -593,7 +579,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   useEffect(() => {
     if (previousPathnameRef.current === pathname) return;
     previousPathnameRef.current = pathname;
-    if (editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE) return;
+    if (native || editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE) return;
     if (navigationTimerRef.current) window.clearTimeout(navigationTimerRef.current);
     if (mutationTimerRef.current) window.clearTimeout(mutationTimerRef.current);
     pendingRootsRef.current.clear();
@@ -603,8 +589,9 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
   }, [pathname, translateCurrentPage]);
 
   useEffect(() => {
+    if (native) return;
     const observer = new MutationObserver((records) => {
-      if (editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
+      if (native || editModeRef.current || paidTranslationBlocked || languageRef.current === DEFAULT_SITE_LANGUAGE || translatingRef.current) return;
 
       for (const record of records) {
         for (const node of record.addedNodes) {
@@ -641,14 +628,8 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
           browserLanguages: readBrowserLanguages(),
         }).code;
     writePreference(manual ? { mode: "manual", code: resolved } : { mode: "auto" });
-    rememberLanguageInLink(manual ? resolved : DEFAULT_SITE_LANGUAGE);
-    abortRef.current?.abort();
-    languageRef.current = resolved;
-    setLanguageCode(resolved);
-    setPreferenceMode(manual ? "manual" : "auto");
-    syncContentLocale(resolved);
-    publishLanguage(resolved);
-    window.setTimeout(() => void translateCurrentPage(resolved), 40);
+    const current = window.location;
+    window.location.assign(languageUrl(current.pathname + current.search + current.hash, resolved));
   };
 
   const menuTone = tone === "ghost" ? "focus:bg-[#e7d3ae]/10" : "focus:bg-cyan-100/[0.08]";
@@ -656,6 +637,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   return (
     <div className={cn("relative", className)} data-no-translate="true" translate="no" data-language-mode={preferenceMode} data-language={languageCode}>
+      <noscript><a href={languageUrl(pathname, "en")} hrefLang="en">English</a> · <a href={languageUrl(pathname,"fr")} hrefLang="fr">Français</a></noscript>
       {partialNotice && !editMode && (
         <p
           role="status"
@@ -679,7 +661,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
             )}
             aria-label={preferenceMode === "auto"
               ? `Langue automatique : ${language.nativeLabel}. Automatic language`
-              : `Langue : ${language.nativeLabel}`}
+              : `${routeLanguage==="en-US"?"Language":"Langue"} · ${language.nativeLabel}`}
             title={preferenceMode === "auto" ? "Automatique — langue de l’appareil" : language.nativeLabel}
           >
             {busy ? (
@@ -708,10 +690,10 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         >
           <div className="px-2.5 pb-2 pt-1.5">
             <div className={cn("text-[10px] font-semibold uppercase tracking-[0.2em]", tone === "ghost" ? "text-[#e7d3ae]/70" : "text-cyan-100/45")}>
-              {tone === "ghost" ? "Traduire cette page" : "Traduire le site"}
+              {routeLanguage==="en-US" ? "Language" : "Langue"}
             </div>
             <div className="mt-1 text-[11px] leading-snug text-zinc-400">
-              {preferenceMode === "url" ? "Lien partagé · Shared link" : "Automatique · Automatic"}
+              {routeLanguage==="en-US" ? "English and French editions" : "Éditions française et anglaise"}
             </div>
             <input
               value={query}
@@ -729,7 +711,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
               className={cn("min-h-10 cursor-pointer justify-between px-2.5 py-2", menuTone, preferenceMode === "auto" && activeTone)}
             >
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-medium">Automatique</span>
+                <span className="block truncate text-[13px] font-medium">{routeLanguage==="en-US"?"Use device language":"Utiliser la langue de l’appareil"}</span>
                 <span className="block truncate text-[10px] text-zinc-500">Automatic — device language</span>
               </span>
               {preferenceMode === "auto" && <Check className={cn("h-3.5 w-3.5 shrink-0", tone === "ghost" ? "text-[#e7d3ae]" : "text-cyan-200")} />}

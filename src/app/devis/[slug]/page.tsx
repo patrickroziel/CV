@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/EditionLink";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";

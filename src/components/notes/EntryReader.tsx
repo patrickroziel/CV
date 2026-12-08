@@ -1,5 +1,7 @@
 "use client";
-import Link from "next/link";
+import {useEditionLanguage} from "@/components/i18n/EditionLink";
+import { useEditionCopy } from "@/components/i18n/useEditionCopy";
+import Link from "@/components/i18n/EditionLink";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
@@ -15,22 +17,24 @@ import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publi
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import type { FeaturedEmbed, SocialPost } from "@/lib/types";
 
-function formatDate(iso: string) {
+function formatDate(iso: string, language:string) {
   const date = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("fr-FR", {
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", {
     day: "numeric", month: "long", year: "numeric",
   });
 }
 
 export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+  const language=useEditionLanguage();
+  const ui = useEditionCopy();
   const { data, editMode, l, isHydrated } = usePortfolio();
   const fromStore = (data.socialPosts ?? []).find(item => item.id === id && (editMode || item.visible !== false) && item.universe !== "air");
-  const post = isHydrated ? (fromStore ?? null) : (initialPost ?? fromStore ?? null);
+  const post = editMode ? (fromStore ?? null) : (initialPost ?? fromStore ?? null);
 
   if (!post && !isHydrated && initialPost === undefined) return <div className="mx-auto h-40 max-w-3xl animate-pulse rounded-3xl border border-white/5 bg-white/[0.025]" />;
   if (!post) return <div className="mx-auto max-w-3xl px-3 sm:px-6">
-    <Link href="/notes" className="text-sm text-cyan-100">← Retour à Notes</Link>
-    <p className="mt-6 text-sm text-zinc-400">Cette publication n’est pas disponible.</p>
+    <Link href="/notes" className="text-sm text-cyan-100">{ui("← Retour à Notes")}</Link>
+    <p className="mt-6 text-sm text-zinc-400">{ui("Cette publication n’est pas disponible.")}</p>
   </div>;
   if (post.category === "Livre" || coercePostCategory(post) === "Livre") return <BookReader id={id} initialPost={post} seedPosts={seedPosts} />;
 
@@ -43,26 +47,26 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
   return <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
     <article className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
       <div className="overflow-hidden rounded-t-[1.75rem]">
-        <PostCover post={post} alt={title} />
+        <PostCover post={post} alt={ui(title)} />
       </div>
       <div className="min-w-0 px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7 md:px-10 md:pb-10">
-        <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{category} · {formatDate(post.date)}{teaser ? ` · ${TEASER_LABEL}` : ""}</p>
-        <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{title}</h1>
+        <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date,language))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
+        <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
         {post.subtitle && <p className="entry-subtitle break-words">{l(post.subtitle)}</p>}
-        {!teaser && <NotesFloatingStack postId={post.id} title={title} subtitle={post.subtitle ? l(post.subtitle) : ""} allParts />}
+        {!teaser && <NotesFloatingStack postId={post.id} title={ui(title)} subtitle={post.subtitle ? l(post.subtitle) : ""} allParts />}
         <div id={`note-body-${post.id}`} className="mt-6 min-w-0 space-y-6">
-        {teaser ? <p className="text-sm leading-7 text-zinc-400">{TEASER_PUBLIC_LINE}</p> : <>
+        {teaser ? <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav targetId={`note-body-${post.id}`} tone="notes" allParts />
-        <FeaturedMedia media={featured} title={title} />
+        <FeaturedMedia media={featured} title={ui(title)} />
         {post.fileKind === "image" && post.fileUrl && post.fileUrl !== featured?.url && post.fileUrl !== post.bookCoverUrl &&
-          <ArticleInlineImage src={post.fileUrl} alt={title} />}
-        <PostRichBody html={stampNotePartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={title} className="notes-force-white min-w-0 max-w-full overflow-hidden text-[15px] text-white [&_*]:max-w-full [&_a]:break-all" />
+          <ArticleInlineImage src={post.fileUrl} alt={ui(title)} />}
+        <PostRichBody html={stampNotePartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="notes-force-white min-w-0 max-w-full overflow-hidden text-[15px] text-white [&_*]:max-w-full [&_a]:break-all" />
         {post.fileKind === "pdf" && post.fileUrl && <a href={post.fileUrl} target="_blank" rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100">
           <FileDown className="h-4 w-4" /> {post.fileName || "Télécharger le document"}
         </a>}
         </>}
-        <PostActions postId={post.id} title={title} summary={teaser ? "" : shareExcerpt(l(post.description))} visible={post.visible !== false} comments dock />
+        <PostActions postId={post.id} title={ui(title)} summary={ui(teaser ? "" : shareExcerpt(l(post.description)))} visible={post.visible !== false} comments dock />
         </div>
       </div>
     </article>

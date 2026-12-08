@@ -1,5 +1,4 @@
-import { permanentRedirect } from "next/navigation";
-
-export default function Home() {
-  permanentRedirect("/notes");
-}
+import NotesPage from "./notes/page";
+import { pageMetadata } from "@/lib/server/share-edition";
+export const generateMetadata = () => pageMetadata();
+export default NotesPage;
