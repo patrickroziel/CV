@@ -36,12 +36,21 @@ export function lookupEnglish(source: string, saved: Dictionary) {
   return Object.hasOwn(pack,source) ? pack[source] : undefined;
 }
 export const readEnglishMemory = unstable_cache(async () => process.env.VERCEL_ENV==="preview" && !process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/") ? {} : (await readJsonBlob<Dictionary>(ENGLISH_STORE)) ?? {}, ["english-memory-v1"], { tags:["english-edition"], revalidate:300 });
-export const editionData = cache(async (locale: NativeLocale): Promise<PortfolioData> => {
+export const editionBundle = cache(async (locale: NativeLocale) => {
   const data = (await readPublicPortfolio()).data || DEFAULT_PORTFOLIO;
-  if (locale === "fr") return data;
+  if (locale === "fr") return {data,pending:false};
   const saved = await readEnglishMemory().catch(() => ({}));
-  return englishPortfolio(data, s => lookupEnglish(s,saved));
+  let pending = false;
+  const translated = englishPortfolio(data, source => {
+    const value = lookupEnglish(source,saved);
+    if (!value) pending = true;
+    return value;
+  });
+  return {data:translated,pending};
 });
+export async function editionData(locale:NativeLocale) {
+  return (await editionBundle(locale)).data;
+}
 export function navigationData(data: PortfolioData): PortfolioData {
   // The reader receives its whole article separately. Keep the shared shell light.
   return { ...data, socialPosts: data.socialPosts.map((post: EnglishPost) => ({

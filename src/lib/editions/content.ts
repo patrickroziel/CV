@@ -24,7 +24,7 @@ function visit(value: unknown, key: string, lookup: Lookup, pending: () => void)
   if (Object.keys(obj).some(k => locales.has(k)) && Object.keys(obj).every(k => locales.has(k))) {
     const fr = typeof obj.fr === "string" ? obj.fr : "";
     const en = typeof obj.en === "string" && obj.en.trim() && (obj.en !== fr || !fr) ? obj.en : field(fr, lookup, pending);
-    return { en, fr: en };
+    return { en };
   }
   return Object.fromEntries(Object.entries(obj).map(([k,v]) => [k, literalKeys.has(k) && typeof v === "string" ? v : visit(v,k,lookup,pending)]));
 }
@@ -36,6 +36,7 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
     const v=source[field], stamp=post.englishSources?.[field];
     if(stamp && typeof v==="object" && v?.en && stamp!==textKey(v.fr||""))source[field]={...v,en:undefined};
   }
+  delete source.englishSources;
   const projected = visit(source,"",lookup,() => { complete = false; }) as EnglishPost;
   if (!complete) {
     // Serve one coherent edition; the French original remains available at its own URL.

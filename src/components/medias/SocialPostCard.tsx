@@ -18,6 +18,7 @@ import type { SocialPost, FeaturedEmbed } from "@/lib/types";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
+import { firstPostLines } from "@/lib/post-excerpt";
 import { cn } from "@/lib/utils";
 
 function PostPreview({ html, title, inlineMedia }: { html: string; title: string; inlineMedia?: SocialPost["inlineMedia"] }) {
@@ -28,12 +29,12 @@ function PostPreview({ html, title, inlineMedia }: { html: string; title: string
   useEffect(() => {
     const el = ref.current;
     if (!el || open) return;
-    setOverflows(el.scrollHeight > el.clientHeight + 12);
-  }, [html, open]);
+    setOverflows(el.scrollHeight > el.clientHeight + 12 || firstPostLines(html, 11).length > 10 || Boolean(inlineMedia?.length));
+  }, [html, open, inlineMedia]);
   return (
     <div>
       <div ref={ref} className={open ? undefined : `notes-preview-clamp text-sm${overflows ? " is-faded" : ""}`}>
-        <PostRichBody html={html} inlineMedia={inlineMedia} title={ui(title)} className="min-w-0 max-w-full overflow-hidden text-sm text-zinc-100 [&_*]:max-w-full [&_a]:break-all" />
+        {open ? <PostRichBody html={html} inlineMedia={inlineMedia} title={ui(title)} className="min-w-0 max-w-full overflow-hidden text-sm text-zinc-100 [&_*]:max-w-full [&_a]:break-all" /> : <p className="whitespace-pre-line">{firstPostLines(html,10).join(" ")}</p>}
       </div>
       {!open && overflows ? (
         <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm font-medium text-cyan-100 hover:text-white">{ui(" Lire plus... ")}</button>

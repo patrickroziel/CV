@@ -1,4 +1,3 @@
-import type {EnglishPost} from "@/lib/editions/content";
 import {queueEnglish} from "@/lib/server/english-jobs";
 import type { Metadata } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
@@ -10,7 +9,7 @@ import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { Analytics } from "@vercel/analytics/next";
 import { EditionProvider } from "@/components/i18n/EditionLink";
 import { editionRequest } from "@/lib/server/edition-request";
-import { editionData, navigationData } from "@/lib/server/english-data";
+import { editionBundle, navigationData } from "@/lib/server/english-data";
 import { universeFromPath } from "@/lib/universe";
 import "./globals.css";
 import "./article-typography.css";
@@ -38,8 +37,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const { locale, language, path } = await editionRequest();
-  const data = await editionData(locale);
-  if(locale==="en" && data.socialPosts.some(p=>(p as EnglishPost).editionState==="pending"))queueEnglish();
+  const {data,pending} = await editionBundle(locale);
+  if (pending) queueEnglish();
   const initialData = navigationData(data);
   return (
     <html lang={locale} className="dark" data-universe={universeFromPath(path)}>

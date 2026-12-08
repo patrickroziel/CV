@@ -24,7 +24,7 @@ async function photograph(url?:string|null) {
   if(!url)return null;
   try {
     const remote=new URL(url);
-    const allowed=["patrickroziel.com","media.patrickroziel.com","res.cloudinary.com","i.ytimg.com","img.youtube.com","images.unsplash.com"];
+    const allowed=["patrickroziel.com","media.patrickroziel.com","res.cloudinary.com","i.ytimg.com","img.youtube.com","images.unsplash.com","encrypted-tbn0.gstatic.com","i.scdn.co"];
     if(remote.protocol!=="https:" || !allowed.includes(remote.hostname) || remote.username || remote.password || remote.port)return null;
     const res=await fetch(url,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5500)});
     if(!res.ok || !res.body || Number(res.headers.get("content-length"))>16_000_000)return null;
