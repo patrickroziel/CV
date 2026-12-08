@@ -113,10 +113,9 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     setCreateOpen(false); setEditing(null);
   };
   return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
-    <aside className="min-w-0"><div className="universe-rail">
+    <aside className="min-w-0 md:sticky md:top-[calc(var(--chrome-top)+0.75rem)] md:self-start">
       {!view&&<h1 className="sr-only">Scope</h1>}
       <ScopeNavigation catalog={catalog} locale={lang}/>
-    </div>
     </aside>
     <section aria-label="Scope" className="min-w-0">
     {view&&<ScopeHeader catalog={catalog} locale={lang} view={view}/>}
