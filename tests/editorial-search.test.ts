@@ -44,3 +44,16 @@ test("native English and cached translations remain searchable", () => {
   const translated = applyCachedSearchTranslations(index, new Map([["Education", "Educación"]]));
   assert.equal(rankSearch(translated, "educacion")[0].title, "Educación");
 });
+
+
+test("stored publication link cards and legacy preview frames cannot leak a stale private synopsis", () => {
+  const hidden = post("12345678-private", { visible: false, title: "hidden title" });
+  const published = post("public", {
+    title: "Public article",
+    description: "<p>Public words</p><blockquote class='rich-link-card'><a href='/notes/12345678-private'>staleprivateexcerpt</a></blockquote><blockquote class='ghost-link-card'>staleghostexcerpt</blockquote>[[MEDIA:media12345]][[NOTE:note12345]]",
+    inlineMedia: [{ id: "frame12345", type: "text", format: "rich", title: "staleprivateframe", body: "<p>staleprivatesynopsis</p><p><a href='/notes/12345678-private'>Lire</a></p>" }]
+  });
+  const index = buildPublicSearchIndex(fixture([hidden,published]), "fr");
+  for (const term of ["staleprivateexcerpt","staleghostexcerpt","staleprivateframe","staleprivatesynopsis","media12345","note12345"]) assert.equal(rankSearch(index,term).length,0,term);
+  assert.equal(rankSearch(index,"public words").length,1);
+});

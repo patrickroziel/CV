@@ -4,6 +4,8 @@ import { concealHiddenPost } from "@/lib/post-publication";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { getScopeCatalog, scopeCollectionOf } from "@/lib/scope";
 import { collectLightCards } from "@/lib/lights";
+import { normalizeInlinePostMedia } from "@/lib/post-inline-media";
+import { internalPublicationRef } from "@/lib/internal-publication";
 import type { EnglishPost } from "@/lib/editions/content";
 
 export const searchUniverses = ["notes", "air", "work", "lights"] as const;
@@ -19,15 +21,23 @@ function hidden(node: HtmlNode) {
   return ["script", "style", "template", "noscript", "iframe", "object"].includes(node.name ?? "") ||
     Object.hasOwn(a, "hidden") || Object.hasOwn(a, "inert") || a["aria-hidden"] === "true" ||
     /(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(a.style ?? "") ||
-    /(?:^|\s)(?:hidden|invisible|sr-only|ghost-link-card)(?:\s|$)/.test(a.class ?? "");
+    /(?:^|\s)(?:hidden|invisible|sr-only|ghost-link-card|rich-link-card)(?:\s|$)/.test(a.class ?? "");
 }
 function textNodes(node: HtmlNode): string {
   if (hidden(node)) return "";
   if (node.type === "text") return node.data ?? "";
+  if (node.name === "a" && internalPublicationRef(node.attribs?.href ?? "")) return "";
   return (node.children ?? []).map(textNodes).join(" ");
 }
 export function plainText(value: string) {
-  return textNodes(parseDocument(value) as unknown as HtmlNode).replace(/\s+/g, " ").trim();
+  return textNodes(parseDocument(value) as unknown as HtmlNode).replace(/\[\[(?:MEDIA|NOTE):[a-zA-Z0-9_-]{8,80}\]\]/g, " ").replace(/\s+/g, " ").trim();
+}
+// Legacy rich text frames can be replaced at runtime by a publication card.
+ // Exclude the whole frame if it refers to an internal post or a Ghost Page;
+ // never index its stored (potentially stale) synopsis.
+function containsInternalLink(node: HtmlNode): boolean {
+  return (node.name === "a" && Boolean(internalPublicationRef(node.attribs?.href ?? ""))) ||
+    (node.children ?? []).some(containsInternalLink);
 }
 function local(value: Translatable | undefined | null, locale: string) {
   if (typeof value === "string") return value;
@@ -70,9 +80,12 @@ export function buildPublicSearchIndex(data: PortfolioData, locale: string): Sea
         const headings = (node: HtmlNode): string[] => hidden(node) ? [] :
           node.name === "h2" || node.name === "h3" ? [textNodes(node)] : (node.children ?? []).flatMap(headings);
         for (const heading of headings(doc)) fields.push([heading, 50]);
-        for (const media of post.inlineMedia ?? []) {
-          if (media.type === "text") fields.push([media.title, 50], [media.body, 30]);
-          else if (media.type === "carousel") fields.push([media.title, 50]);
+        for (const media of normalizeInlinePostMedia(post.inlineMedia)) {
+          if (media.type === "text") {
+            if (media.format === "rich" && containsInternalLink(parseDocument(media.body) as unknown as HtmlNode)) continue;
+            fields.push([media.title, 50], [media.body, 30]);
+          } else if (media.type === "carousel") fields.push([media.title, 50]);
+          else if (media.type === "image") fields.push([t(media.caption), 30], [media.alt, 30], [media.credit, 30]);
         }
       }
     }
@@ -94,12 +107,18 @@ export function buildPublicSearchIndex(data: PortfolioData, locale: string): Sea
     add("work", "skill:" + item.id, "/work#skills", t(item.name), [[t(item.category), 60], [t(item.description), 30]]);
   if (section("education")) for (const item of data.education ?? [])
     add("work", "education:" + item.id, "/work#education", t(item.degree), [[t(item.school), 80], [item.year, 30], [t(item.detail), 30]]);
+  // Prefer original publications if an own Lights card repeats their media.
+  const sourceMedia = new Set(collectLightCards({
+    posts: posts.filter(post => !post.contentHidden && post.editionState !== "pending"),
+    projects: section("projects") ? data.projects ?? [] : [],
+    titleOf: (value, fallback) => t(value) || fallback, includeHidden: false
+  }).flatMap(card => card.mediaUrl ? [card.mediaUrl] : []));
   // Own Lights posts only: syndicated media are already represented by their original entries.
   for (const card of collectLightCards({
     posts: [], projects: [], notes: (data.lightNotes ?? []).filter(note => note.visible !== false),
     titleOf: (value, fallback) => t(value) || fallback, includeHidden: false
   })) {
-    if (!card.ownId) continue;
+    if (!card.ownId || (card.mediaUrl && sourceMedia.has(card.mediaUrl))) continue;
     const title = card.author || card.text || card.kind;
     add("lights", card.ownId, "/lights/" + slug(card.ownId), title, [[card.text, 80], [card.author, 70], [card.quoteSource, 60]]);
   }
@@ -112,6 +131,7 @@ export function normalizeSearch(value: string) {
 function tokens(value: string) { return normalizeSearch(value).split(/\s+/).filter(Boolean); }
 function matchToken(query: string, words: string[]) {
   if (words.includes(query)) return 1;
+  if (/\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Thai}/u.test(query) && query.length >= 2 && words.some(word => word.includes(query))) return 1;
   if (query.length >= 4 && words.some(word => word === query + "s" || word + "s" === query || word === query + "es" || word + "es" === query)) return .9;
   return query.length >= 4 && words.some(word => word.startsWith(query)) ? .65 : 0;
 }
