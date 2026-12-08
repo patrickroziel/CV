@@ -6,7 +6,7 @@ import { ArrowLeft, FileDown } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
-import { withNoteCalls } from "@/lib/explanatory-notes";
+import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
 import { BookReader } from "@/components/notes/BookReader";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
@@ -43,10 +43,12 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
   const title = l(post.title).trim() || (editMode ? "Brouillon" : "");
   const category = coercePostCategory(post);
   const teaser = isTeaserPost(post);
+  const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ??
     (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
+    <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
     <article className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
       <div className="overflow-hidden rounded-t-[1.75rem]">
         <PostCover post={post} alt={ui(title)} />
@@ -73,6 +75,7 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
       </div>
     </article>
     {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
+    </div>
     <NotesBottomNav post={post} seedPosts={seedPosts} />
   </div>;
 }

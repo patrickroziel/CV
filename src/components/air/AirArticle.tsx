@@ -8,7 +8,7 @@ import { Layers } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
-import { withNoteCalls } from "@/lib/explanatory-notes";
+import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostActions, DockReactions, DockShare } from "@/components/medias/PostActions";
 import { PostEditButton } from "@/components/medias/PostEditButton";
@@ -142,6 +142,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const seriesLabel = seriesLine(series, episode);
   const bodyId = `air-body-${post.id}`;
   const teaser = isTeaserPost(post);
+  const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotices = post.noticesHidden !== true;
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
     {navSlot ? createPortal(
@@ -162,6 +163,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
       </div>,
       navSlot,
     ) : null}
+    <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
     <article className={`air-article air-surface mt-3 overflow-visible rounded-[1.35rem] border backdrop-blur-2xl${post.id === FORCE_WHITE_ARTICLE ? " article-force-white" : ""}`}>
       {post.coverSource === "wip" ? (
         <div className="overflow-hidden rounded-t-[1.35rem]">
@@ -200,5 +202,6 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
       </div>
     </article>
     {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
+    </div>
   </div>;
 }
