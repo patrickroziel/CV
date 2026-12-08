@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { canonicalSiteLanguage } from "@/lib/site-translation";
 import { languageOfUrl, languageUrl, publicPage, unprefix } from "@/lib/editions/urls";
 import { gateTranslateRequest, type TranslateBucket } from "@/lib/translate-guard";
+import { scopeViewForPath } from "@/lib/scope";
 
 const translateSlots = new Map<string, TranslateBucket>();
 
@@ -51,7 +52,7 @@ export function proxy(request: NextRequest) {
   }
   if (query && query !== "fr" && query !== "en-US" && /twitterbot|facebookexternalhit|facebot|linkedinbot|slackbot|telegrambot|whatsapp|discordbot|pinterest|embedly|iframely|redditbot/i.test(request.headers.get("user-agent") || "")) {
     const article = path.match(/^\/(notes|air)\/([\w-]{1,128})$/);
-    if (article) {
+    if (article && !scopeViewForPath(path)) {
       const preview = new URL("/api/share-preview",current.origin);
       preview.search = new URLSearchParams({kind:article[1],id:article[2],lang:query}).toString();
       return NextResponse.rewrite(preview);
