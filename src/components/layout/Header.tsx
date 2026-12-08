@@ -2,15 +2,16 @@
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useState } from "react";
-import { Eye, FileDown, ImageIcon, Pencil } from "lucide-react";
+import { Eye, FileDown, ImageIcon, Pencil, Ellipsis, Ghost } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { EditGate } from "@/components/shared/EditGate";
+import Link from "@/components/i18n/EditionLink";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { WallpaperEditor } from "@/components/background/WallpaperEditor";
 import { UniverseSwitch, useUniverse } from "@/components/layout/UniverseSwitch";
 import { downloadPortfolioSnapshot } from "@/lib/storage";
 import { SiteTranslator } from "@/components/translation/SiteTranslator";
-import { GhostPagesButton } from "@/components/ghost/GhostPagesButton";
+import { UniversalSearch } from "@/components/layout/UniversalSearch";
 import { TipsLink } from "@/components/layout/SupportBar";
 
 export function Header() {
@@ -23,44 +24,48 @@ export function Header() {
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
 
   return (
-    <header data-editing={editMode ? "true" : undefined} className="no-print fixed inset-x-0 top-0 z-40 border-b border-cyan-100/10 bg-[#031014]/55 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.04)] backdrop-blur-2xl supports-[backdrop-filter]:bg-[#031014]/42">
+    <header data-editing={editMode ? "true" : undefined} className="editorial-header no-print fixed inset-x-0 top-0 z-40 border-b border-cyan-100/10 bg-[#031014]/55 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.04)] backdrop-blur-2xl supports-[backdrop-filter]:bg-[#031014]/42">
       {editMode && (
-        <div className="border-b border-cyan-200/10 bg-cyan-200/[0.08] px-3 py-0.5 text-center text-[10px] font-medium leading-tight text-cyan-50/80 sm:px-4 sm:py-1.5 sm:text-[11px]">
+        <div className="editorial-edit-status border-b border-cyan-200/10 bg-cyan-200/[0.08] px-3 py-0.5 text-center text-[10px] font-medium leading-tight text-cyan-50/80 sm:px-4 sm:py-1.5 sm:text-[11px]">
           {ui(cloudStatus === "local" ? "Mode édition · sauvegarde locale" : cloudStatus === "saved" ? "Mode édition · synchronisé dans le cloud" : cloudStatus === "saving" ? "Mode édition · sauvegarde en cours…" : "Mode édition · enregistrement non abouti, réessaie")}
         </div>
       )}
 
-      <div className="site-header-bar mx-auto flex h-11 max-w-[1180px] items-center justify-between gap-2 overflow-x-auto px-3 sm:h-16 sm:gap-3 sm:px-8">
-        <div className="flex shrink-0 items-center">
-          <UniverseSwitch />
+      <div className="site-header-bar mx-auto max-w-[1180px] px-2 sm:px-8">
+        <div className="editorial-primary-row">
+          <UniverseSwitch className="editorial-universe-switch" />
         </div>
-
-        <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="editorial-tools-row">
           <TipsLink />
           <SiteTranslator />
-          <EditGate>
-            {!isNotes && !isAir && !isLights && (
-              <Button variant="ghost" size="sm" onClick={() => setWallpaperOpen(true)} title={ui("Changer le fond de Work")}>
-                <ImageIcon className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">{ui("Fond")}</span>
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              title={ui("Exporter tout le contenu, brouillons inclus")}
-              onClick={() => {
-                downloadPortfolioSnapshot(data);
-                showToast("Export JSON téléchargé · brouillons inclus");
-              }}
-            >
-              <FileDown className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{ui("Exporter")}</span>
-            </Button>
-          </EditGate>
-
-          {editAllowed && <GhostPagesButton />}
-
+          <UniversalSearch />
+          {editAllowed && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" aria-label={ui("Administration")} title={ui("Administration")}>
+                  <Ellipsis className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {editMode && !isNotes && !isAir && !isLights && (
+                  <DropdownMenuItem onSelect={() => setWallpaperOpen(true)}>
+                    <ImageIcon />{ui("Fond")}
+                  </DropdownMenuItem>
+                )}
+                {editMode && (
+                  <DropdownMenuItem onSelect={() => {
+                    downloadPortfolioSnapshot(data);
+                    showToast("Export JSON téléchargé · brouillons inclus");
+                  }}>
+                    <FileDown />{ui("Exporter")}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link href="/g"><Ghost />Ghost Pages</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {editAllowed && (
             <Button
               variant={editMode ? "default" : "secondary"}
@@ -73,7 +78,7 @@ export function Header() {
               {editMode ? (
                 <><Eye className="h-3.5 w-3.5" /><span className="hidden lg:inline">{ui("Quitter")}</span></>
               ) : (
-                <Pencil className="h-3.5 w-3.5" />
+                <><Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">{ui("Modifier")}</span></>
               )}
             </Button>
           )}
