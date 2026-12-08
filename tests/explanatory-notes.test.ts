@@ -6,6 +6,7 @@ import { publicRichText } from "../src/lib/public-rich-text";
 import { buildPost } from "../src/lib/server/editorial/model";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
 import { getL } from "../src/lib/i18n-content";
+import { concealHiddenPost } from "../src/lib/post-publication";
 import type { SocialPost } from "../src/lib/types";
 
 const id="ce2ad409-c1f6-4f4d-bda2-3abf47c68e2b";
@@ -27,6 +28,7 @@ test("notes remain locale-specific, numbered in reading order and linked back",(
   assert.deepEqual(later.explanatoryNotes,post.explanatoryNotes);
   assert.throws(()=>validateExplanatoryNotes({...post,explanatoryNotes:{fr:[],en:[noteEn]}}),/correspondre/);
   assert.throws(()=>validateExplanatoryNotes({...post,explanatoryNotes:{fr:[{...noteFr,sourceUrl:"javascript:alert(1)"}],en:[noteEn]}}),/HTTPS/);
+  assert.deepEqual(concealHiddenPost({...post,contentHidden:true}).explanatoryNotes,{});
 });
 
 test("the reference article moves only its exact English note and keeps the original French text",()=>{

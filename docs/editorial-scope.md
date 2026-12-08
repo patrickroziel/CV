@@ -24,7 +24,7 @@ Le connecteur existant utilise `POST /api/editorial/v2/mcp` et les mêmes autori
 }
 ```
 
-`rubricId` accepte `films` ou `series`. Œuvre et collection sont facultatives. En mode `manual`, `episode` est le numéro éditorial saisi sous forme de chaîne. En mode `auto`, le serveur attribue le prochain numéro dans la collection. En mode `none`, le numéro est effacé. `articleSubtitle` est le sous-titre éditorial et `subtitle` reste disponible pour les anciennes séries. Les champs absents d’une mise à jour sont conservés. Une référence peut être retirée avec `null` pour l’œuvre ou la collection, ou avec une liste vide pour les références audiovisuelles.
+`rubricId` accepte `films`, `series` ou `music-videos`. Œuvre et collection sont facultatives. En mode `manual`, `episode` est le numéro éditorial saisi sous forme de chaîne. En mode `auto`, le serveur attribue le prochain numéro dans la collection. En mode `none`, le numéro est effacé. `articleSubtitle` est le sous-titre éditorial et `subtitle` reste disponible pour les anciennes séries. Les champs absents d’une mise à jour sont conservés. Une référence peut être retirée avec `null` pour l’œuvre ou la collection, ou avec une liste vide pour les références audiovisuelles.
 
 Les œuvres et collections sont gérées depuis le back-office du site. Les URL publiques des articles restent `/air/{id}` et `/fr/air/{id}`.
 

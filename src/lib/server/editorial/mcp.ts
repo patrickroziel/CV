@@ -89,7 +89,7 @@ export function createEditorialMcp(principal:Principal|null, identity?:{name:str
     });
     return {revision:current.value.revision,total:filtered.length,nextOffset:args.offset+args.limit<filtered.length?args.offset+args.limit:null,publications:filtered.slice(args.offset,args.offset+args.limit).map((p)=>({id:p.id,title:p.title,subtitle:p.subtitle,section:sectionOf(p),status:statusOf(p),category:p.category,rubricId:scopeRubricOf(p),collectionId:scopeCollectionOf(p),workId:p.workId??catalog.collections.find(c=>c.id===scopeCollectionOf(p))?.workId??null,episode:p.episode,chapterOrder:p.chapterOrder,url:`${editorialBase()}${pathOf(p)}`,version:versionOf(p)}))};
   });
-  tool("editorial_scope_catalog","Consulter les rubriques et collections de Scope","Renvoie les identifiants stables pour editorial_list et editorial_prepare. Pour tout article consacré à un film ou une série utiliser section=scope et rubricId=films ou series. Les œuvres et collections sont facultatives.",{},["editorial:read"],true,async()=>{
+  tool("editorial_scope_catalog","Consulter les rubriques et collections de Scope","Renvoie les identifiants stables pour editorial_list et editorial_prepare. Pour toute analyse de film, série ou clip musical utiliser section=scope et rubricId=films, series ou music-videos. Les œuvres et collections sont facultatives.",{},["editorial:read"],true,async()=>{
     const current=await editorialService.current();
     return {revision:current.value.revision,rubrics:[{id:"films",fr:"Films",en:"Films"},{id:"series",fr:"Séries",en:"TV Series"},{id:"music-videos",fr:"Clips musicaux",en:"Music Videos"}],...getScopeCatalog(current.value.data.scopeCatalog)};
   });
