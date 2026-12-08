@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/i18n/EditionLink";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
-import { languageOfUrl, languageUrl } from "@/lib/editions/urls";
+import { useCardShareUrl } from "@/components/i18n/CardShareLinks";
 
 type ResponseState = { available?: boolean; count?: number; liked?: boolean };
 type PublicComment = { id: string; name: string; body: string; createdAt: string };
@@ -49,22 +49,12 @@ const SHARE_MENU: { id: ShareTarget; label: string }[] = [
   { id: "copy", label: "Copier le lien" },
 ];
 
-function currentShareUrl(href:string) {
-  const url = new URL(href,"https://patrickroziel.com");
-  if (url.origin !== "https://patrickroziel.com") return url.href;
-  const language = typeof window === "undefined" ? "en-US" : languageOfUrl(window.location.pathname,new URLSearchParams(window.location.search).get("lang"));
-  return url.origin + languageUrl(url.pathname + url.search + url.hash,language);
-}
-function articleShareUrl(sharePath:string,postId:string) {
-  return currentShareUrl(sharePath+"/"+encodeURIComponent(postId));
-}
-
 function openPopup(href: string) {
   window.open(href, "_blank", "noopener,noreferrer,width=720,height=760");
 }
 
 async function shareLink(target: ShareTarget, options: { url: string; title: string; summary?: string; onMessage: (message: string) => void }) {
-  const url = currentShareUrl(options.url);
+  const url = options.url;
   const headline = options.title.trim() || "Patrick Roziel";
   const excerpt = (options.summary || "").trim();
   const text = [excerpt, url].filter(Boolean).join("\n");
@@ -149,9 +139,7 @@ export function ShareButton({ postId = "", sharePath = "", url = "", title, summ
     };
   }, [open, dock]);
 
-  function currentUrl() {
-    return url || articleShareUrl(sharePath || "/notes", postId);
-  }
+  const shareUrl = useCardShareUrl(url || (sharePath || "/notes")+"/"+encodeURIComponent(postId));
 
   return (
     <>
@@ -178,7 +166,7 @@ export function ShareButton({ postId = "", sharePath = "", url = "", title, summ
               type="button"
               className="flex w-full rounded-xl px-3 py-2 text-left text-[13px] font-medium text-white hover:bg-white/10"
               onClick={() => {
-                void shareLink(item.id, { url: currentUrl(), title, summary, onMessage: setMessage });
+                void shareLink(item.id, { url: shareUrl, title, summary, onMessage: setMessage });
                 if (item.id !== "copy" && item.id !== "instagram") setOpen(false);
               }}
             >

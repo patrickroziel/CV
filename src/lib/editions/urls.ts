@@ -14,6 +14,7 @@ export function languageUrl(href: string, language: string) {
   url.pathname = lang === "fr" ? (path === "/" ? "/fr" : "/fr" + path) : path;
   url.searchParams.delete("lang");
   url.searchParams.delete("share");
+  url.searchParams.delete("card");
   if (lang && lang !== "fr" && lang !== "en-US") url.searchParams.set("lang",lang);
   return url.pathname + url.search + url.hash;
 }

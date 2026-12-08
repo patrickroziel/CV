@@ -1,3 +1,5 @@
+import {CardShareLinks} from "@/components/i18n/CardShareLinks";
+import {cardRevisions} from "@/lib/server/share-edition";
 import {queueEnglish} from "@/lib/server/english-jobs";
 import type { Metadata } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
@@ -40,17 +42,18 @@ export default async function RootLayout({
   const {data,pending} = await editionBundle(locale);
   if (pending) queueEnglish();
   const initialData = navigationData(data);
+  const revisions = (language==="en-US" || language==="fr") ? await cardRevisions(path,locale) : {};
   return (
     <html lang={locale} className="dark" data-universe={universeFromPath(path)}>
       <body
         className={`${workSans.variable} ${geistMono.variable} min-h-screen bg-zinc-950 text-zinc-50 antialiased`}
       >
         <SiteJsonLd locale={locale} />
-        <EditionProvider value={language}><PortfolioProvider key={language} initialData={initialData} initialLocale={locale}>
+        <EditionProvider value={language}><CardShareLinks value={revisions}><PortfolioProvider key={language} initialData={initialData} initialLocale={locale}>
           <SkillDetailProvider>
             <SiteChrome>{children}</SiteChrome>
           </SkillDetailProvider>
-        </PortfolioProvider></EditionProvider>
+        </PortfolioProvider></CardShareLinks></EditionProvider>
         <Analytics />
       </body>
     </html>
