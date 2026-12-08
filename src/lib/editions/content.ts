@@ -1,4 +1,6 @@
 import { scopeCollectionOf } from "@/lib/scope";
+import { findSkillByLabel } from "@/lib/skills";
+import { getL } from "@/lib/i18n-content";
 import type { PortfolioData, SocialPost } from "@/lib/types";
 import { NOTE_MARKER } from "@/lib/explanatory-notes";
 import { translateField, textKey } from "./text";
@@ -16,19 +18,19 @@ function field(source: string, lookup: Lookup, pending: () => void) {
   return result.complete ? result.text : "";
 }
 
-function visit(value: unknown, key: string, lookup: Lookup, pending: () => void): unknown {
+function visit(value: unknown, key: string, lookup: Lookup, pending: () => void, preferManual = false): unknown {
   if (typeof value === "string") {
     return flatTextFields.has(key) && value ? field(value, lookup, pending) : value;
   }
   if (!value || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map(item => visit(item, key, lookup, pending));
+  if (Array.isArray(value)) return value.map(item => visit(item, key, lookup, pending, preferManual));
   const obj = value as Record<string, unknown>;
   if (Object.keys(obj).some(k => locales.has(k)) && Object.keys(obj).every(k => locales.has(k))) {
     const fr = typeof obj.fr === "string" ? obj.fr : "";
-    const en = typeof obj.en === "string" && obj.en.trim() && (obj.en !== fr || !fr) ? obj.en : field(fr, lookup, pending);
+    const en = typeof obj.en === "string" && obj.en.trim() && (preferManual || obj.en !== fr || !fr) ? obj.en : field(fr, lookup, pending);
     return { en };
   }
-  return Object.fromEntries(Object.entries(obj).map(([k,v]) => [k, literalKeys.has(k) && typeof v === "string" ? v : visit(v,k,lookup,pending)]));
+  return Object.fromEntries(Object.entries(obj).map(([k,v]) => [k, literalKeys.has(k) && typeof v === "string" ? v : visit(v,k,lookup,pending,preferManual)]));
 }
 
 export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
@@ -60,6 +62,26 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
 
 export function englishPortfolio(data: PortfolioData, lookup: Lookup): PortfolioData {
   const { socialPosts, scopeCatalog, ...rest } = data;
-  const base = visit(rest,"",lookup,() => {}) as Omit<PortfolioData, "socialPosts">;
+  // Work is edited by language. Even an English text identical to French can
+  // be a deliberate manual choice (a proper name, acronym or technical term).
+  // Do not change the historic projection rules for Notes, Scope or Lights.
+  const workKeys=new Set(["profile","experiences","projects","skills","education","languages","sectionLabels","nav","contact","quotes","mainShowreel","featureVideos","languagesSection"]);
+  const base=Object.fromEntries(Object.entries(rest).map(([key,value])=>[key,visit(value,key,lookup,()=>{},workKeys.has(key))])) as Omit<PortfolioData,"socialPosts">;
+  // Associations are resolved against the original data, not a separately
+  // machine-translated tag. The saved tag strings and stable skill IDs remain
+  // unchanged. If a translation already resolves to the same skill, keep it.
+  function tags(original:string[]|undefined,translated:string[]|undefined){
+    if(!original||!translated)return translated;
+    return original.map((label,i)=>{
+      const skill=findSkillByLabel(data.skills??[],label);
+      const rendered=translated[i]||label;
+      if(!skill||findSkillByLabel(base.skills??[],rendered)?.id===skill.id)return rendered;
+      const translatedSkill=(base.skills??[]).find(s=>s.id===skill.id);
+      return translatedSkill?getL(translatedSkill.name,"en")||rendered:rendered;
+    });
+  }
+  if(base.experiences&&data.experiences)base.experiences=base.experiences.map((e,i)=>({...e,technologies:tags(data.experiences[i]?.technologies,e.technologies)}));
+  if(base.projects&&data.projects)base.projects=base.projects.map((p,i)=>({...p,tags:tags(data.projects[i]?.tags,p.tags)??p.tags}));
+  if(base.contact&&data.contact)base.contact={...base.contact,widgetSkillTags:tags(data.contact.widgetSkillTags,base.contact.widgetSkillTags)??base.contact.widgetSkillTags};
   return { ...base, ...(scopeCatalog ? {scopeCatalog} : {}), socialPosts: socialPosts.map(post => englishPost(post,lookup)) };
 }
