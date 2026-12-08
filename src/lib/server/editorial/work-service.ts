@@ -1,0 +1,186 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import type { StoredContent } from "@/lib/server/portfolio-db";
+import { EditorialError, requireScope, type Principal } from "./config";
+import { sha256 } from "./crypto";
+import { stableJson, validateRichText } from "./model";
+import type { EditorialStore } from "./service";
+
+type Row = Record<string, unknown>;
+const locales = ["fr", "en", "pl", "es"] as const;
+export const workKinds = ["profile","experiences","projects","skills","education","languages","sectionLabels","contact","quotes","services","mainShowreel","featureVideos","heroBadges","quickContactLinks","skillIcons","languageOutlines","experienceMedia","educationMedia","extraDocuments"] as const;
+export const workKind = z.enum(workKinds);
+type Kind = z.infer<typeof workKind>;
+export const workTarget = z.object({kind:workKind,id:z.string().min(1).max(160).optional(),parentId:z.string().min(1).max(160).optional()}).strict();
+type Target = z.infer<typeof workTarget>;
+const hash = (v:unknown) => sha256(stableJson(v));
+const version = z.string().regex(/^[a-f0-9]{64}$/);
+export const workChange = z.object({field:z.string().min(1).max(100),locale:z.enum(locales),text:z.string().min(1).max(100000)}).strict();
+export const workPrepare = z.object({target:workTarget,expectedVersion:version,changes:z.array(workChange).min(1).max(100)}).strict();
+export const workCommit = z.object({planId:z.string().uuid(),contentSha256:version,requestId:z.string().uuid()}).strict();
+const localizedFields: Record<Kind,readonly string[]> = {
+  profile:["title","bio","location","experienceBadge"],experiences:["company","role","location","description"],
+  projects:["title","description","longDescription"],skills:["name","category","description"],
+  education:["degree","school","detail"],languages:["name","level"],
+  sectionLabels:["experienceEyebrow","projectsEyebrow","skillsEyebrow","educationEyebrow","languagesEyebrow","languagesDescription"],
+  contact:["sectionEyebrow","sectionTitle","introText","emailLabel","phoneLabel","showreelLabel","copyEmailLabel","formTitle","formSubmitLabel","heroShowreelLabel","heroCvLabel","heroPhoneLabel","heroEmailLabel","widgetQuickContactTitle","widgetSkillsTitle","widgetAvailabilityTitle","widgetAvailabilityText"],
+  quotes:["sectionEyebrow","sectionTitle","sectionDescription"],services:["buttonLabel","pageTitle","pageIntro"],
+  mainShowreel:["title"],featureVideos:["title","description"],heroBadges:["text"],quickContactLinks:["label"],
+  skillIcons:["label"],languageOutlines:["label"],experienceMedia:["caption"],educationMedia:["caption"],extraDocuments:["label"]
+};
+const singletons = new Set<Kind>(["profile","sectionLabels","contact","quotes","mainShowreel"]);
+const arrays = new Set<Kind>(["experiences","projects","skills","education","languages","featureVideos"]);
+const parentArrays: Partial<Record<Kind, {root:string;child:string}>> = {
+  services:{root:"quotes",child:"services"},heroBadges:{root:"profile",child:"heroBadges"},quickContactLinks:{root:"contact",child:"quickContactLinks"}
+};
+const nestedArrays: Partial<Record<Kind,{root:string;child:string}>> = {
+  skillIcons:{root:"skills",child:"icons"},languageOutlines:{root:"languages",child:"outlines"},
+  experienceMedia:{root:"experiences",child:"media"},educationMedia:{root:"education",child:"media"}
+};
+const extraIds=["personalCv","portfolioPdf","businessCard"];
+function row(value:unknown):Row|null {return value && typeof value==="object"&&!Array.isArray(value)?value as Row:null;}
+function list(value:unknown):Row[] {return Array.isArray(value)?value.filter((v):v is Row=>row(v)!==null):[];}
+function unique(value:unknown,id:string|undefined):Row|null {
+  if(!id)return null;
+  const found=list(value).filter(r=>r.id===id);
+  if(found.length>1)throw new EditorialError("ambiguous_id","Identifiant Work non unique.",409);
+  return found[0]??null;
+}
+function fail(message:string):never {throw new EditorialError("work_target",message,400);}
+function getRow(data:Row,target:Target):Row|null {
+  const {kind,id,parentId}=target;
+  if(singletons.has(kind)){if(id||parentId)fail("Cet élément ne possède pas d’identifiant.");return row(data[kind]);}
+  if(!id)fail("Identifiant Work requis.");
+  if(arrays.has(kind)){if(parentId)fail("parentId inattendu.");return unique(data[kind],id);}
+  if(kind==="extraDocuments"){if(parentId||!extraIds.includes(id))fail("Document inconnu.");return row(row(row(data.contact)?.extraDocuments)?.[id]);}
+  const nested=nestedArrays[kind];
+  if(nested){if(!parentId)fail("parentId requis.");return unique(unique(data[nested.root],parentId)?.[nested.child],id);}
+  const parent=parentArrays[kind];
+  if(parent){if(parentId)fail("parentId inattendu.");return unique(row(data[parent.root])?.[parent.child],id);}
+  return fail("Type Work inconnu.");
+}
+function replaceRow(data:Row,target:Target,next:Row|null):Row {
+  const {kind,id,parentId}=target;
+  const replace=(value:unknown)=>list(value).flatMap(r=>r.id===id?(next?[next]:[]):[r]);
+  if(singletons.has(kind)){if(!next)fail("Suppression interdite.");return {...data,[kind]:next};}
+  if(arrays.has(kind))return {...data,[kind]:replace(data[kind])};
+  if(kind==="extraDocuments"){
+    const contact=row(data.contact)!;
+    return {...data,contact:{...contact,extraDocuments:{...row(contact.extraDocuments),[id!]:next}}};
+  }
+  const nested=nestedArrays[kind];
+  if(nested)return {...data,[nested.root]:list(data[nested.root]).map(r=>r.id===parentId?{...r,[nested.child]:replace(r[nested.child])}:r)};
+  const parent=parentArrays[kind];
+  if(parent){const root=row(data[parent.root])!;return {...data,[parent.root]:{...root,[parent.child]:replace(root[parent.child])}};}
+  return fail("Type Work inconnu.");
+}
+function targets(data:Row,kind:Kind):Target[]{
+  if(singletons.has(kind))return row(data[kind])?[{kind}]:[];
+  if(arrays.has(kind))return list(data[kind]).filter(r=>typeof r.id==="string").map(r=>({kind,id:r.id as string}));
+  if(kind==="extraDocuments")return extraIds.filter(id=>row(row(row(data.contact)?.extraDocuments)?.[id])).map(id=>({kind,id}));
+  const nested=nestedArrays[kind];
+  if(nested)return list(data[nested.root]).filter(r=>typeof r.id==="string").flatMap(r=>list(r[nested.child]).filter(c=>typeof c.id==="string").map(c=>({kind,id:c.id as string,parentId:r.id as string})));
+  const parent=parentArrays[kind];
+  return parent?list(row(data[parent.root])?.[parent.child]).filter(r=>typeof r.id==="string").map(r=>({kind,id:r.id as string})):[];
+}
+const asData=(data:StoredContent["data"])=>data as unknown as Row;
+function translationMap(value:unknown):Row {
+  if(typeof value==="string")return {fr:value};
+  if(value===undefined||value===null)return {};
+  const obj=row(value);
+  if(!obj||Object.entries(obj).some(([k,v])=>!locales.includes(k as typeof locales[number])||typeof v!=="string"))fail("Format de traduction inconnu.");
+  return obj;
+}
+function sourceState(target:Target,value:Row){
+  return Object.fromEntries(localizedFields[target.kind].map(field=>{
+    const v=translationMap(value[field]);
+    return [field,{translations:v,missing:locales.filter(loc=>typeof v[loc]!=="string"||!(v[loc] as string).trim()),sourceSha256:hash(v.fr??"")}];
+  }));
+}
+function edit(target:Target,before:Row,changes:z.infer<typeof workChange>[]):Row{
+  const next={...before};const seen=new Set<string>();
+  for(const {field,locale,text} of changes){
+    if(!localizedFields[target.kind].includes(field))fail("Champ non éditable : "+field);
+    const key=field+":"+locale;if(seen.has(key))fail("Modification en double : "+key);seen.add(key);
+    if(!text.trim())fail("Un texte vide ne peut pas écraser une traduction.");
+    validateRichText(text);
+    next[field]={...translationMap(next[field]),[locale]:text};
+  }
+  return next;
+}
+type Plan={id:string;clientId:string;expiresAt:number;target:Target;beforeVersion:string;after:Row;contentSha256:string;restore?:boolean};
+type Backup={target:Target;before:Row;snapshot:StoredContent;afterVersion:string};
+type Receipt={requestHash:string;target:Target;version:string;backupId:string;revision:number};
+type WorkStored=StoredContent & {workEditorialReceipts?:Record<string,Receipt>};
+export class WorkEditorialService {
+  constructor(private store:EditorialStore,private canWrite:()=>void=()=>{},private invalidate:()=>void=()=>{}){}
+  private async current(){
+    const current=await this.store.read<WorkStored>("portfolio");
+    if(!current||!Number.isSafeInteger(current.value.revision)||!row(current.value.data))throw new EditorialError("storage_unavailable","Document R2 Work indisponible ; aucun snapshot de secours.",503);
+    return current;
+  }
+  async list(p:Principal,args:{kind?:Kind;query?:string;offset:number;limit:number}){
+    requireScope(p,"editorial:read");
+    const {value}=await this.current();const data=asData(value.data);
+    const query=(args.query??"").trim().toLocaleLowerCase("fr");
+    const all=(args.kind?[args.kind]:workKinds).flatMap(kind=>targets(data,kind)).map(target=>{
+      const item=getRow(data,target)!;return {target,version:hash(item),fields:sourceState(target,item)};
+    }).filter(item=>!query||stableJson(item).toLocaleLowerCase("fr").includes(query));
+    return {revision:value.revision,total:all.length,nextOffset:args.offset+args.limit<all.length?args.offset+args.limit:null,items:all.slice(args.offset,args.offset+args.limit)};
+  }
+  async get(p:Principal,raw:Target){
+    requireScope(p,"editorial:read");const target=workTarget.parse(raw);
+    const {value}=await this.current();const item=getRow(asData(value.data),target);
+    if(!item)throw new EditorialError("not_found","Élément Work introuvable.",404);
+    return {target,revision:value.revision,version:hash(item),item,fields:sourceState(target,item)};
+  }
+  private authorize(p:Principal){requireScope(p,"editorial:write");requireScope(p,"editorial:publish");this.canWrite();}
+  private async plan(p:Principal,target:Target,before:Row,after:Row,restore=false){
+    const id=randomUUID();const plan:Plan={id,clientId:p.clientId,expiresAt:Date.now()+3600000,target,beforeVersion:hash(before),after,contentSha256:hash({target,after}),restore};
+    await this.store.write("editorial-work-plan-"+id,plan,null);
+    return {planId:id,target,contentSha256:plan.contentSha256,beforeVersion:plan.beforeVersion,afterVersion:hash(after),changedFields:Object.keys(after).filter(k=>stableJson(after[k])!==stableJson(before[k]))};
+  }
+  async prepare(p:Principal,raw:z.infer<typeof workPrepare>){
+    this.authorize(p);const input=workPrepare.parse(raw);
+    const {value}=await this.current();const before=getRow(asData(value.data),input.target);
+    if(!before||hash(before)!==input.expectedVersion)throw new EditorialError("version_conflict","Relire la version Work actuelle.",409);
+    return this.plan(p,input.target,before,edit(input.target,before,input.changes));
+  }
+  async commit(p:Principal,raw:z.infer<typeof workCommit>){
+    this.authorize(p);const args=workCommit.parse(raw);
+    const key=sha256(p.clientId+":"+args.requestId),requestHash=hash(args);
+    const current=await this.current();const old=current.value.workEditorialReceipts?.[key];
+    if(old){
+      if(old.requestHash!==requestHash)throw new EditorialError("idempotency_conflict","requestId déjà utilisé.",409);
+      return {...old,replayed:true,storageVerified:hash(getRow(asData(current.value.data),old.target))===old.version};
+    }
+    const plan=(await this.store.read<Plan>("editorial-work-plan-"+args.planId))?.value;
+    if(!plan||plan.clientId!==p.clientId||plan.expiresAt<Date.now())throw new EditorialError("plan_expired","Plan expiré ou non autorisé.",409);
+    if(plan.restore)requireScope(p,"editorial:restore");
+    if(plan.contentSha256!==args.contentSha256||hash({target:plan.target,after:plan.after})!==args.contentSha256)throw new EditorialError("text_integrity","Empreinte invalide.",409);
+    const before=getRow(asData(current.value.data),plan.target);
+    if(!before||hash(before)!==plan.beforeVersion)throw new EditorialError("version_conflict","Élément Work modifié depuis la préparation.",409);
+    const backupId=randomUUID();
+    await this.store.write("editorial-work-backup-"+backupId,{target:plan.target,before,snapshot:current.value,afterVersion:hash(plan.after)} satisfies Backup,null);
+    const receipt:Receipt={requestHash,target:plan.target,version:hash(plan.after),backupId,revision:current.value.revision+1};
+    const data=replaceRow(asData(current.value.data),plan.target,plan.after) as StoredContent["data"];
+    const next:WorkStored={...current.value,data,revision:receipt.revision,savedAt:Date.now(),writeSeq:(current.value.writeSeq??0)+1,workEditorialReceipts:{...current.value.workEditorialReceipts,[key]:receipt}};
+    await this.store.write("portfolio",next,current.etag);this.invalidate();
+    const saved=await this.current();
+    return {...receipt,replayed:false,storageVerified:hash(getRow(asData(saved.value.data),plan.target))===receipt.version};
+  }
+  async prepareRestore(p:Principal,args:{backupId:string;expectedVersion:string}){
+    this.authorize(p);requireScope(p,"editorial:restore");
+    const backup=(await this.store.read<Backup>("editorial-work-backup-"+z.string().uuid().parse(args.backupId)))?.value;
+    if(!backup)throw new EditorialError("not_found","Sauvegarde Work introuvable.",404);
+    const current=await this.current();const before=getRow(asData(current.value.data),backup.target);
+    if(!before||hash(before)!==args.expectedVersion)throw new EditorialError("version_conflict","Relire l’élément Work actuel.",409);
+    return this.plan(p,backup.target,before,backup.before,true);
+  }
+  async verify(p:Principal,args:{target:Target;expectedVersion:string},readPublic:()=>Promise<unknown>){
+    const saved=await this.get(p,args.target);
+    let publicVerified=false;
+    try{const data=row(await readPublic());publicVerified=!!data&&hash(getRow(data,args.target))===args.expectedVersion;}catch{/* Report separately. */}
+    return {target:args.target,storageVerified:saved.version===args.expectedVersion,publicVerified,renderedPageVerified:false,verified:false, instruction:"Contrôle des données uniquement ; vérifier le rendu public dans les éditions concernées."};
+  }
+}
