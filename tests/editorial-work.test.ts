@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { englishPortfolio } from "../src/lib/editions/content";
+import type { PortfolioData } from "../src/lib/types";
 import { WorkEditorialService } from "../src/lib/server/editorial/work-service";
 import type { Principal } from "../src/lib/server/editorial/config";
 import type { EditorialStore,Versioned } from "../src/lib/server/editorial/service";
@@ -86,4 +88,34 @@ test("Work technical changes require explicit allowlisted fields and reject fore
   await assert.rejects(service.prepare(owner,{target,expectedVersion:before.version,changes:[],details:{image:"https://evil.example/image.png"}}),/non éditable/);
   const id=randomUUID();await assert.rejects(service.prepareCreate(owner,{kind:"skills",id,changes:[{field:"name",locale:"fr",text:"Skill"}],details:{image:"https://evil.example/image.png"}}),/Importer/);
   await assert.rejects(service.prepareCreate(owner,{kind:"experiences",id,changes:[{field:"role",locale:"fr",text:"Monteur"}]}),/requis/);
+});
+
+test("Manual review is retained when French changes and marked outdated",async()=>{
+  const {service}=await fixture();
+  await service.commit(owner,args(await prepare(service)));
+  const reviewed=await service.get(owner,target);
+  assert.equal(reviewed.fields.description.states.en,"reviewed");
+  const plan=await service.prepare(owner,{target,expectedVersion:reviewed.version,changes:[{field:"description",locale:"fr",text:"<p>Texte français actualisé.</p>"}]});
+  await service.commit(owner,args(plan));
+  const result=await service.get(owner,target);
+  assert.equal(result.fields.description.states.en,"outdated");
+  assert.equal(result.fields.description.translations.en,"<p>Complete English text.</p>");
+});
+test("Translation must retain French list and link structure",async()=>{
+  const {service}=await fixture();
+  const before=await service.get(owner,target);
+  const french=await service.prepare(owner,{target,expectedVersion:before.version,changes:[{field:"description",locale:"fr",text:'<ul><li><a href="https://example.com">Texte</a></li></ul>'}]});
+  await service.commit(owner,args(french));
+  await assert.rejects(prepare(service,"<p>English</p>"),/Conserver/);
+  const english=await prepare(service,'<ul><li><a href="https://example.com">English</a></li></ul>');
+  assert.equal((await service.commit(owner,args(english))).storageVerified,true);
+});
+test("English Work projection preserves explicit translations and skill associations",()=>{
+  const data={socialPosts:[],skills:[{id:"skill-1",name:{fr:"Montage vidéo",en:"Film editing"}},{id:"skill-2",name:{fr:"Premiere Pro",en:"Premiere Pro"}}],experiences:[{id:"e1",technologies:["Montage vidéo"]}],projects:[{id:"p1",tags:["Montage vidéo"]}]} as unknown as PortfolioData;
+  const before=structuredClone(data);
+  const projected=englishPortfolio(data,text=>text==="Montage vidéo"?"Video assembly":"Changed");
+  assert.deepEqual(projected.skills[1].name,{en:"Premiere Pro"});
+  assert.equal(projected.experiences[0].technologies?.[0],"Film editing");
+  assert.equal(projected.projects[0].tags[0],"Film editing");
+  assert.deepEqual(data,before);
 });
