@@ -15,6 +15,7 @@ type ArticlePartsFieldProps = {
   rows?: number;
   placeholder?: string;
   insertBlockToken?: { nonce: string; token: string };
+  insertInlineToken?: { nonce: string; token: string };
 };
 
 type DraftPart = ArticlePartDraft & { key: string };
@@ -43,8 +44,10 @@ export function ArticlePartsField({
   rows = 8,
   placeholder,
   insertBlockToken,
+  insertInlineToken,
 }: ArticlePartsFieldProps) {
   const [parts, setParts] = useState<DraftPart[]>(() => withKeys(splitArticleParts(getL(value, "fr"))));
+  const [activePart,setActivePart]=useState(0);
 
   function publish(nextParts: DraftPart[]) {
     const blocks = nextParts.length ? nextParts : [{ key: crypto.randomUUID(), title: "", body: "" }];
@@ -55,7 +58,7 @@ export function ArticlePartsField({
   return (
     <div className="grid gap-3">
       {parts.map((part, index) => (
-        <section key={part.key} className="grid gap-3 rounded-2xl border border-white/15 bg-white/[0.04] p-3 sm:p-4">
+        <section key={part.key} onFocusCapture={()=>setActivePart(index)} className="grid gap-3 rounded-2xl border border-white/15 bg-white/[0.04] p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-100/70">
               {placeLabel(index)}
@@ -132,6 +135,7 @@ export function ArticlePartsField({
             placeholder={index === 0 ? placeholder : "Écris le texte de cette partie…"}
             allowPart={false}
             insertBlockToken={index === 0 ? insertBlockToken : undefined}
+            insertInlineToken={index === activePart ? insertInlineToken : undefined}
           />
         </section>
       ))}

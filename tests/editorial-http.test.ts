@@ -171,7 +171,7 @@ test("Editorial V2 is a separate address with the same twenty tools", async () =
   const response = await v2Post(request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "v2", version: "1" } } }));
   const init = await response.json();
   assert.equal(init.result.serverInfo.name, "Editorial V2");
-  assert.equal(init.result.serverInfo.version, "2.3.0");
+  assert.equal(init.result.serverInfo.version, "2.4.0");
   const listed = await v2Post(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
   const data = await listed.json();
   const names = data.result.tools.map((tool: { name: string }) => tool.name);

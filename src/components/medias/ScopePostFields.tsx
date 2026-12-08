@@ -20,7 +20,7 @@ export function ScopePostFields({catalog,value,onChange,episode,onEpisode,legacy
           const rubricId=(event.target.value || null) as ScopeRubric|null;
           onChange({...value,rubricId,workId:null,collectionId:null,audiovisualReferences:[],spoilerWarning:rubricId?spoilerWarning:null,scopeNumbering:scopeNumbering==="auto"?"none":scopeNumbering});
         }}>
-          <option value="">Scope général</option><option value="films">Films</option><option value="series">Séries</option>
+          <option value="">Scope général</option><option value="films">Films</option><option value="series">Séries</option><option value="music-videos">Clips musicaux</option>
         </select>
       </label>
       {rubricId&&<label className="grid gap-1 text-sm">Œuvre audiovisuelle <span className="text-xs text-zinc-400">Facultatif</span>

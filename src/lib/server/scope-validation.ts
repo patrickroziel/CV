@@ -47,7 +47,7 @@ export function normalizeScopePlacement(post:SocialPost,before:SocialPost|null|u
   if(!placementSchema.safeParse(post).success) throw new ScopeValidationError("Champs Scope invalides.");
   const rubric=scopeRubricOf(post), structured=post.workId || post.collectionId || post.rubricId || post.audiovisualReferences?.length || post.spoilerWarning || post.scopeNumbering;
   if(post.universe!=="air"){
-    if(rubric || structured)throw new ScopeValidationError("Toute analyse d’un film ou d’une série doit être publiée dans Scope.");
+    if(rubric || structured)throw new ScopeValidationError("Les analyses audiovisuelles doivent être publiées dans Scope.");
     return post;
   }
   if(!structured && !rubric)return post;
@@ -62,7 +62,7 @@ export function normalizeScopePlacement(post:SocialPost,before:SocialPost|null|u
   const result={...post};
   if(rubric){
     result.rubricId=rubric;
-    result.category=rubric==="films"?"Films":"Séries";
+    result.category=rubric==="films"?"Films":rubric==="series"?"Séries":"Clips musicaux";
   }
   const members=collectionId ? posts.filter(x=>x.id!==post.id && scopeCollectionOf(x)===collectionId) : [];
   if(post.scopeNumbering==="none") result.episode=null;

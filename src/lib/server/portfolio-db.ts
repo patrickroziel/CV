@@ -1,6 +1,7 @@
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields, validateScopeCatalog } from "@/lib/server/scope-validation";
 import "server-only";
 import {trackEnglishReviews} from "./english-review";
+import { validateExplanatoryNotes } from "@/lib/explanatory-notes";
 
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { normalizeGhostPages } from "@/lib/ghost-pages";
@@ -116,13 +117,15 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
     const before=previousPosts.get(post.id);
     // Older clients omit the optional fields. A new client can clear them explicitly.
     const retained=before?Object.fromEntries(Object.keys(scopePlacementFields).filter(k=>!(k in post) && k in before).map(k=>[k,before[k as keyof typeof before]])):{};
-    return {...retained,...post};
+    return {...retained,...(!("explanatoryNotes" in post) && before?.explanatoryNotes ? {explanatoryNotes:before.explanatoryNotes} : {}),...post};
   });
   const catalog=validateScopeCatalog(scopeCatalog,posts);
   const allocated = [...posts];
   const updated=posts.map((post,index)=>{
     const before=previousPosts.get(post.id);
     const placement = normalizeScopePlacement(post,before,catalog,allocated);
+    try { validateExplanatoryNotes(placement); }
+    catch (error) { throw new ScopeValidationError(error instanceof Error ? error.message : "Notes explicatives invalides."); }
     allocated[index] = placement;
     return trackEnglishReviews(before,placement);
   });

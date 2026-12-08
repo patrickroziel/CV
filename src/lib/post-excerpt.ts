@@ -1,11 +1,13 @@
 import { stripHtml } from "@/lib/sanitize-html";
 
 const MEDIA_TOKEN = /\[\[MEDIA:[a-zA-Z0-9_-]{8,80}\]\]/g;
+const NOTE_TOKEN = /\[\[NOTE:[a-zA-Z0-9_-]{8,80}\]\]/g;
 
 /** Plain lines of a post, wrapped like the Notes column. */
 export function firstPostLines(html: string, count = 10, width = 72) {
   const plain = stripHtml(html || "")
     .replace(MEDIA_TOKEN, "")
+    .replace(NOTE_TOKEN, "")
     .replace(/\r/g, "")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{2,}/g, "\n")
@@ -35,6 +37,7 @@ export function firstPostLines(html: string, count = 10, width = 72) {
 export function shareExcerpt(html: string, count = 12) {
   const plain = stripHtml(html || "")
     .replace(MEDIA_TOKEN, " ")
+    .replace(NOTE_TOKEN, " ")
     .replace(/\s+/g, " ")
     .trim();
   const words = plain.split(" ").filter(Boolean);

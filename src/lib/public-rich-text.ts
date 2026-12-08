@@ -2,9 +2,9 @@ import { parseDocument } from "htmlparser2";
 import { safeHref, safeImageSrc } from "./safe-href";
 
 type Node = ReturnType<typeof parseDocument>["children"][number];
-const tags = new Set("b strong i em br p span div font u ul ol li blockquote h1 h2 h3 a img".split(" "));
+const tags = new Set("b strong i em br p span div font u ul ol li blockquote h1 h2 h3 a img sup".split(" "));
 const exclude = new Set(["script","style","iframe","svg","math","object","template"]);
-const classes = /^(?:rich-link-card(?:-(?:img|copy|eyebrow|host|category|title|desc|action))?|ghost-link-card|rich-gif|rich-lh(?:-[\d-]+)?|rich-spacing-(?:normal|compact|airy)|air-part-title)$/;
+const classes = /^(?:explanatory-note-call|rich-link-card(?:-(?:img|copy|eyebrow|host|category|title|desc|action))?|ghost-link-card|rich-gif|rich-lh(?:-[\d-]+)?|rich-spacing-(?:normal|compact|airy)|air-part-title)$/;
 const color = /^(?:#[\da-f]{3,8}|[a-z]{1,20}|(?:rgba?|hsla?|lab|lch|oklab|oklch)\([\d\s.,%/+a-z-]+\))$/i;
 const styleRules: Record<string,RegExp> = {
   color, "background-color":color, "font-size":/^(?:\d+(?:\.\d+)?(?:px|rem|em|%)|var\(--[\w-]+\)|(?:x-)?small|medium|(?:x-)?large)$/i,
@@ -33,6 +33,7 @@ function render(node:Node):string {
   if(Object.keys(style).length)attrs.style=Object.entries(style).map(([k,v])=>k+":"+v).join(";");
   if(Number(a["data-rich-lh"])>=1 && Number(a["data-rich-lh"])<=2.5)attrs["data-rich-lh"]=String(Number(a["data-rich-lh"]));
   if(/^h[23]$/.test(tag) && /^part-[\w-]{1,160}$/.test(a.id||""))attrs.id=a.id;
+  if(tag==="a" && /^ex-call-[a-f0-9-]{36}-[a-zA-Z0-9_-]{8,80}$/.test(a.id||"") && a.href==="#"+a.id.replace(/^ex-call-/,"ex-note-"))attrs.id=a.id;
   if(tag==="a" && a.href){const url=safeHref(a.href);if(url){attrs.href=url;if(a.target==="_blank"){attrs.target="_blank";attrs.rel="noopener noreferrer";}}}
   if(tag==="img"){const src=safeImageSrc(a.src||"");if(!src)return "";attrs.src=src;attrs.alt=(a.alt||"").slice(0,200);}
   const attributes=Object.entries(attrs).filter(([,v])=>v).map(([k,v])=>' '+k+'="'+escape(v)+'"').join("");

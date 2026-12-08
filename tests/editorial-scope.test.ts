@@ -14,7 +14,7 @@ const title={fr:"Le décor d’un film",en:"The set of a film"};
 const draft={operation:"create" as const,section:"scope" as const,id,status:"draft" as const,changes:{title,description:"<p>Fiche synthétique.</p>"}};
 
 test("a standalone film and TV series use Scope categories and require no collection",()=>{
-  for(const [rubricId,category] of [["films","Films"],["series","Séries"]] as const){
+  for(const [rubricId,category] of [["films","Films"],["series","Séries"],["music-videos","Clips musicaux"]] as const){
     const {after}=buildPost(base,{...draft,changes:{...draft.changes,rubricId}});
     assert.equal(after.category,category);
     assert.equal(after.visible,false);
@@ -24,6 +24,7 @@ test("a standalone film and TV series use Scope categories and require no collec
   }
   assert.throws(()=>buildPost(base,{...draft,section:"notes",changes:{...draft.changes,rubricId:"films"}}),/Scope/);
   assert.throws(()=>buildPost(base,{...draft,section:"notes",changes:{...draft.changes,category:"Séries"}}),/Scope/);
+  assert.throws(()=>buildPost(base,{...draft,section:"notes",changes:{...draft.changes,category:"Clips musicaux"}}),/Scope/);
 });
 
 test("Servant, references and editorial numbering remain separate with older client updates",()=>{

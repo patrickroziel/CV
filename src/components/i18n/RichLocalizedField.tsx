@@ -23,6 +23,7 @@ type RichLocalizedFieldProps = {
   allowPart?: boolean;
   hint?: string;
   insertBlockToken?: { nonce: string; token: string };
+  insertInlineToken?: { nonce: string; token: string };
 };
 
 export function RichLocalizedField({
@@ -37,6 +38,7 @@ export function RichLocalizedField({
   allowPart = true,
   hint,
   insertBlockToken,
+  insertInlineToken,
 }: RichLocalizedFieldProps) {
   const fieldId = id || `rich-${label.replace(/\s+/g, "-").toLowerCase()}`;
   const editorRef = useRef<HTMLDivElement>(null);
@@ -103,6 +105,23 @@ export function RichLocalizedField({
     }
     commit();
   }, [insertBlockToken?.nonce]);
+
+  const handledNoteRequest = useRef<string | null>(null);
+  useEffect(() => {
+    const request = insertInlineToken;
+    const el = editorRef.current;
+    if (!request || !el || handledNoteRequest.current === request.nonce || !/^\[\[NOTE:[a-zA-Z0-9_-]{8,80}\]\]$/.test(request.token)) return;
+    handledNoteRequest.current = request.nonce;
+    const saved = savedRangeRef.current;
+    const range = saved && el.contains(saved.startContainer) ? saved.cloneRange() : document.createRange();
+    if (!saved || !el.contains(saved.startContainer)) { range.selectNodeContents(el); range.collapse(false); }
+    range.deleteContents();
+    const marker = document.createTextNode(request.token);
+    range.insertNode(marker);
+    range.setStartAfter(marker);range.collapse(true);
+    savedRangeRef.current=range.cloneRange();
+    commit();
+  }, [insertInlineToken?.nonce]);
 
   const rememberSelection = () => {
     const range = captureEditorSelection(editorRef.current);

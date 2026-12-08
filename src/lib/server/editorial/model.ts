@@ -1,5 +1,6 @@
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields } from "@/lib/server/scope-validation";
 import {trackEnglishReviews} from "../english-review";
+import { migrateReferenceExplanatoryNote, validateExplanatoryNotes } from "@/lib/explanatory-notes";
 import { z } from "zod";
 import sanitizeHtml from "sanitize-html";
 import { parseDocument } from "htmlparser2";
@@ -42,9 +43,12 @@ const replacementSchema = z.object({
   posterUrl: z.string().nullable().optional().describe("URL https de la miniature, ou null."),
 }).strict();
 const inlineIdList = z.array(z.string()).optional();
+const explanatoryNote = z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/), body:z.string().min(1).max(5000), sourceUrl:url.optional() }).strict();
+const explanatoryNotes = z.object({ fr:z.array(explanatoryNote).max(100).optional(),en:z.array(explanatoryNote).max(100).optional(),pl:z.array(explanatoryNote).max(100).optional(),es:z.array(explanatoryNote).max(100).optional() }).strict();
 export const changesSchema = z.object({
   ...scopePlacementFields,
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
+  explanatoryNotes: explanatoryNotes.optional().describe("Notes par langue. Chaque note a un ID stable. Insérer [[NOTE:id]] dans la description de la même langue. Les langues absentes sont conservées ; [] vide la langue."),
   category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
   episode: z.string().max(40).nullable().optional(), chapterOrder: z.number().int().min(0).max(10000).nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -253,11 +257,13 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
     coverVideoName = name || null;
   }
   let after = { ...base, ...contentChanges, ...(coverVideoUrl !== undefined ? { coverVideoUrl } : {}), ...(coverVideoName !== undefined ? { coverVideoName } : {}) } as SocialPost;
+  if(input.changes.explanatoryNotes)after.explanatoryNotes={...base.explanatoryNotes,...input.changes.explanatoryNotes};
   // A locale patch updates only supplied locales. Other translations remain byte-for-byte intact.
   for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const) {
     const value = input.changes[field];
     if (value !== undefined) after[field] = typeof value === "string" ? { ...(typeof base[field] === "string" ? {} : base[field]), fr: value } : { ...(typeof base[field] === "string" ? { fr: base[field] } : base[field]), ...value };
   }
+  after=migrateReferenceExplanatoryNote(after);
   try { after = normalizeScopePlacement(after,before,data.scopeCatalog,data.socialPosts); }
   catch(error) {
     if(error instanceof ScopeValidationError)throw new EditorialError("scope_placement",error.message);
@@ -267,6 +273,9 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
   after.category ??= coercePostCategory(after);
   if (!categories.includes(after.category)) throw new EditorialError("category", "Catégorie incompatible avec cette rubrique.");
   if (input.status) { after.visible = input.status !== "draft"; after.contentHidden = input.status === "wip"; }
+  for (const notes of Object.values(input.changes.explanatoryNotes??{})) for (const note of notes??[]) validateRichText(note.body);
+  try { validateExplanatoryNotes(after); }
+  catch(error) { throw new EditorialError("explanatory_notes",error instanceof Error?error.message:"Notes explicatives invalides."); }
   if (!getL(after.title).trim()) throw new EditorialError("title", "Titre requis.");
   if (after.coverVideoUrl) {
     if (!isCoverVideoUrl(after.coverVideoUrl)) throw new EditorialError("cover_video", "La couverture animée doit être un MP4 ou un WebM déjà hébergé sur media.patrickroziel.com.");

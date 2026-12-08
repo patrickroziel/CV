@@ -1,7 +1,7 @@
 import { getL, type LocalizedString } from "@/lib/i18n-content";
 import type { SocialPost } from "@/lib/types";
 
-export const scopeRubrics = ["films", "series"] as const;
+export const scopeRubrics = ["films", "series", "music-videos"] as const;
 export type ScopeRubric = (typeof scopeRubrics)[number];
 export type AudiovisualReference = { season?: number; episode?: number };
 export type ScopePlacement = {
@@ -25,7 +25,8 @@ export type ScopeCatalog = { works: AudiovisualWork[]; collections: ScopeCollect
 
 export const scopeCopy = {
   en: {
-    title: "Beyond the Screen", films: "Films", series: "TV Series", all: "All articles",
+    title: "Beyond the Screen", films: "Films", series: "TV Series", "music-videos": "Music Videos", all: "All articles",
+    editorialSeries: "Editorial Series", musicDescription: "Music videos as a lens on visual storytelling, symbolism, cultural references and the dialogue between lyrics, music and images.",
     collections: "Collections", independent: "Standalone articles", works: "Works",
     empty: "The first analysis is yet to be published.", editorialEpisode: "Editorial episode",
     season: "Season", episode: "Episode", spoilers: "Spoiler warning", references: "Episodes discussed",
@@ -36,7 +37,8 @@ export const scopeCopy = {
     ],
   },
   fr: {
-    title: "Au-delà de l’écran", films: "Films", series: "Séries", all: "Tous les articles",
+    title: "Au-delà de l’écran", films: "Films", series: "Séries", "music-videos": "Clips musicaux", all: "Tous les articles",
+    editorialSeries: "Séries éditoriales", musicDescription: "Les clips musicaux comme supports d’analyse de la narration visuelle, des symboles, des références culturelles et du dialogue entre paroles, musique et images.",
     collections: "Collections", independent: "Articles indépendants", works: "Œuvres",
     empty: "La première analyse reste à paraître.", editorialEpisode: "Épisode éditorial",
     season: "Saison", episode: "Épisode", spoilers: "Avertissement de spoilers", references: "Épisodes abordés",
@@ -91,7 +93,7 @@ export function scopeCollectionOf(post: Partial<Pick<SocialPost,"id"|"universe"|
 }
 
 export function scopeRubricOf(post: Pick<SocialPost,"rubricId"|"category">): ScopeRubric | null {
-  return post.rubricId ?? (post.category === "Films" ? "films" : post.category === "Séries" ? "series" : null);
+  return post.rubricId ?? (post.category === "Films" ? "films" : post.category === "Séries" ? "series" : post.category === "Clips musicaux" ? "music-videos" : null);
 }
 
 export function editorialNumber(episode?: string | null) {
@@ -117,8 +119,8 @@ export function inScopeView(post: SocialPost,view?:ScopeView,catalog?:ScopeCatal
 }
 
 export function scopeViewForPath(path:string): ScopeView | undefined {
-  if(path==="/air/films")return {rubric:"films"};
-  if(path==="/air/series")return {rubric:"series"};
+  const rubric=path.slice("/air/".length);
+  if(path.startsWith("/air/") && (scopeRubrics as readonly string[]).includes(rubric))return {rubric:rubric as ScopeRubric};
   const match=path.match(/^\/air\/(collections|works)\/([a-z0-9][a-z0-9-]{0,79})$/);
   if(match)return match[1]==="collections"?{collection:match[2]}:{work:match[2]};
 }

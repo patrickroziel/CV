@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { Layers } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
+import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
+import { withNoteCalls } from "@/lib/explanatory-notes";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostActions, DockReactions, DockShare } from "@/components/medias/PostActions";
 import { PostEditButton } from "@/components/medias/PostEditButton";
@@ -115,7 +117,7 @@ function AirReadHead({
 
 export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const ui = useEditionCopy();
-  const { data, editMode, l, isHydrated } = usePortfolio();
+  const { data, editMode, l, isHydrated, locale } = usePortfolio();
   const fromStore = (data.socialPosts ?? []).find(p => p.id === id && p.universe === "air" && (p.visible !== false || editMode));
   const post = editMode ? (fromStore ?? null) : (initialPost ?? fromStore ?? null);
   useEffect(() => {
@@ -188,7 +190,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         {teaser ? <p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav targetId={bodyId} />
         <FeaturedMedia media={post.featuredEmbed} title={ui(title)}/>
-        <PostRichBody html={stampPartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
+        <PostRichBody html={stampPartAnchors(withNoteCalls(l(post.description),post.explanatoryNotes?.[locale] ?? [],post.id), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
         </>}
         <PostActions postId={post.id} title={ui(title)} visible={post.visible!==false} sharePath="/air" comments dock />
         <p className="text-right text-xs tracking-wide text-white/45">{ui(teaser ? `${post.date} · ${TEASER_LABEL}` : post.date)}</p>
@@ -197,5 +199,6 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         )}
       </div>
     </article>
+    {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
   </div>;
 }

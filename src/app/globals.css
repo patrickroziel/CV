@@ -3539,3 +3539,17 @@ html[data-universe="portfolio"] .work-rail .work-hero-card::after {
     font-size: 16px !important;
   }
 }
+.explanatory-notes {
+  background: rgba(3, 17, 34, .52);
+  border-color: rgba(167, 224, 243, .23);
+  color: rgba(245, 251, 255, .86);
+  backdrop-filter: blur(14px);
+}
+html[data-universe="air"] .explanatory-notes { background: rgba(18, 52, 108, .46); border-color: rgba(214,230,255,.32); }
+.explanatory-notes-title { color: #e7faff; }
+.explanatory-note-row { scroll-margin-top: calc(var(--chrome-top) + 2.5rem); }
+.explanatory-note-row:target { background: rgba(80, 207, 240, .17); outline: 1px solid rgba(135, 223, 242, .35); }
+.explanatory-note-text :is(p,div) { margin: 0; }
+.explanatory-notes :is(.explanatory-note-source,.explanatory-note-back) { color: #a4efff; text-decoration: underline; text-underline-offset: .18em; }
+.explanatory-note-call { scroll-margin-top: calc(var(--chrome-top) + 2.5rem); font-size: .82em; text-decoration: underline; text-underline-offset: .18em; }
+.explanatory-note-call:target { background: rgba(80, 207, 240, .3); border-radius: .2em; }
