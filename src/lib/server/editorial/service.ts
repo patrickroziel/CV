@@ -1,3 +1,4 @@
+import { normalizeScopePlacement, ScopeValidationError } from "@/lib/server/scope-validation";
 import { randomUUID } from "node:crypto";
 import type { LightNote, SocialPost } from "@/lib/types";
 import type { StoredContent } from "@/lib/server/portfolio-db";
@@ -79,6 +80,11 @@ export class EditorialService {
     const current = await this.current();
     const post = current.value.data.socialPosts.find((p) => p.id === backup.postId);
     if (!post || versionOf(post) !== args.expectedVersion) throw new EditorialError("version_conflict", "Relire la publication avant de la restaurer.", 409);
+    try { normalizeScopePlacement(backup.before,backup.before,current.value.data.scopeCatalog,current.value.data.socialPosts); }
+    catch(error) {
+      if(error instanceof ScopeValidationError)throw new EditorialError("scope_placement",error.message,409);
+      throw error;
+    }
     if (post.visible || backup.before.visible) requireScope(principal, "editorial:publish");
     const id = randomUUID();
     const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now()+60*60*1000, input: { operation:"update", id:post.id, expectedVersion: args.expectedVersion, changes:{} }, beforeVersion: args.expectedVersion, after: backup.before, contentSha256: contentHash(backup.before), restoreBackupId: backup.id };

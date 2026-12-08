@@ -1,3 +1,4 @@
+import { getScopeCatalog, inScopeView, scopeCopy, scopeRubricOf, scopeViewEntry, scopeViewForPath } from "@/lib/scope";
 import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
@@ -30,6 +31,12 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const [title,subtitle,description] = sectionCopy[section][locale];
     return {kind:section,path,title,subtitle,description,label:section==="work"?"Work":section==="home"?"Patrick Roziel":"Patrick Roziel"};
   }
+  const scopeView=scopeViewForPath(path);
+  if(scopeView){
+    const entry=scopeViewEntry(scopeView,getScopeCatalog((await editionData(locale)).scopeCatalog));
+    if(!entry)return null;
+    return {kind:"air",path,title:plain(getL(entry.title,locale)),subtitle:plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView?scopeCopy[locale].title:""),description:plain(getL("description" in entry?entry.description:undefined,locale)) || plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || scopeCopy[locale].description[0],label:"Scope",photo:"coverUrl" in entry?entry.coverUrl:undefined};
+  }
   const route=path.match(/^\/(notes|air|g|lights|projets|devis)\/([\w-]{1,180})$/);
   if(!route)return null;
   const [,kind,id]=route;
@@ -44,7 +51,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"Read the French original while the English edition is being prepared.":"Une publication de Patrick Roziel.");
     const cat=post.category || "Notes";
     const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
-    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
+    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
   }
   if(kind==="g"){
     const page=data.ghostPages?.find(p=>p.slug===id && p.visible);
@@ -83,10 +90,11 @@ export function shareHref(card:Card,locale:NativeLocale) {
 export async function cardRevisions(path:string,locale:NativeLocale) {
   const paths = new Set([...Object.keys(staticKinds),path]);
   const data = await editionData(locale);
-  if(path==="/" || path==="/notes" || path==="/air"){
+  const scopeView=scopeViewForPath(path);
+  if(path==="/" || path==="/notes" || path==="/air" || scopeView){
     for(const post of data.socialPosts){
       const section = post.universe==="air"?"/air":"/notes";
-      if(path===section || (path==="/" && section==="/notes")) paths.add(section+"/"+post.id);
+      if(path===section || (path==="/" && section==="/notes") || (scopeView && section==="/air" && inScopeView(post,scopeView,data.scopeCatalog))) paths.add(section+"/"+post.id);
     }
   } else if(path==="/lights"){
     for(const item of await lightCards(locale)) paths.add("/lights/"+item.id);

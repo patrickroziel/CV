@@ -1,3 +1,4 @@
+import { ScopeValidationError } from "@/lib/server/scope-validation";
 import {queueEnglish} from "@/lib/server/english-jobs";
 import { NextResponse } from "next/server";
 import type { PortfolioData } from "@/lib/types";
@@ -54,6 +55,7 @@ export async function PUT(request: Request) {
     queueEnglish(true);
     return NextResponse.json({ revision: saved.revision, writeSeq: saved.writeSeq, stale: saved.stale }, { headers });
   } catch (error) {
+    if (error instanceof ScopeValidationError) return NextResponse.json({ error: error.message }, { status: 422, headers });
     if (error instanceof BlobConflictError) return NextResponse.json({ error: error.message }, { status: 409, headers });
     const message = error instanceof Error ? error.message : "Sauvegarde impossible.";
     console.error("portfolio save error", message);

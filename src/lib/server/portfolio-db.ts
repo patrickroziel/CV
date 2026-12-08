@@ -1,3 +1,4 @@
+import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields, validateScopeCatalog } from "@/lib/server/scope-validation";
 import "server-only";
 import {trackEnglishReviews} from "./english-review";
 
@@ -43,6 +44,8 @@ export function invalidatePublicPortfolio() {
     revalidatePath("/g/[slug]", "page");
     for (const path of ["/fr/notes","/fr/air","/fr/lights","/fr/work"]) revalidatePath(path);
     for (const path of ["/fr/notes/[id]","/fr/air/[id]","/fr/g/[slug]","/lights/[id]","/fr/lights/[id]"]) revalidatePath(path,"page");
+    for(const path of ["/air/films","/air/series","/fr/air/films","/fr/air/series"]) revalidatePath(path);
+    for(const path of ["/air/collections/[id]","/air/works/[id]","/fr/air/collections/[id]","/fr/air/works/[id]"]) revalidatePath(path,"page");
     revalidatePath("/sitemap.xml");
   } catch {
     // Best-effort outside a request.
@@ -96,6 +99,7 @@ function safeRevision(value: number) {
 }
 
 export async function savePortfolio(data: PortfolioData, expectedRevision: number, writeSeq = 0): Promise<{ revision: number; writeSeq: number; stale: boolean }> {
+  if(process.env.VERCEL_ENV==="preview" && !process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/")) throw new ScopeValidationError("L’écriture en préproduction exige un espace de stockage isolé.");
   const requestedSeq = Number.isSafeInteger(writeSeq) && writeSeq > 0 ? writeSeq : 0;
   // All writers share the same R2 compare-and-swap, including the back office.
   // Never replace the live document with the fallback snapshot after a read error.
@@ -106,7 +110,23 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
   const nextRevision = safeRevision(current?.value.revision ?? expectedRevision) + 1;
   const savedAt = Date.now();
   const previousPosts=new Map(current?.value.data.socialPosts.map(p=>[p.id,p]));
-  data={...data,socialPosts:data.socialPosts.map(p=>trackEnglishReviews(previousPosts.get(p.id),p))};
+  const previousCatalog=current?.value.data.scopeCatalog;
+  const scopeCatalog=data.scopeCatalog ?? previousCatalog;
+  const posts=data.socialPosts.map(post=>{
+    const before=previousPosts.get(post.id);
+    // Older clients omit the optional fields. A new client can clear them explicitly.
+    const retained=before?Object.fromEntries(Object.keys(scopePlacementFields).filter(k=>!(k in post) && k in before).map(k=>[k,before[k as keyof typeof before]])):{};
+    return {...retained,...post};
+  });
+  const catalog=validateScopeCatalog(scopeCatalog,posts);
+  const allocated = [...posts];
+  const updated=posts.map((post,index)=>{
+    const before=previousPosts.get(post.id);
+    const placement = normalizeScopePlacement(post,before,catalog,allocated);
+    allocated[index] = placement;
+    return trackEnglishReviews(before,placement);
+  });
+  data={...data,...(scopeCatalog ? {scopeCatalog:catalog} : {}),socialPosts:updated};
   if(current)await writeJsonBlob("editorial-backup-manual-"+current.value.revision,current.value);
   await writeJsonBlob(CONTENT_KEY, { ...current?.value, revision: nextRevision, savedAt, writeSeq: nextSeq, data } satisfies StoredContent, { etag: current?.etag ?? null });
   invalidatePublicPortfolio();
