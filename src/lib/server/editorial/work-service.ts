@@ -61,7 +61,7 @@ function getRow(data:Row,target:Target):Row|null {
 }
 function replaceRow(data:Row,target:Target,next:Row|null):Row {
   const {kind,id,parentId}=target;
-  const replace=(value:unknown)=>list(value).flatMap(r=>r.id===id?(next?[next]:[]):[r]);
+  const replace=(value:unknown)=>{if(!Array.isArray(value))fail("Collection Work invalide.");return value.flatMap(r=>row(r)?.id===id?(next?[next]:[]):[r]);};
   if(singletons.has(kind)){if(!next)fail("Suppression interdite.");return {...data,[kind]:next};}
   if(arrays.has(kind))return {...data,[kind]:replace(data[kind])};
   if(kind==="extraDocuments"){
@@ -69,7 +69,7 @@ function replaceRow(data:Row,target:Target,next:Row|null):Row {
     return {...data,contact:{...contact,extraDocuments:{...row(contact.extraDocuments),[id!]:next}}};
   }
   const nested=nestedArrays[kind];
-  if(nested)return {...data,[nested.root]:list(data[nested.root]).map(r=>r.id===parentId?{...r,[nested.child]:replace(r[nested.child])}:r)};
+  if(nested)return {...data,[nested.root]:(data[nested.root] as unknown[]).map(r=>row(r)?.id===parentId?{...row(r),[nested.child]:replace(row(r)?.[nested.child])}:r)};
   const parent=parentArrays[kind];
   if(parent){const root=row(data[parent.root])!;return {...data,[parent.root]:{...root,[parent.child]:replace(root[parent.child])}};}
   return fail("Type Work inconnu.");
@@ -163,7 +163,7 @@ export class WorkEditorialService {
     const backupId=randomUUID();
     await this.store.write("editorial-work-backup-"+backupId,{target:plan.target,before,snapshot:current.value,afterVersion:hash(plan.after)} satisfies Backup,null);
     const receipt:Receipt={requestHash,target:plan.target,version:hash(plan.after),backupId,revision:current.value.revision+1};
-    const data=replaceRow(asData(current.value.data),plan.target,plan.after) as StoredContent["data"];
+    const data=replaceRow(asData(current.value.data),plan.target,plan.after) as unknown as StoredContent["data"];
     const next:WorkStored={...current.value,data,revision:receipt.revision,savedAt:Date.now(),writeSeq:(current.value.writeSeq??0)+1,workEditorialReceipts:{...current.value.workEditorialReceipts,[key]:receipt}};
     await this.store.write("portfolio",next,current.etag);this.invalidate();
     const saved=await this.current();
