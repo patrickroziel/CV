@@ -12,7 +12,7 @@ export function InternalPublicationCard({ post }: { post: SocialPost }) {
   const ui = useEditionCopy();
   const portfolio = useOptionalPortfolio();
   const language = useEditionLanguage();
-  const locale = language === "en-US" ? "en" : portfolio?.locale ?? "fr";
+  const locale = language === "en-US" ? "en" : language === "fr" ? "fr" : portfolio?.locale ?? "fr";
   const preview = previewFromPublication(post, locale, portfolio ? portfolio.l : undefined);
   const category = ui(preview.category);
   return (

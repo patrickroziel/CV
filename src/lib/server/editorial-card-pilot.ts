@@ -60,7 +60,7 @@ export function migrateEditorialCardPilot(post:SocialPost, posts:SocialPost[]):S
     if(found.length!==1 || item.type!=="text" || item.card)return post;
     const urls=parseDocument(item.body).children.flatMap(links);
     if(urls.length!==1 || !matches(urls[0],card))return post;
-    if(locales.some(([,html])=>html.split("[[MEDIA:"+id+"]] ").length>2 || html.split("[[MEDIA:"+id+"]]").length!==2))return post;
+    if(locales.some(([,html])=>html.split("[[MEDIA:"+id+"]]").length!==2))return post;
   }
   const description={...source};
   for(const [locale,html] of locales){

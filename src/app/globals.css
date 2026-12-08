@@ -3590,3 +3590,12 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   font-size: 11px !important;
   line-height: 1.45 !important;
 }
+
+/* Keep the historical card geometry; allow long localized categories to wrap. */
+.rich-link-card--internal .rich-link-card-host,
+.rich-link-card--internal .rich-link-card-category {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

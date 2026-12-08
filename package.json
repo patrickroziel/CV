@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "node scripts/backfill-video-posters.mjs && next build --turbopack",
+    "build": "node --conditions=react-server --import tsx --test tests/editorial-card-pilot.test.ts && node scripts/backfill-video-posters.mjs && next build --turbopack",
     "start": "next start",
     "lint": "eslint",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

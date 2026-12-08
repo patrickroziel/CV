@@ -17,7 +17,7 @@ function fixture(){
  const body=(text:string)=>'<p>'+text+'</p><p>[[MEDIA:lily-ref-alcool]]</p><p>[[MEDIA:lily-ref-psychiatrie]]</p>'+htmlCard+'<p>[[MEDIA:lily-ref-six-semaines]]</p><p>Fin</p>';
  const fr=body("Paragraphe");
  const en=body("Paragraph");
- const post={id:PILOT_ID,visible:true,title:{fr:"Original",en:"Original"},date:"2026-12-01",description:{fr,en},englishSources:{description:textKey(fr)},inlineMedia:pairs.slice(0,3).map(([id,section,target])=>({id,type:"text",title:"Old title",body:'<p><a href="/'+section+'/'+target+'">Lire</a></p>',format:"rich"}))} as SocialPost;
+ const post:SocialPost={youtubeUrl:null,fileUrl:null,fileKind:null,fileName:null,tags:[],order:0,id:PILOT_ID,visible:true,title:{fr:"Original",en:"Original"},date:"2026-12-01",description:{fr,en},englishSources:{description:textKey(fr)},inlineMedia:pairs.slice(0,3).map(([id,section,target])=>({id,type:"text",title:"Old title",body:'<p><a href="/'+section+'/'+target+'">Lire</a></p>',format:"rich"}))};
  return {post,targets,htmlCard};
 }
 test("pilot preserves prose, positions, stable IDs and reviewed translation",()=>{
