@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { parseDocument } from "htmlparser2";
 import type { StoredContent } from "@/lib/server/portfolio-db";
 import { EditorialError, requireScope, type Principal } from "./config";
 import { sha256 } from "./crypto";
@@ -140,6 +141,19 @@ function sourceState(target:Target,value:Row,reviews:Reviews={}){
     return [field,{translations:v,missing,sourceSha256,states}];
   }));
 }
+function protectedStructure(text:string){
+  const values:string[]=[];
+  type Node={name?:string;attribs?:Record<string,string>;children?:Node[]};
+  const walk=(n:Node)=>{
+    if(n.name==="a"&&n.attribs?.href)values.push("link:"+n.attribs.href);
+    if(n.name==="img"&&n.attribs?.src)values.push("image:"+n.attribs.src);
+    if(n.name==="li"||n.name==="ul"||n.name==="ol")values.push("list:"+n.name);
+    n.children?.forEach(walk);
+  };
+  walk(parseDocument(text));
+  for(const match of text.matchAll(/\[\[(?:MEDIA|NOTE):[^\]]+\]\]/g))values.push(match[0]);
+  return values.sort();
+}
 function edit(target:Target,before:Row,changes:z.infer<typeof workChange>[]):Row{
   const next={...before};const seen=new Set<string>();
   for(const {field,locale,text} of changes){
@@ -148,6 +162,16 @@ function edit(target:Target,before:Row,changes:z.infer<typeof workChange>[]):Row
     if(!text.trim())fail("Un texte vide ne peut pas écraser une traduction.");
     validateRichText(text);
     next[field]={...translationMap(next[field]),[locale]:text};
+  }
+  for(const {field,locale,text} of changes){
+    if(locale==="fr")continue;
+    const source=translationMap(next[field]).fr;
+    if(typeof source!=="string")continue;
+    const expected=protectedStructure(source);
+    if(expected.length){
+      const actual=protectedStructure(text);
+      for(const token of expected){const i=actual.indexOf(token);if(i<0)fail("Conserver les liens, images, marqueurs et listes du texte français : "+field);actual.splice(i,1);}
+    }
   }
   return next;
 }
@@ -217,7 +241,7 @@ export class WorkEditorialService {
     requireScope(p,"editorial:read");const target=workTarget.parse(raw);
     const {value}=await this.current();const item=getRow(asData(value.data),target);
     if(!item)throw new EditorialError("not_found","Élément Work introuvable.",404);
-    return {target,revision:value.revision,version:hash(item),item,fields:sourceState(target,item)};
+    return {target,revision:value.revision,version:hash(item),item,fields:sourceState(target,item,reviewsFor(value,target))};
   }
   private authorize(p:Principal){requireScope(p,"editorial:write");requireScope(p,"editorial:publish");this.canWrite();}
   private async plan(p:Principal,target:Target,before:Row|null,after:Row|null,beforeReviews:Reviews,afterReviews:Reviews,restore=false){
