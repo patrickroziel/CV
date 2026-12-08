@@ -132,7 +132,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
   };
   return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
     <aside className="min-w-0"><div className="universe-rail">
-      <SectionHeading title={ui("Scope")}>{ui("Décryptages, récits et analyses.")}</SectionHeading>
+      <SectionHeading as={view ? "h2" : "h1"} title={ui("Scope")}>{ui("Décryptages, récits et analyses.")}</SectionHeading>
       <ScopeNavigation catalog={catalog} locale={lang}/>
       <nav className="mt-7 hidden space-y-0.5 md:block" aria-label={ui("Séries Scope")}>
         {series.map((name) => {

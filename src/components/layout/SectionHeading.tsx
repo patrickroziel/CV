@@ -4,15 +4,17 @@ export function SectionHeading({
   title,
   children,
   className = "",
+  as: Heading = "h1",
 }: {
   title: string;
+  as?: "h1" | "h2";
   children?: React.ReactNode;
   className?: string;
 }) {
   return (
     <div className={className}>
       <div className="flex items-center justify-between gap-2">
-        <h1 className="min-w-0 text-xl font-semibold tracking-tight text-white md:text-3xl">{title}</h1>
+        <Heading className="min-w-0 text-xl font-semibold tracking-tight text-white md:text-3xl">{title}</Heading>
         <TipsLink compact />
       </div>
       {children ? (
