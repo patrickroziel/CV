@@ -143,14 +143,15 @@ function sourceState(target:Target,value:Row,reviews:Reviews={}){
 }
 function protectedStructure(text:string){
   const values:string[]=[];
-  type Node={name?:string;attribs?:Record<string,string>;children?:Node[]};
+  type Node=ReturnType<typeof parseDocument>["children"][number];
   const walk=(n:Node)=>{
+    if(!("name" in n))return;
     if(n.name==="a"&&n.attribs?.href)values.push("link:"+n.attribs.href);
     if(n.name==="img"&&n.attribs?.src)values.push("image:"+n.attribs.src);
     if(n.name==="li"||n.name==="ul"||n.name==="ol")values.push("list:"+n.name);
-    n.children?.forEach(walk);
+    if("children" in n)n.children.forEach(walk);
   };
-  walk(parseDocument(text));
+  parseDocument(text).children.forEach(walk);
   for(const match of text.matchAll(/\[\[(?:MEDIA|NOTE):[^\]]+\]\]/g))values.push(match[0]);
   return values.sort();
 }
