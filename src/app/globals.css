@@ -3560,7 +3560,7 @@ html[data-universe="air"] .explanatory-notes { background: rgba(18, 52, 108, .46
 .editorial-primary-row { min-height: 3rem; display: flex; align-items: center; justify-content: center; padding: 2px 0; }
 .editorial-universe-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 28rem); min-width: 0; }
 .editorial-universe-switch > a { justify-content: center; min-width: 0; white-space: nowrap; padding-inline: .35rem; min-height: 2.45rem; }
-.editorial-tools-row { display: flex; align-items: center; justify-content: center; gap: .3rem; min-height: 2.65rem; border-top: 1px solid rgb(165 243 252 / .12); }
+.editorial-tools-row { display: flex; align-items: center; justify-content: center; gap: .3rem; min-height: 2.65rem; }
 .editorial-tools-row > * { min-width: 0; }
 .editorial-tools-row > button, .editorial-tools-row > a { padding-inline: .45rem; }
 @media (max-width: 639px) {
