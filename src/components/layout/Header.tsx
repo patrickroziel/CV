@@ -11,6 +11,7 @@ import { WallpaperEditor } from "@/components/background/WallpaperEditor";
 import { UniverseSwitch, useUniverse } from "@/components/layout/UniverseSwitch";
 import { downloadPortfolioSnapshot } from "@/lib/storage";
 import { SiteTranslator } from "@/components/translation/SiteTranslator";
+import { UniversalSearch } from "@/components/layout/UniversalSearch";
 import { TipsLink } from "@/components/layout/SupportBar";
 
 export function Header() {
@@ -37,6 +38,7 @@ export function Header() {
         <div className="editorial-tools-row">
           <TipsLink />
           <SiteTranslator />
+          <UniversalSearch />
           {editAllowed && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
