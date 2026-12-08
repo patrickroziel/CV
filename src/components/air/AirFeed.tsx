@@ -1,6 +1,6 @@
 "use client";
 import { ScopeHeader, ScopeNavigation } from "./ScopeNavigation";
-import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView } from "@/lib/scope";
+import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
 import { useMemo, useState, Fragment } from "react";
@@ -85,7 +85,6 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
   const lang=locale==="en"?"en":"fr";
   const copy=scopeCopy[lang];
   const catalog=getScopeCatalog(data.scopeCatalog);
-  const seriesName = (post: SocialPost) => (post.subtitle ? l(post.subtitle).trim() : "");
   const posts = useMemo(() => {
     const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
     return source
@@ -98,7 +97,6 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     const key = activeTag.toLocaleLowerCase("fr");
     return filtered.filter((post) => (post.tags ?? []).some((tag) => tag.trim().toLocaleLowerCase("fr") === key));
   }, [posts, activeTag, independentOnly]);
-  const collectionLabel=(post:SocialPost)=>l(catalog.collections.find(c=>c.id===scopeCollectionOf(post))?.title).trim() || seriesName(post);
   const tags = useMemo(() => collectPostTags(posts), [posts]);
   const pinnedPosts = useMemo(() => {
     return [...visiblePosts]
@@ -151,7 +149,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
         const teaser = isTeaserPost(post);
         const parts = teaser ? [] : partTitles(l(post.description));
         const excerpt = teaser ? TEASER_PUBLIC_LINE : previewText(l(post.description));
-        const seriesLabel = [collectionLabel(post), post.episode?.trim() ? `${lang==="en"?"Episode":"Épisode"} ${post.episode.trim().replace(/^épisode\s+/i, "")}` : ""].filter(Boolean).join(" · ");
+        const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, lang);
         const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
         return <Fragment key={post.id}>
         <article className="air-surface overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors">

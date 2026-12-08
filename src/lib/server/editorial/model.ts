@@ -48,6 +48,9 @@ const explanatoryNotes = z.object({ fr:z.array(explanatoryNote).max(100).optiona
 export const changesSchema = z.object({
   ...scopePlacementFields,
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
+  noticeIntro: localized.optional().describe("Mention introductive personnalisée par langue ; chaîne vide pour le défaut de cette langue."),
+  noticeReply: localized.optional().describe("Droit de réponse personnalisé par langue ; chaîne vide pour le défaut de cette langue."),
+  noticesHidden: z.boolean().optional(),
   explanatoryNotes: explanatoryNotes.optional().describe("Notes par langue. Chaque note a un ID stable. Insérer [[NOTE:id]] dans la description de la même langue. Les langues absentes sont conservées ; [] vide la langue."),
   category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
   episode: z.string().max(40).nullable().optional(), chapterOrder: z.number().int().min(0).max(10000).nullable().optional(),
@@ -240,7 +243,7 @@ export function buildPost(data: PortfolioData, input: PrepareInput): { before: S
   if (before && (!input.expectedVersion || input.expectedVersion !== versionOf(before))) throw new EditorialError("version_conflict", "Publication modifiée depuis sa lecture. Relire editorial_get.", 409);
   if (before && input.section && input.section !== sectionOf(before)) throw new EditorialError("url_immutable", "La rubrique ne peut pas changer : conserver l’URL existante.");
   if (!before && (!input.section || !input.changes.title || !input.changes.description)) throw new EditorialError("incomplete", "Une création exige section, title et description.");
-  for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const)
+  for (const field of ["title", "subtitle", "articleSubtitle", "description", "noticeIntro", "noticeReply"] as const)
     if (input.changes[field] !== undefined) for (const text of values(input.changes[field])) validateRichText(text);
   for (const item of input.changes.inlineMedia ?? []) if (item.type === "text" && item.format === "rich") validateRichText(item.body);
 const base: SocialPost = before ?? { id: input.id, universe: input.section === "scope" ? "air" : "notes", title: "", description: "", date: new Date().toISOString().slice(0,10), youtubeUrl: null, fileUrl: null, fileKind: null, fileName: null, tags: [], visible: false, order: Math.min(0, ...data.socialPosts.map((p) => p.order)) - 1 };
@@ -259,7 +262,7 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
   let after = { ...base, ...contentChanges, ...(coverVideoUrl !== undefined ? { coverVideoUrl } : {}), ...(coverVideoName !== undefined ? { coverVideoName } : {}) } as SocialPost;
   if(input.changes.explanatoryNotes)after.explanatoryNotes={...base.explanatoryNotes,...input.changes.explanatoryNotes};
   // A locale patch updates only supplied locales. Other translations remain byte-for-byte intact.
-  for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const) {
+  for (const field of ["title", "subtitle", "articleSubtitle", "description", "noticeIntro", "noticeReply"] as const) {
     const value = input.changes[field];
     if (value !== undefined) after[field] = typeof value === "string" ? { ...(typeof base[field] === "string" ? {} : base[field]), fr: value } : { ...(typeof base[field] === "string" ? { fr: base[field] } : base[field]), ...value };
   }

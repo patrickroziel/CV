@@ -40,7 +40,7 @@ function formatDate(iso: string, language:string) {
 export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
-  const { data, editMode, l, isHydrated } = usePortfolio();
+  const { data, editMode, l, isHydrated, locale } = usePortfolio();
 
   const books = useMemo(
     () => sortBookPosts(data.socialPosts ?? []).filter((post) => editMode || post.visible !== false),
@@ -76,7 +76,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
     <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
 
       {showNotice ? (
-        <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE)} className="mt-6 text-[13px] italic leading-relaxed text-white/55" />
+        <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.45} className="mt-6 editorial-notice text-[11px] italic leading-4 text-white/55" />
       ) : null}
 
       <article className={`${showNotice ? "mt-4" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>

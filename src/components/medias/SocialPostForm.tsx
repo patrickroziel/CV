@@ -28,7 +28,7 @@ import { mediaMarker, removeInlineMediaMarker, normalizeInlinePostMedia, normali
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, BOOK_NOTICE, airNoticeHtml } from "@/lib/air-notices";
+import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, BOOK_NOTICE, noticeEditorValue } from "@/lib/air-notices";
 
 export type SocialPostFormValues = Omit<SocialPost, "id" | "order">;
 
@@ -193,9 +193,9 @@ export function SocialPostForm({
   const [episode, setEpisode] = useState(initial?.episode?.trim() ?? "");
   const [noticesHidden, setNoticesHidden] = useState(initial?.noticesHidden === true);
   const [pinned, setPinned] = useState(initial?.pinned === true);
-  const [noticeIntro, setNoticeIntro] = useState<LocalizedString>(liftToLocalized(airNoticeHtml(initial?.noticeIntro, AIR_NOTICE_INTRO)));
-  const [noticeReply, setNoticeReply] = useState<LocalizedString>(liftToLocalized(airNoticeHtml(initial?.noticeReply, AIR_NOTICE_REPLY)));
-  const [bookNotice, setBookNotice] = useState<LocalizedString>(liftToLocalized(airNoticeHtml(initial?.noticeIntro, BOOK_NOTICE)));
+  const [noticeIntro, setNoticeIntro] = useState<LocalizedString>(noticeEditorValue(initial?.noticeIntro, AIR_NOTICE_INTRO));
+  const [noticeReply, setNoticeReply] = useState<LocalizedString>(noticeEditorValue(initial?.noticeReply, AIR_NOTICE_REPLY));
+  const [bookNotice, setBookNotice] = useState<LocalizedString>(noticeEditorValue(initial?.noticeIntro, BOOK_NOTICE));
   const noticesTouched = useRef(false);
   const bookNoticeTouched = useRef(false);
   const { data: portfolioData, renameAirSeries } = usePortfolio();
@@ -204,8 +204,8 @@ export function SocialPostForm({
     const posts = (portfolioData.socialPosts ?? []).filter((post) => post.universe === "air");
     const intro = posts.find((post) => getL(post.noticeIntro, "fr").trim());
     const reply = posts.find((post) => getL(post.noticeReply, "fr").trim());
-    if (intro) setNoticeIntro(liftToLocalized(airNoticeHtml(intro.noticeIntro, AIR_NOTICE_INTRO)));
-    if (reply) setNoticeReply(liftToLocalized(airNoticeHtml(reply.noticeReply, AIR_NOTICE_REPLY)));
+    if (intro) setNoticeIntro(noticeEditorValue(intro.noticeIntro, AIR_NOTICE_INTRO));
+    if (reply) setNoticeReply(noticeEditorValue(reply.noticeReply, AIR_NOTICE_REPLY));
   }, [universe, initial, portfolioData.socialPosts]);
   const existingSeries = useMemo(() => {
     const seen = new Map<string, string>();
@@ -325,7 +325,7 @@ export function SocialPostForm({
       && post.id !== initial?.id
       && getL(post.noticeIntro, "fr").trim()
     );
-    if (source) setBookNotice(liftToLocalized(airNoticeHtml(source.noticeIntro, BOOK_NOTICE)));
+    if (source) setBookNotice(noticeEditorValue(source.noticeIntro, BOOK_NOTICE));
   }, [universe, isBook, initial, portfolioData.socialPosts]);
   const parsedMedia = insertType !== "text" && insertType !== "carousel" && insertInput.trim() ? featuredEmbedFromInput(insertType, insertInput) : null;
 

@@ -24,6 +24,7 @@ import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { stampPartHeadings } from "@/lib/article-parts";
 import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, airNoticeHtml } from "@/lib/air-notices";
+import { scopeSeriesLabel } from "@/lib/scope";
 import type { SocialPost } from "@/lib/types";
 
 const FORCE_WHITE_ARTICLE = "adbaf437-0909-4347-a846-7910e702b954";
@@ -73,10 +74,6 @@ function stampPartAnchors(html: string, postId: string) {
   return stampPartHeadings(html, (index) => airPartAnchor(postId, index));
 }
 
-function seriesLine(series: string, episode: string) {
-  const episodeLabel = episode ? `Épisode ${episode.replace(/^épisode\s+/i, "")}` : "";
-  return [series, episodeLabel].filter(Boolean).join(" · ");
-}
 
 export function AirSeriesLine({ label }: { label: string }) {
   const ui = useEditionCopy();
@@ -136,10 +133,9 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   if (!post && !isHydrated && initialPost === undefined) return <div className="mx-auto h-60 max-w-3xl animate-pulse rounded-2xl bg-white/10" />;
   if (!post) return <div className="mx-auto max-w-3xl px-4 text-zinc-200"><Link href="/air" className="text-cyan-100">{ui("← Retour à Scope")}</Link><p className="mt-8">{ui("Article indisponible.")}</p></div>;
   const title = l(post.title);
-  const series = post.subtitle ? l(post.subtitle).trim() : "";
+  
   const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
-  const episode = post.episode?.trim() ?? "";
-  const seriesLabel = seriesLine(series, episode);
+  const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, locale === "en" ? "en" : "fr");
   const bodyId = `air-body-${post.id}`;
   const teaser = isTeaserPost(post);
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
@@ -180,7 +176,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         <ArticleCover sources={getNoteSharePhotos(post)} videoUrl={coverMotionUrl(post)} seriesLabel={seriesLabel} />
       )}
       {showNotices && (
-        <RichHtml html={airNoticeHtml(post.noticeIntro, AIR_NOTICE_INTRO)} className="px-5 pt-4 italic text-[13.5px] leading-6 text-white/70 sm:px-10" />
+        <RichHtml html={airNoticeHtml(post.noticeIntro, AIR_NOTICE_INTRO, locale)} lockLineHeight={1.45} className="px-5 pt-4 italic editorial-notice text-[11px] leading-4 text-white/70 sm:px-10" />
       )}
       <AirReadHead
         title={ui(title)}
@@ -197,7 +193,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         <PostActions postId={post.id} title={ui(title)} visible={post.visible!==false} sharePath="/air" comments dock />
         <p className="text-right text-xs tracking-wide text-white/45">{ui(teaser ? `${post.date} · ${TEASER_LABEL}` : post.date)}</p>
         {showNotices && (
-          <RichHtml html={airNoticeHtml(post.noticeReply, AIR_NOTICE_REPLY)} className="border-t border-white/10 pt-4 text-[13px] leading-6 text-white/55" />
+          <RichHtml html={airNoticeHtml(post.noticeReply, AIR_NOTICE_REPLY, locale)} lockLineHeight={1.45} className="border-t border-white/10 pt-4 editorial-notice text-[11px] leading-4 text-white/55" />
         )}
       </div>
     </article>
