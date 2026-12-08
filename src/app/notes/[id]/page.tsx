@@ -19,7 +19,7 @@ export default async function ArticlePage({params}:{params:Promise<{id:string}>}
   const path=`/notes/${id}`;
   return <main className="article-reader-page no-print relative z-10 min-h-screen pt-24 sm:pt-28">
     <ArticleJsonLd post={post} path={path} section="Notes" locale={locale}/>
-    <EditionNotice post={post} path={path} locale={locale}/>
+    <EditionNotice path={path} locale={locale}/>
     <EntryReader id={id} initialPost={post}/>
   </main>;
 }

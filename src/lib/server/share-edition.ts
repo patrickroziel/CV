@@ -46,9 +46,9 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const original=await getPublicNote(id);
     if(!post || !original)return null;
     const pending=locale==="en" && post.editionState==="pending";
-    const title=plain(getL(post.title,locale)) || (locale==="en"?"English edition in preparation":"Publication");
+    const title=plain(getL(post.title,locale)) || "Patrick Roziel";
     const subtitle=(kind==="air"?plain(getL(post.articleSubtitle,locale)):"") || plain(getL(post.subtitle,locale));
-    const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"Read the French original while the English edition is being prepared.":"Une publication de Patrick Roziel.");
+    const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"A publication by Patrick Roziel.":"Une publication de Patrick Roziel.");
     const cat=post.category || "Notes";
     const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
     return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
