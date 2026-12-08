@@ -167,15 +167,28 @@ test("MCP rejects foreign origins, batches, invalid JSON, oversized bodies and f
   assert.equal((await POST(request({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"editorial_get",arguments:{id:"74d207ec-f487-4c2d-bf27-cc198597a316"}}},{Authorization:"Bearer forged"}))).status,401);
   assert.equal(mcpGet().status,405);
 });
-test("Editorial V2 is a separate address with the same twenty tools", async () => {
+test("Editorial V2 keeps all legacy tools and adds Work operations only on V2", async () => {
   const response = await v2Post(request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "v2", version: "1" } } }));
   const init = await response.json();
   assert.equal(init.result.serverInfo.name, "Editorial V2");
-  assert.equal(init.result.serverInfo.version, "2.4.0");
+  assert.equal(init.result.serverInfo.version, "2.5.0");
   const listed = await v2Post(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
   const data = await listed.json();
   const names = data.result.tools.map((tool: { name: string }) => tool.name);
-  assert.equal(names.length, 20);
+  const legacy = await (await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}))).json();
+  const legacyNames=legacy.result.tools.map((tool:{name:string})=>tool.name);
+  assert.equal(legacyNames.length,20);
+  assert.deepEqual(names.filter((name:string)=>!name.startsWith("editorial_work_")),legacyNames);
+  const workNames=["editorial_work_list","editorial_work_get","editorial_work_prepare","editorial_work_prepare_create","editorial_work_commit","editorial_work_verify","editorial_work_prepare_restore"];
+  assert.deepEqual(names.filter((name:string)=>name.startsWith("editorial_work_")).sort(),workNames.sort());
+  for(const name of workNames){
+    const tool=data.result.tools.find((t:{name:string})=>t.name===name);
+    assert.ok(tool._meta.securitySchemes.some((scheme:{scopes:string[]})=>scheme.scopes.includes("editorial:read")));
+    const isWrite=["editorial_work_prepare","editorial_work_prepare_create","editorial_work_commit","editorial_work_prepare_restore"].includes(name);
+    assert.equal(tool.annotations.readOnlyHint,!isWrite);
+    if(isWrite)assert.ok(tool._meta.securitySchemes.some((scheme:{scopes:string[]})=>scheme.scopes.includes("editorial:publish")));
+  }
+  assert.equal((await v2Post(request({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"editorial_work_list",arguments:{}}}))).status,401);
   assert.equal(data.result.nextCursor, undefined);
   for (const name of ["editorial_set_cover_video", "editorial_link_preview", "editorial_import_file", "editorial_prepare", "editorial_commit"]) assert.ok(names.includes(name));
   const imported = data.result.tools.find((tool: { name: string }) => tool.name === "editorial_import_file");
