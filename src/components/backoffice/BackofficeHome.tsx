@@ -1,4 +1,5 @@
 "use client";
+import { ScopeCatalogEditor } from "./ScopeCatalogEditor";
 import { useEffect, useRef, useState } from "react";
 
 type PortfolioCloudState = {
@@ -181,7 +182,9 @@ export function BackofficeHome({ authenticated, privatePath }: { authenticated: 
               <a href="/notes" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-100/30 px-5 py-3 text-sm font-semibold">Gérer Notes</a>
               <a href="/g" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-100/30 px-5 py-3 text-sm font-semibold">Pages fantômes</a>
             </div>
-            <p className="text-xs text-zinc-400">Dans Work ou Notes, clique sur « Modifier » pour afficher les commandes d'édition.</p>
+            <p className="text-xs text-zinc-400">Dans Work, Notes ou Scope, clique sur « Modifier » pour afficher les commandes d’édition.</p>
+            <a href="/fr/air" className="inline-flex min-h-11 w-fit items-center rounded-xl border border-sky-200/25 px-4 py-2 text-sm text-sky-100">Modifier les articles de Scope</a>
+            <ScopeCatalogEditor/>
             <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
               <h2 className="font-semibold">Commentaires</h2>
               <p className="mt-2 text-sm text-zinc-300">Rien n'apparaît sur le site tant que tu n'as pas cliqué sur Publier.</p>

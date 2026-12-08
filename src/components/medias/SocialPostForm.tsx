@@ -1,5 +1,7 @@
 "use client";
 
+import { ScopePostFields } from "./ScopePostFields";
+import { getScopeCatalog, scopeCollectionOf, scopeRubricOf, type ScopePlacement } from "@/lib/scope";
 import { EnglishPostFields } from "@/components/i18n/EnglishPostFields";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Cloud, FileText, FileUp, Film, ImageIcon, Link2, Loader2, Plus, Save, X } from "lucide-react";
@@ -29,6 +31,7 @@ import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, BOOK_NOTICE, airNoticeHtml } from "
 export type SocialPostFormValues = Omit<SocialPost, "id" | "order">;
 
 type SocialPostFormProps = {
+  defaultScope?:ScopePlacement;
   initial?: Partial<SocialPost>;
   universe?: "notes" | "air";
   onSubmit: (values: SocialPostFormValues) => void;
@@ -175,6 +178,7 @@ function FilePicker({
 export function SocialPostForm({
   initial,
   universe = "notes",
+  defaultScope,
   onSubmit,
   onCancel,
   submitLabel = "Enregistrer",
@@ -182,6 +186,8 @@ export function SocialPostForm({
   const [title, setTitle] = useState<LocalizedString>(liftToLocalized(initial?.title));
   const [subtitle, setSubtitle] = useState<LocalizedString>(liftToLocalized(initial?.subtitle));
   const [articleSubtitle, setArticleSubtitle] = useState<LocalizedString>(liftToLocalized(initial?.articleSubtitle));
+  const [placement,setPlacement]=useState<ScopePlacement>(()=>initial?{rubricId:scopeRubricOf(initial),collectionId:scopeCollectionOf(initial),workId:initial.workId,audiovisualReferences:initial.audiovisualReferences,spoilerWarning:initial.spoilerWarning,scopeNumbering:initial.scopeNumbering}:defaultScope??{});
+  const [placementChanged,setPlacementChanged]=useState(false);
   const [episode, setEpisode] = useState(initial?.episode?.trim() ?? "");
   const [noticesHidden, setNoticesHidden] = useState(initial?.noticesHidden === true);
   const [pinned, setPinned] = useState(initial?.pinned === true);
@@ -651,12 +657,27 @@ export function SocialPostForm({
       setError("L’ordre du chapitre est un nombre : 0, 1, 2… Il n’apparaît pas dans le texte.");
       return null;
     }
+    if(universe==="air" && placement.scopeNumbering==="manual" && !/^[1-9]\d{0,4}$/.test(episode.trim())){
+      setError("Saisis un numéro éditorial entier positif.");
+      return null;
+    }
+    const addPlacement = universe==="air" && (placementChanged || !initial && defaultScope);
+    const categoryForScope = placement.rubricId==="films"?"Films":placement.rubricId==="series"?"Séries":category==="Films"||category==="Séries"?"Parcours":category;
+    const placed = {...placement};
+    if(addPlacement){
+      placed.rubricId ??= null;
+      placed.collectionId ??= null;
+      placed.workId ??= null;
+      placed.audiovisualReferences = (placed.audiovisualReferences??[]).filter(ref=>ref.season||ref.episode);
+      if(!placed.spoilerWarning?.fr?.trim() && !placed.spoilerWarning?.en?.trim())placed.spoilerWarning=null;
+    }
     return {
     universe: initial?.universe ?? universe,
+    ...(addPlacement ? placed : {}),
     title,
     subtitle: getL(subtitle, "fr").trim() ? subtitle : undefined,
     articleSubtitle: universe === "air" && getL(articleSubtitle, "fr").trim() ? articleSubtitle : undefined,
-    episode: universe === "air" && episode.trim() ? episode.trim().slice(0, 16) : null,
+    episode: universe === "air" && placement.scopeNumbering!=="none" && episode.trim() ? episode.trim().slice(0, 16) : null,
     description,
     date: initial?.date || new Date().toISOString().slice(0, 10),
     youtubeUrl: legacyFeatured?.type === "youtube" ? legacyFeatured.url : null,
@@ -681,7 +702,7 @@ export function SocialPostForm({
     noticeIntro: universe === "air" ? noticeIntro : isBook ? bookNotice : undefined,
     noticeReply: universe === "air" ? noticeReply : undefined,
     chapterOrder: isBook ? parsedOrder : null,
-    category,
+    category:universe==="air"?categoryForScope:category,
     tags: Array.from(
       new Set(tagsText.split(",").map((tag) => tag.trim()).filter(Boolean))
     ),
@@ -729,9 +750,16 @@ export function SocialPostForm({
 
   return (
     <form onSubmit={handleSubmit} className="grid min-w-0 gap-5">
+      {universe==="air" && <ScopePostFields catalog={getScopeCatalog(portfolioData.scopeCatalog)} value={placement} episode={episode} onEpisode={setEpisode} onChange={value=>{setPlacement(value);setPlacementChanged(true);}} legacy={Boolean(initialSeries && !scopeCollectionOf(initial!))}/>}
+      {universe==="air" && !placement.rubricId && <label className="grid gap-1 text-sm">Catégorie Scope
+        <select className="h-10 rounded-xl border border-white/15 bg-slate-950/70 px-3 text-white" value={category==="Films"||category==="Séries"?"Parcours":category} onChange={event=>setCategory(event.target.value as PostCategory)}>
+          {AIR_CATEGORIES.filter(item=>item!=="Films"&&item!=="Séries").map(item=><option key={item}>{item}</option>)}
+        </select>
+      </label>}
+      {universe==="notes" && <p className="text-xs text-sky-100/80">Les analyses de films ou de séries se publient dans Scope, même lorsqu’elles évoquent une expérience personnelle.</p>}
       <div className="grid gap-2">
         {universe === "air" ? (
-          <>
+          initial && initialSeries && !scopeCollectionOf(initial) ? <>
             <Label htmlFor="air-series">Série</Label>
             <select
               id="air-series"
@@ -774,7 +802,7 @@ export function SocialPostForm({
                 <p className="text-xs leading-5 text-zinc-500">Le nouveau nom remplace l’ancien sur tous les épisodes de cette série.</p>
               </div>
             )}
-          </>
+          </> : null
         ) : (
           <>
             <Label htmlFor="notes-category">Catégorie</Label>
@@ -874,18 +902,7 @@ export function SocialPostForm({
         <span className="block font-medium">{pinned ? (universe === "air" ? "Épinglé dans Scope" : "Épinglé sur l’accueil") : (universe === "air" ? "Épingler dans Scope" : "Épingler sur l’accueil")}</span>
         <span className="mt-0.5 block text-xs font-normal text-zinc-400">Jusqu’à 6, avec leur visuel et leur titre.</span>
       </button>
-      {universe === "air" && (
-        <div className="grid max-w-[12rem] gap-2">
-          <Label htmlFor="air-episode">Numéro d’épisode</Label>
-          <Input
-            id="air-episode"
-            inputMode="numeric"
-            value={episode}
-            onChange={(e) => setEpisode(e.target.value)}
-            placeholder="7"
-          />
-        </div>
-      )}
+
 
       {universe === "air" && (
         <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">

@@ -24,7 +24,7 @@ test("MCP initializes anonymously without reading private R2 data",async()=>{
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
-  const tools=data.result.tools;assert.equal(tools.length,19);
+  const tools=data.result.tools;assert.equal(tools.length,20);
   const prepare=tools.find((t:{name:string;inputSchema:{additionalProperties?:boolean;required:string[];properties:Record<string,{type?:string;format?:string;anyOf?:unknown}>}})=>t.name==="editorial_prepare");
   assert.equal(prepare.inputSchema.required.includes("removeInlineMedia"),false);
   assert.equal(prepare.inputSchema.required.includes("replaceInlineMedia"),false);
@@ -167,15 +167,15 @@ test("MCP rejects foreign origins, batches, invalid JSON, oversized bodies and f
   assert.equal((await POST(request({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"editorial_get",arguments:{id:"74d207ec-f487-4c2d-bf27-cc198597a316"}}},{Authorization:"Bearer forged"}))).status,401);
   assert.equal(mcpGet().status,405);
 });
-test("Editorial V2 is a separate address with the same nineteen tools", async () => {
+test("Editorial V2 is a separate address with the same twenty tools", async () => {
   const response = await v2Post(request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "v2", version: "1" } } }));
   const init = await response.json();
   assert.equal(init.result.serverInfo.name, "Editorial V2");
-  assert.equal(init.result.serverInfo.version, "2.2.0");
+  assert.equal(init.result.serverInfo.version, "2.3.0");
   const listed = await v2Post(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
   const data = await listed.json();
   const names = data.result.tools.map((tool: { name: string }) => tool.name);
-  assert.equal(names.length, 19);
+  assert.equal(names.length, 20);
   assert.equal(data.result.nextCursor, undefined);
   for (const name of ["editorial_set_cover_video", "editorial_link_preview", "editorial_import_file", "editorial_prepare", "editorial_commit"]) assert.ok(names.includes(name));
   const imported = data.result.tools.find((tool: { name: string }) => tool.name === "editorial_import_file");

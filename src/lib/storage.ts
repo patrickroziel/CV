@@ -728,6 +728,11 @@ export function normalizeSocialPost(
         ? raw.id
         : `social-${index}-${createId().slice(0, 8)}`,
     title: liftToLocalized(raw.title ?? ""),
+    ...(raw.universe==="air" ? {
+      rubricId:raw.rubricId, collectionId:raw.collectionId, workId:raw.workId,
+      audiovisualReferences:raw.audiovisualReferences, spoilerWarning:raw.spoilerWarning,
+      scopeNumbering:raw.scopeNumbering, articleSubtitle:liftToLocalized(raw.articleSubtitle),
+    } : {}),
     subtitle:
       raw.subtitle != null ? liftToLocalized(raw.subtitle as never) : undefined,
     episode:
@@ -1360,6 +1365,7 @@ export function loadPortfolio(): PortfolioData {
       social: normalizeSocial(
         (parsed as { social?: Partial<SocialConfig> }).social
       ),
+      scopeCatalog: (parsed as PortfolioData).scopeCatalog,
       socialPosts: normalizeSocialPosts(
         (parsed as { socialPosts?: unknown }).socialPosts
       ),

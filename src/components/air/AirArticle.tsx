@@ -1,4 +1,5 @@
 "use client";
+import { ScopeArticleContext } from "./ScopeArticleContext";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
 import { useEffect, useRef, useState } from "react";
@@ -183,6 +184,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         bodyId={bodyId}
       />
       <div id={bodyId} className="space-y-6 px-5 pb-5 sm:px-10 sm:pb-10">
+        <ScopeArticleContext post={post}/>
         {teaser ? <p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav targetId={bodyId} />
         <FeaturedMedia media={post.featuredEmbed} title={ui(title)}/>

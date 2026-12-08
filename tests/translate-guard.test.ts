@@ -10,8 +10,8 @@ import {
 } from "../src/lib/translation-shield";
 import { gateTranslateRequest, type TranslateBucket } from "../src/lib/translate-guard";
 
-const route = readFileSync(new URL("../src/app/api/translate/route.ts", import.meta.url), "utf8");
-const middleware = readFileSync(new URL("../src/middleware.ts", import.meta.url), "utf8");
+const route = readFileSync(new URL("../src/lib/server/translation-handler.ts", import.meta.url), "utf8");
+const middleware = readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
 const client = readFileSync(new URL("../src/components/translation/SiteTranslator.tsx", import.meta.url), "utf8");
 
 function gate(store: Map<string, TranslateBucket>, now: number, patch: Partial<{

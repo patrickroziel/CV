@@ -1,3 +1,4 @@
+import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields } from "@/lib/server/scope-validation";
 import {trackEnglishReviews} from "../english-review";
 import { z } from "zod";
 import sanitizeHtml from "sanitize-html";
@@ -42,6 +43,7 @@ const replacementSchema = z.object({
 }).strict();
 const inlineIdList = z.array(z.string()).optional();
 export const changesSchema = z.object({
+  ...scopePlacementFields,
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   category: z.enum([...NOTES_CATEGORIES, ...AIR_CATEGORIES]).optional(), tags: z.array(z.string().min(1).max(100)).max(50).optional(),
   episode: z.string().max(40).nullable().optional(), chapterOrder: z.number().int().min(0).max(10000).nullable().optional(),
@@ -250,11 +252,16 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
     const name = coverVideoName.trim().slice(0, 255);
     coverVideoName = name || null;
   }
-  const after = { ...base, ...contentChanges, ...(coverVideoUrl !== undefined ? { coverVideoUrl } : {}), ...(coverVideoName !== undefined ? { coverVideoName } : {}) } as SocialPost;
+  let after = { ...base, ...contentChanges, ...(coverVideoUrl !== undefined ? { coverVideoUrl } : {}), ...(coverVideoName !== undefined ? { coverVideoName } : {}) } as SocialPost;
   // A locale patch updates only supplied locales. Other translations remain byte-for-byte intact.
   for (const field of ["title", "subtitle", "articleSubtitle", "description"] as const) {
     const value = input.changes[field];
     if (value !== undefined) after[field] = typeof value === "string" ? { ...(typeof base[field] === "string" ? {} : base[field]), fr: value } : { ...(typeof base[field] === "string" ? { fr: base[field] } : base[field]), ...value };
+  }
+  try { after = normalizeScopePlacement(after,before,data.scopeCatalog,data.socialPosts); }
+  catch(error) {
+    if(error instanceof ScopeValidationError)throw new EditorialError("scope_placement",error.message);
+    throw error;
   }
   const categories: readonly string[] = after.universe === "air" ? AIR_CATEGORIES : NOTES_CATEGORIES;
   after.category ??= coercePostCategory(after);

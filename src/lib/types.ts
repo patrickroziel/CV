@@ -1,3 +1,4 @@
+import type { ScopeCatalog, ScopePlacement } from "@/lib/scope";
 import type { Locale } from "@/i18n/locales";
 import { L, type LocalizedString } from "@/lib/i18n-content";
 import type { PostCategory } from "@/lib/post-taxonomy";
@@ -734,7 +735,7 @@ export type InlinePostMedia =
  * One post in the Notes universe (text + optional YouTube + optional file).
  * Distinct from Portfolio projects.
  */
-export type SocialPost = {
+export type SocialPost = ScopePlacement & {
   /** French source fingerprint when an English field was corrected. */
   englishSources?: Record<string,string>;
   id: string;
@@ -893,6 +894,7 @@ export const DEFAULT_HERO_GLASS: HeroGlassConfig = {
 };
 
 export type PortfolioData = {
+  scopeCatalog?: ScopeCatalog;
   profile: Profile;
   experiences: Experience[];
   projects: Project[];

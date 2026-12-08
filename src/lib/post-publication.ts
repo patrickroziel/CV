@@ -31,6 +31,8 @@ export function concealHiddenPost<T extends SocialPost>(post: T): T {
   if (!isTeaserPost(post)) return post;
   return {
     ...post,
+    ...(post.spoilerWarning ? {spoilerWarning:null} : {}),
+    ...(post.audiovisualReferences?.length ? {audiovisualReferences:[]} : {}),
     description: typeof post.description === "string" ? "" : {},
     youtubeUrl: null,
     featuredEmbed: null,

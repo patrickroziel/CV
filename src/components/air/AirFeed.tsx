@@ -1,4 +1,6 @@
 "use client";
+import { ScopeHeader, ScopeNavigation } from "./ScopeNavigation";
+import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
 import { useMemo, useState, Fragment } from "react";
@@ -74,39 +76,46 @@ function AirCardParts({ postId, parts }: { postId: string; parts: { label: strin
   );
 }
 
-export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
+export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; view?:ScopeView }) {
   const ui = useEditionCopy();
-  const { data, editMode, l, addSocialPost, updateSocialPost, removeSocialPost, isHydrated } = usePortfolio();
+  const { data, editMode, l, locale, addSocialPost, updateSocialPost, removeSocialPost, isHydrated } = usePortfolio();
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [independentOnly,setIndependentOnly]=useState(false);
   const [scope, setScope] = useState("Tout");
   const [pinnedSeries, setPinnedSeries] = useState<string | null>(null);
+  const lang=locale==="en"?"en":"fr";
+  const copy=scopeCopy[lang];
+  const catalog=getScopeCatalog(data.scopeCatalog);
   const seriesName = (post: SocialPost) => (post.subtitle ? l(post.subtitle).trim() : "");
   const posts = useMemo(() => {
     const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
     return source
-      .filter(p => p.universe === "air" && (editMode || p.visible !== false))
-      .sort((a,b) => a.order - b.order || b.date.localeCompare(a.date));
-  }, [data.socialPosts, editMode, isHydrated, seedPosts]);
+      .filter(p => p.universe === "air" && (editMode || p.visible !== false) && inScopeView(p,view,data.scopeCatalog))
+      .sort(view && "collection" in view ? ordinalPost : (a,b) => a.order - b.order || b.date.localeCompare(a.date));
+  }, [data.socialPosts, data.scopeCatalog, editMode, isHydrated, seedPosts, view]);
   const series = useMemo(() => {
     const seen = new Map<string, string>();
     for (const post of posts) {
+      if(view || scopeCollectionOf(post))continue;
       const name = seriesName(post);
       const key = name.toLocaleLowerCase("fr");
       if (name && !seen.has(key)) seen.set(key, name);
     }
     return [...seen.values()];
-  }, [posts, l]);
+  }, [posts, l, view]);
   const scopedPosts = useMemo(
     () => (scope === "Tout" ? posts : posts.filter((post) => seriesName(post).toLocaleLowerCase("fr") === scope.toLocaleLowerCase("fr"))),
     [posts, scope, l]
   );
   const visiblePosts = useMemo(() => {
-    if (!activeTag) return scopedPosts;
+    const filtered=independentOnly ? scopedPosts.filter(post=>!scopeCollectionOf(post)) : scopedPosts;
+    if (!activeTag) return filtered;
     const key = activeTag.toLocaleLowerCase("fr");
-    return scopedPosts.filter((post) => (post.tags ?? []).some((tag) => tag.trim().toLocaleLowerCase("fr") === key));
-  }, [scopedPosts, activeTag]);
+    return filtered.filter((post) => (post.tags ?? []).some((tag) => tag.trim().toLocaleLowerCase("fr") === key));
+  }, [scopedPosts, activeTag, independentOnly]);
+  const collectionLabel=(post:SocialPost)=>l(catalog.collections.find(c=>c.id===scopeCollectionOf(post))?.title).trim() || seriesName(post);
   const tags = useMemo(() => collectPostTags(posts), [posts]);
   const pinnedPosts = useMemo(() => {
     return [...visiblePosts]
@@ -115,6 +124,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
       .slice(0, 6);
   }, [visiblePosts]);
   const scopeCount = scope === "Tout" ? posts.length : posts.filter((post) => seriesName(post).toLocaleLowerCase("fr") === scope.toLocaleLowerCase("fr")).length;
+  const defaultScope=view && ("rubric" in view?{rubricId:view.rubric}:"work" in view?{workId:view.work,rubricId:catalog.works.find(w=>w.id===view.work)?.rubricId}:{collectionId:view.collection,rubricId:catalog.collections.find(c=>c.id===view.collection)?.rubricId});
   const publish = (values: SocialPostFormValues) => {
     if (editing) updateSocialPost(editing.id,{...values,universe:"air"});
     else addSocialPost({...values,universe:"air",order:0});
@@ -122,7 +132,8 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   };
   return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
     <aside className="min-w-0"><div className="universe-rail">
-      <SectionHeading title={ui("Scope")}>{ui("Décryptages, récits et analyses.")}</SectionHeading>
+      <SectionHeading as={view ? "h2" : "h1"} title={ui("Scope")}>{ui("Décryptages, récits et analyses.")}</SectionHeading>
+      <ScopeNavigation catalog={catalog} locale={lang}/>
       <nav className="mt-7 hidden space-y-0.5 md:block" aria-label={ui("Séries Scope")}>
         {series.map((name) => {
           const key = name.toLocaleLowerCase("fr");
@@ -167,7 +178,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
       </nav>
       <UniversesWidget current="air" />
     </div>
-    <div className="mt-3 md:hidden">
+    {series.length>0&&<div className="mt-3 md:hidden">
       <nav className="section-menu-bar" aria-label={ui("Séries Scope")}>
         {series.map((name) => {
           const key = name.toLocaleLowerCase("fr");
@@ -209,9 +220,10 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
             })}
         </div>
       ) : null}
-    </div>
+    </div>}
     </aside>
-    <section aria-label={ui("Articles AIR")} className="min-w-0">
+    <section aria-label="Scope" className="min-w-0">
+    {view&&<ScopeHeader catalog={catalog} locale={lang} view={view}/>}
     {pinnedPosts.length > 0 ? (
       <div className="mb-4">
         <p className="mb-2 text-[10px] uppercase tracking-[0.24em] text-white/50">{ui("Articles épinglés")}</p>
@@ -235,6 +247,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
     <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3 pb-1 md:mb-8 md:gap-4 md:pb-2">
       <div><p className="text-[10px] font-semibold uppercase tracking-[.23em] text-white/55">{ui("Journal / Scope")}</p>
         <h2 className="mt-1 text-xl font-semibold tracking-tight text-white drop-shadow-sm md:mt-2 md:text-3xl">{ui(activeTag ? `#${activeTag}` : scope === "Tout" ? "Articles & décryptages" : scope)}{!activeTag && scope !== "Tout" ? <span className="ml-3 align-middle text-base font-medium text-white/60">{ui(scopeCount)}{ui(" article")}{ui(scopeCount > 1 ? "s" : "")}</span> : null}</h2></div>
+      {view && "rubric" in view && posts.length>0 && <button type="button" aria-pressed={independentOnly} onClick={()=>setIndependentOnly(value=>!value)} className="rounded-full border border-sky-200/20 bg-white/[0.07] px-3 py-1.5 text-sm hover:bg-white/15">{copy.independent}</button>}
       {editMode && <button onClick={()=>setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-sm text-white backdrop-blur-md"><FilePlus2 className="h-4 w-4"/>{ui("Nouvel article")}</button>}
     </div>
     {visiblePosts.length ? <div className="space-y-6">
@@ -242,7 +255,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
         const teaser = isTeaserPost(post);
         const parts = teaser ? [] : partTitles(l(post.description));
         const excerpt = teaser ? TEASER_PUBLIC_LINE : previewText(l(post.description));
-        const seriesLabel = [seriesName(post), post.episode?.trim() ? `Épisode ${post.episode.trim().replace(/^épisode\s+/i, "")}` : ""].filter(Boolean).join(" · ");
+        const seriesLabel = [collectionLabel(post), post.episode?.trim() ? `${lang==="en"?"Episode":"Épisode"} ${post.episode.trim().replace(/^épisode\s+/i, "")}` : ""].filter(Boolean).join(" · ");
         const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
         return <Fragment key={post.id}>
         <article className="air-surface overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors">
@@ -299,17 +312,17 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
       })}
     </div> : <div className="air-surface rounded-2xl border p-10 text-center backdrop-blur-xl">
       <p className="text-[10px] uppercase tracking-[.2em] text-white/50">{ui(activeTag || scope !== "Tout" ? "Sélection" : "À suivre")}</p>
-      <h3 className="mt-3 text-xl text-white">{ui(activeTag || scope !== "Tout" ? "Aucun article dans cette sélection." : "Les premiers articles prennent forme.")}</h3>
-      {!activeTag && scope === "Tout" ? <p className="mt-3 text-sm text-white/70">{ui("Ici paraîtront mes décryptages, expériences et observations.")}</p> : null}
+      <h3 className="mt-3 text-xl text-white">{view && posts.length===0 ? copy.empty : ui(activeTag || scope !== "Tout" || independentOnly ? "Aucun article dans cette sélection." : "Les premiers articles prennent forme.")}</h3>
+      {!view && !activeTag && scope === "Tout" ? <p className="mt-3 text-sm text-white/70">{ui("Ici paraîtront mes décryptages, expériences et observations.")}</p> : null}
     </div>}
     <Dialog open={createOpen || !!editing} onOpenChange={v=>{if(!v){setCreateOpen(false);setEditing(null)}}}>
       <DialogContent size="form" className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{ui(editing?"Modifier un article AIR":"Nouvel article AIR")}</DialogTitle></DialogHeader>
-      <SocialPostForm key={editing?.id ?? "new-air"} universe="air" initial={editing ?? undefined}
+      <SocialPostForm key={editing?.id ?? "new-air"} universe="air" initial={editing ?? undefined} defaultScope={defaultScope}
         onSubmit={publish} onCancel={()=>{setCreateOpen(false);setEditing(null)}} submitLabel={editing?"Enregistrer":"Publier"} />
       </DialogContent>
     </Dialog>
     </section>
-    <SectionDock label={ui("Séries Scope")}>
+    {series.length>0&&<SectionDock label={ui("Séries Scope")}>
       {series.map((name) => {
         const key = name.toLocaleLowerCase("fr");
         const active = scope.toLocaleLowerCase("fr") === key;
@@ -331,7 +344,7 @@ export function AirFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
           </button>
         );
       })}
-    </SectionDock>
+    </SectionDock>}
     <AirTagTicker
       tags={tags}
       activeTag={activeTag}
