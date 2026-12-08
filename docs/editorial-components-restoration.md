@@ -1,0 +1,9 @@
+# Editorial components — restoration pilot (2026-12-08)
+
+Historical baseline: 8b6594e94b0978c6f9746d0560bc047cf95e2b26; existing InternalPublicationCard and global styles remain the reference. The current CSS still contains the historical card rules. The regression is primarily representation and cascade: legacy text frames are recognized by matching mutable translated titles and excerpts; HTML cards are also inside article-ink typography.
+
+The pilot is a read-only projection of public data, gated on VERCEL_ENV=preview. No R2 writes, no migration on production. Four references in the Lily Allen article are verified against actual target identifiers and matching links. Three existing marker IDs are kept; the explicit HTML card becomes a fourth marker, with stable ID lily-ref-aller-bien. Any ambiguous or missing data makes the migration return the original unchanged. Existing body bytes outside the replaced card, other media, dates and IDs remain untouched. Re-running is idempotent.
+
+Structured internal card data uses the existing inline media compatibility envelope (type:text, empty title/body) with a discriminated card payload. Rendering resolves live target metadata using the existing component, including cover, category, localized URL. The envelope is transitional: the back-office and both connectors must be extended before production persistence. Do not merge this pilot as a complete migration.
+
+Next gates: audit every record and locale; migrate only unambiguous references; preserve external metadata separately; explicit add/remove/move operations and fail-closed validation in both editorial and back-office write paths; verify marker placement and reviewed translations; compare real mobile/tablet/desktop screenshots; fix reading chrome and heading cascade against historical design; run functional and screenshot regression tests against an isolated R2 copy. Never use Neon or migrate live content without approval.

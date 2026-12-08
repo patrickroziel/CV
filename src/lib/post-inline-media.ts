@@ -70,6 +70,12 @@ export function normalizeInlinePostMedia(value: unknown): InlinePostMedia[] {
       continue;
     }
     if (item.type === "text") {
+      const card = item.card as Record<string, unknown> | undefined;
+      if (card?.kind === "internal" && typeof card.targetId === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(card.targetId) && (card.section === "notes" || card.section === "air")) {
+        result.push({ id, type: "text", title: "", body: "", card: {kind: "internal", targetId: card.targetId, section: card.section} });
+        seen.add(id);
+        continue;
+      }
       // Store text, not HTML: React renders it escaped and preserves line breaks.
       const title = typeof item.title === "string" ? item.title.trim().slice(0, 160) : "";
       const body = typeof item.body === "string"

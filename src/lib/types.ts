@@ -724,11 +724,14 @@ export type InlineImageMedia = {
   license?: string;
 };
 /** External media or a self-contained, independently scrollable text excerpt. */
+/** A publication reference is data, never article markup. */
+export type EditorialCard = { kind: "internal"; targetId: string; section: "notes" | "air" };
+
 export type InlinePostMedia =
   | InlineImageMedia
   | ({ type: "youtube" | "vimeo" | "x"; url: string } & { id: string })
   | ({ type: "video"; url: string; posterUrl?: string } & { id: string })
-  | { id: string; type: "text"; title: string; body: string; format?: "rich" }
+  | { id: string; type: "text"; title: string; body: string; format?: "rich"; card?: EditorialCard }
   | { id: string; type: "carousel"; title: string; items: MediaItem[] };
 
 /**

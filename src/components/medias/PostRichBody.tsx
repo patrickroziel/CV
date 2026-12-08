@@ -7,6 +7,7 @@ import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
 import { MediaCarousel } from "@/components/shared/MediaCarousel";
+import { InternalPublicationCard } from "@/components/shared/InternalPublicationCard";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
 import { legacyInternalPublicationPost } from "@/lib/internal-publication";
@@ -35,7 +36,13 @@ function inkClass(className?: string) {
 type Segment = { html: string } | { mediaId: string };
 function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string }) {
   const ui = useEditionCopy();
+  const portfolio = useOptionalPortfolio();
   if (item.type === "text") {
+    if (item.card) {
+      const card = item.card;
+      const target = portfolio?.data.socialPosts.find(post => post.id === card.targetId && post.visible !== false && (post.universe ?? "notes") === card.section);
+      return target ? <InternalPublicationCard post={target} /> : null;
+    }
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {
@@ -58,7 +65,9 @@ function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string })
 }
 
 function isEditorialPreview(item: InlinePostMedia | undefined, posts: Parameters<typeof legacyInternalPublicationPost>[2], locale: Parameters<typeof legacyInternalPublicationPost>[3], translate: Parameters<typeof legacyInternalPublicationPost>[4] | undefined) {
-  if (!item || item.type !== "text" || !translate) return false;
+  if (!item || item.type !== "text") return false;
+  if (item.card) return true;
+  if (!translate) return false;
   return Boolean(legacyInternalPublicationPost(item.title, item.body, posts, locale, translate));
 }
 

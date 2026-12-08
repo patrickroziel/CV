@@ -1,4 +1,6 @@
 "use client";
+import { useEditionLanguage } from "@/components/i18n/EditionLink";
+import { languageUrl } from "@/lib/editions/urls";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { previewFromPublication, publicationReadLabel } from "@/lib/internal-publication";
@@ -9,17 +11,18 @@ import type { SocialPost } from "@/lib/types";
 export function InternalPublicationCard({ post }: { post: SocialPost }) {
   const ui = useEditionCopy();
   const portfolio = useOptionalPortfolio();
-  const locale = portfolio?.locale ?? "fr";
+  const language = useEditionLanguage();
+  const locale = language === "en-US" ? "en" : portfolio?.locale ?? "fr";
   const preview = previewFromPublication(post, locale, portfolio ? portfolio.l : undefined);
-  const category = portfolio?.l(preview.category) ?? preview.category;
+  const category = ui(preview.category);
   return (
     <figure className="rich-link-card rich-link-card--internal" data-universe={preview.universe}>
-      <a href={preview.url} aria-label={ui(`${preview.title} — ${preview.host}`)}>
+      <a href={languageUrl(new URL(preview.url).pathname, language)} aria-label={ui(`${preview.title} — ${preview.host}`)}>
         {preview.image ? <img className="rich-link-card-img" src={preview.image} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null}
         <span className="rich-link-card-copy">
           <span className="rich-link-card-eyebrow">
             <span className="rich-link-card-host">{ui(preview.host)}</span>
-            <span className="rich-link-card-category">{ui(category)}</span>
+            <span className="rich-link-card-category">{category}</span>
           </span>
           <span className="rich-link-card-title">{ui(preview.title)}</span>
           {preview.description ? <span className="rich-link-card-desc">{ui(preview.description)}</span> : null}

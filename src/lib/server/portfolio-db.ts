@@ -1,5 +1,6 @@
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields, validateScopeCatalog } from "@/lib/server/scope-validation";
 import "server-only";
+import { projectEditorialCardPilot } from "@/lib/server/editorial-card-pilot";
 import {trackEnglishReviews} from "./english-review";
 import { validateExplanatoryNotes } from "@/lib/explanatory-notes";
 
@@ -77,7 +78,11 @@ const readCachedPublicSnapshot = unstable_cache(
 
 /** Public pages share one cached snapshot. A save invalidates the tag immediately. */
 export async function readPublicPortfolio(): Promise<Snapshot> {
-  return readCachedPublicSnapshot();
+  const snapshot = await readCachedPublicSnapshot();
+  if (process.env.VERCEL_ENV === "preview" && snapshot.data) {
+    return {...snapshot, data:projectEditorialCardPilot(snapshot.data)};
+  }
+  return snapshot;
 }
 
 /** The site content lives on Cloudflare R2. */
