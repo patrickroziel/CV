@@ -68,3 +68,22 @@ test("Work public verification reports raw data separately from untested renderi
   const result=await service.verify(owner,{target,expectedVersion:v},async()=>(await store.read<{data:unknown}>("portfolio"))!.value.data);
   assert.equal(result.storageVerified,true);assert.equal(result.publicVerified,true);assert.equal(result.verified,false);
 });
+
+test("Create a new skill with a stable ID and restore its previous absence",async()=>{
+  const {store,service,data}=await fixture();const id=randomUUID();
+  const plan=await service.prepareCreate(owner,{kind:"skills",id,changes:[{field:"name",locale:"fr",text:"Montage"},{field:"name",locale:"en",text:"Editing"},{field:"description",locale:"fr",text:"Description réelle"}],details:{level:80}});
+  const input=args(plan);const receipt=await service.commit(owner,input);
+  assert.equal(receipt.storageVerified,true);assert.equal((await service.get(owner,{kind:"skills",id})).item.id,id);
+  await service.commit(owner,input);
+  const live=(await store.read<{data:typeof data}>("portfolio"))!.value;
+  assert.equal(live.data.skills.length,1);assert.deepEqual(live.data.experiences,data.experiences);
+  const restore=await service.prepareRestore(owner,{backupId:receipt.backupId,expectedVersion:receipt.version});
+  assert.equal((await service.commit(owner,args(restore))).storageVerified,true);
+  assert.deepEqual((await store.read<{data:typeof data}>("portfolio"))!.value.data,data);
+});
+test("Work technical changes require explicit allowlisted fields and reject foreign media",async()=>{
+  const {service}=await fixture();const before=await service.get(owner,target);
+  await assert.rejects(service.prepare(owner,{target,expectedVersion:before.version,changes:[],details:{image:"https://evil.example/image.png"}}),/non éditable/);
+  const id=randomUUID();await assert.rejects(service.prepareCreate(owner,{kind:"skills",id,changes:[{field:"name",locale:"fr",text:"Skill"}],details:{image:"https://evil.example/image.png"}}),/Importer/);
+  await assert.rejects(service.prepareCreate(owner,{kind:"experiences",id,changes:[{field:"role",locale:"fr",text:"Monteur"}]}),/requis/);
+});
