@@ -1,5 +1,6 @@
 "use client";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { orderedNotes, noteCallTarget, noteTarget } from "@/lib/explanatory-notes";
 import { safeHref } from "@/lib/safe-href";
@@ -24,8 +25,8 @@ export function ExplanatoryNotes({post, body}: {post:SocialPost;body:string}) {
       {notes.map((note,index) => <li id={noteTarget(post.id,note.id)} key={note.id} className="explanatory-note-row grid grid-cols-[1.25rem_1fr] gap-2 rounded-lg px-2 py-1.5">
         <span aria-hidden="true">{index+1}.</span><div className="min-w-0">
           <RichHtml html={note.body} className="explanatory-note-text" />
-          {note.sourceUrl && safeHref(note.sourceUrl) && <a className="explanatory-note-source" href={note.sourceUrl} target="_blank" rel="noopener noreferrer">{source} ↗</a>}
-          <a className="explanatory-note-back ml-3" href={`#${noteCallTarget(post.id,note.id)}`} aria-label={`${back} ${index+1}`}>↩ {back}</a>
+          {note.sourceUrl && safeHref(note.sourceUrl) && <a className="explanatory-note-source inline-flex items-center gap-1" href={note.sourceUrl} target="_blank" rel="noopener noreferrer">{source} <ExternalLink aria-hidden="true" className="h-3 w-3"/></a>}
+          <a className="explanatory-note-back ml-3 inline-flex items-center gap-1" href={`#${noteCallTarget(post.id,note.id)}`} aria-label={`${back} ${index+1}`}><ArrowLeft aria-hidden="true" className="h-3 w-3"/>{back}</a>
         </div>
       </li>)}
     </ol>
