@@ -3584,3 +3584,9 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   .editorial-tools-row { min-height: 2.4rem; }
   body:has(.editorial-header[data-editing="true"]) main.no-print { padding-top: calc(var(--chrome-top) + .35rem); }
 }
+
+/* Editorial notices are intentionally smaller than the article body. */
+.editorial-notice, .editorial-notice :is(p, div, span, li, strong, em, b, i, a) {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}

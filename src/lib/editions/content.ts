@@ -40,9 +40,22 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
     const v=source[field], stamp=post.englishSources?.[field];
     if(stamp && typeof v==="object" && v?.en && stamp!==textKey(v.fr||""))source[field]={...v,en:undefined};
   }
+  const notices = { noticeIntro: source.noticeIntro, noticeReply: source.noticeReply };
+  delete source.noticeIntro;
+  delete source.noticeReply;
   delete source.englishSources;
   delete source.explanatoryNotes;
   const projected = visit(source,"",lookup,() => { complete = false; }) as EnglishPost;
+  for (const key of ["noticeIntro", "noticeReply"] as const) {
+    const value = notices[key];
+    const en = typeof value === "object" ? value?.en : undefined;
+    if (en?.trim()) projected[key] = { en };
+    else if (value) {
+      const fr = typeof value === "string" ? value : value.fr ?? "";
+      const translated = translateField(fr, lookup);
+      if (translated.complete && translated.text.trim()) projected[key] = { en: translated.text };
+    }
+  }
   // Notes are editorial content in their own right; a French note is never
   // automatically presented as a verified English note.
   if (post.explanatoryNotes) projected.explanatoryNotes = { en: post.explanatoryNotes.en ?? [] };

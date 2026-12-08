@@ -53,7 +53,7 @@ export const scopeCopy = {
 export const initialScopeCatalog: ScopeCatalog = {
   works: [{id:"servant",rubricId:"series",title:{fr:"Servant",en:"Servant"}}],
   collections: [
-    {id:"france-desillusion",title:{fr:"La France, pays de la désillusion !",en:"France, a country of disillusionment!"}},
+    {id:"france-desillusion",title:{fr:"La France, pays de la désillusion !",en:"France: The Land of Disillusionment!"}},
     {id:"discours-influence",title:{fr:"Discours & influence : la fabrique de l'opinion",en:"Discourse & influence: how opinions are shaped"}},
     {
       id:"servant",rubricId:"series",workId:"servant",
@@ -64,7 +64,8 @@ export const initialScopeCatalog: ScopeCatalog = {
 };
 
 export function getScopeCatalog(value?:ScopeCatalog): ScopeCatalog {
-  return value ?? initialScopeCatalog;
+  const catalog = value ?? initialScopeCatalog;
+  return { ...catalog, collections: catalog.collections.map(c => c.id === "france-desillusion" ? { ...c, title: { ...c.title, en: "France: The Land of Disillusionment!" } } : c) };
 }
 
 const legacyCollectionIds: Record<string,string> = {
@@ -129,4 +130,11 @@ export function scopeViewEntry(view:ScopeView,catalog:ScopeCatalog) {
   if("collection" in view)return catalog.collections.find(c=>c.id===view.collection);
   if("work" in view)return catalog.works.find(w=>w.id===view.work);
   return {id:view.rubric,title:{en:scopeCopy.en[view.rubric],fr:scopeCopy.fr[view.rubric]}};
+}
+
+export function scopeSeriesLabel(post: SocialPost, catalog: ScopeCatalog | undefined, locale: "fr" | "en") {
+  const collection = getScopeCatalog(catalog).collections.find(c => c.id === scopeCollectionOf(post));
+  const title = getL(collection?.title ?? post.subtitle, locale).trim();
+  const episode = post.episode?.trim().replace(/^(?:épisode|episode)\s+/i, "");
+  return [title, episode ? scopeCopy[locale].episode + " " + episode : ""].filter(Boolean).join(" · ");
 }
