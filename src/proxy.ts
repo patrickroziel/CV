@@ -60,6 +60,7 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-pr-path", path);
   headers.set("x-pr-language", language);
+  headers.set("x-pr-share-variant",current.searchParams.get("card") || "");
   const response = NextResponse.next({request:{headers}});
   response.headers.set("Content-Language", language === "en-US" ? "en" : language);
   return response;

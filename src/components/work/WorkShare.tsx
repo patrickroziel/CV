@@ -4,12 +4,11 @@ import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 
-import { useEditionLanguage } from "@/components/i18n/EditionLink";
-import { languageUrl, SITE_ORIGIN } from "@/lib/editions/urls";
+import { useCardShareUrl } from "@/components/i18n/CardShareLinks";
 
 export function WorkShare({ embedded = false, plain = false, icon = false, pill = false }: { embedded?: boolean; plain?: boolean; icon?: boolean; pill?: boolean }) {
   const ui = useEditionCopy();
-  const workUrl = SITE_ORIGIN + languageUrl("/work",useEditionLanguage());
+  const workUrl = useCardShareUrl("/work");
   const [copied, setCopied] = useState(false);
 
   async function copyAddress() {

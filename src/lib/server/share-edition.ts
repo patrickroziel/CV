@@ -20,6 +20,10 @@ const categories: Record<string,string> = {"Réflexion humaine":"Human reflectio
 const plain = (s:string) => stripHtml(s).replace(/\s+/g," ").trim();
 const excerpt = (s:string) => {const t=firstPostLines(s,4).join(" ");return t.length>225 ? t.slice(0,222).replace(/\s+\S*$/,"")+"…" : t;};
 const staticKinds:Record<string,keyof typeof sectionCopy> = {"/":"home","/notes":"notes","/work":"work","/air":"air","/lights":"lights","/projets":"projects","/plan-du-site":"map"};
+const lightCards = cache(async (locale:NativeLocale) => {
+  const data = await editionData(locale);
+  return collectLightCards({notes:data.lightNotes,posts:data.socialPosts,projects:data.projects,features:data.featureVideos,showreel:data.mainShowreel,titleOf:(v,f)=>v?plain(getL(v,locale)):f});
+});
 export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Card|null> => {
   const section = staticKinds[path];
   if(section) {
@@ -36,7 +40,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     if(!post || !original)return null;
     const pending=locale==="en" && post.editionState==="pending";
     const title=plain(getL(post.title,locale)) || (locale==="en"?"English edition in preparation":"Publication");
-    const subtitle=plain(getL(kind==="air"?post.articleSubtitle??post.subtitle:post.subtitle,locale));
+    const subtitle=(kind==="air"?plain(getL(post.articleSubtitle,locale)):"") || plain(getL(post.subtitle,locale));
     const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"Read the French original while the English edition is being prepared.":"Une publication de Patrick Roziel.");
     const cat=post.category || "Notes";
     const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
@@ -56,16 +60,43 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const p=data.quotes?.services.find(s=>s.id===id && s.show);
     return p?{kind:"work",path,title:plain(getL(p.pageTitle,locale)),subtitle:"",description:excerpt(getL(p.pageIntro,locale)),label:"Work"}:null;
   }
-  const item=collectLightCards({notes:data.lightNotes,posts:data.socialPosts,projects:data.projects,features:data.featureVideos,showreel:data.mainShowreel,titleOf:(v,f)=>v?plain(getL(v,locale)):f}).find(x=>x.id===id);
+  const item=(await lightCards(locale)).find(x=>x.id===id);
   if(!item)return null;
   return {kind:item.kind==="video"?"video":item.kind==="image"?"image":"lights",path,title:(item.text||item.author||"Lights").slice(0,160),subtitle:item.author,description:item.text||sectionCopy.lights[locale][2],label:"Lights",photo:item.thumb || (item.kind==="image"?item.mediaUrl:null),article:true};
 });
-export function cardHref(card:Card,locale:NativeLocale) {
-  const key=textKey(JSON.stringify([11,card.kind,card.title,card.subtitle,card.label,card.photo,card.version,card.pending])).slice(0,16);
-  return `${SITE_ORIGIN}/cards/${locale}${card.path==="/"?"/home":card.path}/${key}.jpg`;
+const shareSchemaRevision = 1;
+
+export function cardRevision(card:Card,locale:NativeLocale) {
+  return textKey(JSON.stringify([shareSchemaRevision,process.env.CARD_ART_REVISION,locale,card])).slice(0,16);
 }
+
+export function cardHref(card:Card,locale:NativeLocale) {
+  return `${SITE_ORIGIN}/cards/${locale}${card.path==="/"?"/home":card.path}/${cardRevision(card,locale)}.jpg`;
+}
+
+export function shareHref(card:Card,locale:NativeLocale) {
+  const destination = new URL(languageUrl(card.path,locale),SITE_ORIGIN);
+  destination.searchParams.set("card",cardRevision(card,locale));
+  return destination.href;
+}
+
+export async function cardRevisions(path:string,locale:NativeLocale) {
+  const paths = new Set([...Object.keys(staticKinds),path]);
+  const data = await editionData(locale);
+  if(path==="/" || path==="/notes" || path==="/air"){
+    for(const post of data.socialPosts){
+      const section = post.universe==="air"?"/air":"/notes";
+      if(path===section || (path==="/" && section==="/notes")) paths.add(section+"/"+post.id);
+    }
+  } else if(path==="/lights"){
+    for(const item of await lightCards(locale)) paths.add("/lights/"+item.id);
+  }
+  const cards = await Promise.all([...paths].map(route=>cardFor(route,locale)));
+  return Object.fromEntries(cards.filter(card=>card!==null).map(card=>[card.path,cardRevision(card,locale)]));
+}
+
 export async function pageMetadata(path?:string):Promise<Metadata>{
-  const {locale,path:requested}=await editionRequest();
+  const {locale,path:requested,shareVariant}=await editionRequest();
   const actual=path || requested;
   const card=await cardFor(actual,locale);
   if(!card)return {title:locale==="en"?"Page unavailable":"Page indisponible",robots:{index:false,follow:false}};
@@ -74,6 +105,6 @@ export async function pageMetadata(path?:string):Promise<Metadata>{
   const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
   return {title,description:card.description,alternates:{canonical:url,languages:{en:SITE_ORIGIN+languageUrl(actual,"en"),fr:SITE_ORIGIN+languageUrl(actual,"fr"),"x-default":SITE_ORIGIN+actual}},
     robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,
-    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url,title,description:card.description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
+    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url:shareVariant?shareHref(card,locale):url,title,description:card.description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
     twitter:{card:"summary_large_image",title,description:card.description,images:[image]}};
 }
