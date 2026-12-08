@@ -736,6 +736,12 @@ export type InlinePostMedia =
  * Distinct from Portfolio projects.
  */
 export type SocialPost = ScopePlacement & {
+  /** Notes are independent in every edition. IDs stay stable when reordered. */
+  explanatoryNotes?: Partial<Record<"fr" | "en" | "pl" | "es", {
+    id: string;
+    body: string;
+    sourceUrl?: string;
+  }[]>>;
   /** French source fingerprint when an English field was corrected. */
   englishSources?: Record<string,string>;
   id: string;

@@ -1,5 +1,6 @@
 import { scopeCollectionOf } from "@/lib/scope";
 import type { PortfolioData, SocialPost } from "@/lib/types";
+import { NOTE_MARKER } from "@/lib/explanatory-notes";
 import { translateField, textKey } from "./text";
 
 export type EditionState = "translated" | "reviewed" | "pending";
@@ -40,7 +41,14 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
     if(stamp && typeof v==="object" && v?.en && stamp!==textKey(v.fr||""))source[field]={...v,en:undefined};
   }
   delete source.englishSources;
+  delete source.explanatoryNotes;
   const projected = visit(source,"",lookup,() => { complete = false; }) as EnglishPost;
+  // Notes are editorial content in their own right; a French note is never
+  // automatically presented as a verified English note.
+  if (post.explanatoryNotes) projected.explanatoryNotes = { en: post.explanatoryNotes.en ?? [] };
+  const englishBody = typeof projected.description === "string" ? projected.description : projected.description?.en ?? "";
+  const englishIds=new Set((post.explanatoryNotes?.en??[]).map(note=>note.id));
+  if ([...englishBody.matchAll(NOTE_MARKER)].some(match=>!englishIds.has(match[1]))) complete=false;
   if (!complete) {
     // Serve one coherent edition; the French original remains available at its own URL.
     projected.description = { en: "", fr: "" };

@@ -59,7 +59,7 @@ export function UniversesWidget({ current = "notes" }: { current?: Current }) {
       if (current === "notes" && !scope) continue;
       const photo = getNoteSharePhoto(post);
       const quote = !isTeaserPost(post)
-        ? stripHtml(l(post.description)).replace(/\[\[MEDIA:[A-Za-z0-9_-]{8,80}\]\]/g, "").replace(/\s+/g, " ").trim().slice(0, 105)
+        ? stripHtml(l(post.description)).replace(/\[\[(?:MEDIA|NOTE):[A-Za-z0-9_-]{8,80}\]\]/g, "").replace(/\s+/g, " ").trim().slice(0, 105)
         : "";
       items.push({
         id: post.id,

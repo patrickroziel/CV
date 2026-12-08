@@ -18,7 +18,7 @@ import type { EnglishPost } from "@/lib/editions/content";
 
 export type Card = { kind:SectionKind; path:string; title:string; subtitle:string; description:string; label:string; photo?:string|null; version?:string; pending?:boolean; article?:boolean };
 const categories: Record<string,string> = {"Réflexion humaine":"Human reflections", "Essais":"Essays","Musique":"Music","Spiritualité":"Spirituality","Symbolisme":"Symbolism","Livre":"Book","Parcours":"Experiences","Travail":"Work","Droits":"Rights","Fictions":"Fiction"};
-const plain = (s:string) => stripHtml(s).replace(/\s+/g," ").trim();
+const plain = (s:string) => stripHtml(s).replace(/\[\[NOTE:[a-zA-Z0-9_-]{8,80}\]\]/g, "").replace(/\s+/g," ").trim();
 const excerpt = (s:string) => {const t=firstPostLines(s,4).join(" ");return t.length>225 ? t.slice(0,222).replace(/\s+\S*$/,"")+"…" : t;};
 const staticKinds:Record<string,keyof typeof sectionCopy> = {"/":"home","/notes":"notes","/work":"work","/air":"air","/lights":"lights","/projets":"projects","/plan-du-site":"map"};
 const lightCards = cache(async (locale:NativeLocale) => {
@@ -35,7 +35,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
   if(scopeView){
     const entry=scopeViewEntry(scopeView,getScopeCatalog((await editionData(locale)).scopeCatalog));
     if(!entry)return null;
-    return {kind:"air",path,title:plain(getL(entry.title,locale)),subtitle:plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView?scopeCopy[locale].title:""),description:plain(getL("description" in entry?entry.description:undefined,locale)) || plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || scopeCopy[locale].description[0],label:"Scope",photo:"coverUrl" in entry?entry.coverUrl:undefined};
+    return {kind:"air",path,title:plain(getL(entry.title,locale)),subtitle:plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView?scopeCopy[locale].title:""),description:plain(getL("description" in entry?entry.description:undefined,locale)) || plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView && scopeView.rubric==="music-videos"?scopeCopy[locale].musicDescription:scopeCopy[locale].description[0]),label:"Scope",photo:"coverUrl" in entry?entry.coverUrl:undefined};
   }
   const route=path.match(/^\/(notes|air|g|lights|projets|devis)\/([\w-]{1,180})$/);
   if(!route)return null;

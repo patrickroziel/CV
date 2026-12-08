@@ -5,6 +5,8 @@ import Link from "@/components/i18n/EditionLink";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
+import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
+import { withNoteCalls } from "@/lib/explanatory-notes";
 import { BookReader } from "@/components/notes/BookReader";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
@@ -27,7 +29,7 @@ function formatDate(iso: string, language:string) {
 export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
-  const { data, editMode, l, isHydrated } = usePortfolio();
+  const { data, editMode, l, isHydrated, locale } = usePortfolio();
   const fromStore = (data.socialPosts ?? []).find(item => item.id === id && (editMode || item.visible !== false) && item.universe !== "air");
   const post = editMode ? (fromStore ?? null) : (initialPost ?? fromStore ?? null);
 
@@ -60,7 +62,7 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
         <FeaturedMedia media={featured} title={ui(title)} />
         {post.fileKind === "image" && post.fileUrl && post.fileUrl !== featured?.url && post.fileUrl !== post.bookCoverUrl &&
           <ArticleInlineImage src={post.fileUrl} alt={ui(title)} />}
-        <PostRichBody html={stampNotePartAnchors(l(post.description), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="notes-force-white min-w-0 max-w-full overflow-hidden text-[15px] text-white [&_*]:max-w-full [&_a]:break-all" />
+        <PostRichBody html={stampNotePartAnchors(withNoteCalls(l(post.description),post.explanatoryNotes?.[locale] ?? [],post.id), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="notes-force-white min-w-0 max-w-full overflow-hidden text-[15px] text-white [&_*]:max-w-full [&_a]:break-all" />
         {post.fileKind === "pdf" && post.fileUrl && <a href={post.fileUrl} target="_blank" rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100">
           <FileDown className="h-4 w-4" /> {post.fileName || "Télécharger le document"}
@@ -70,6 +72,7 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
         </div>
       </div>
     </article>
+    {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
     <NotesBottomNav post={post} seedPosts={seedPosts} />
   </div>;
 }

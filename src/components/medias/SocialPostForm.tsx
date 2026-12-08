@@ -1,6 +1,8 @@
 "use client";
 
 import { ScopePostFields } from "./ScopePostFields";
+import { ExplanatoryNotesField } from "./ExplanatoryNotesField";
+import { validateExplanatoryNotes, type ExplanatoryNotes } from "@/lib/explanatory-notes";
 import { getScopeCatalog, scopeCollectionOf, scopeRubricOf, type ScopePlacement } from "@/lib/scope";
 import { EnglishPostFields } from "@/components/i18n/EnglishPostFields";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -230,6 +232,9 @@ export function SocialPostForm({
     setNewSeriesName("");
   }, [existingSeries, initialSeries]);
   const [description, setDescription] = useState<LocalizedString>(liftToLocalized(initial?.description));
+  const [explanatoryNotes,setExplanatoryNotes]=useState<ExplanatoryNotes>(initial?.explanatoryNotes??{});
+  const [noteInsertion,setNoteInsertion]=useState<{nonce:string;token:string}>();
+  const [englishNoteInsertion,setEnglishNoteInsertion]=useState<{nonce:string;token:string}>();
   const categories = universe === "air" ? AIR_CATEGORIES : NOTES_CATEGORIES;
   const [category, setCategory] = useState<PostCategory>(
     coercePostCategory({ ...initial, universe: initial?.universe ?? universe })
@@ -662,7 +667,7 @@ export function SocialPostForm({
       return null;
     }
     const addPlacement = universe==="air" && (placementChanged || !initial && defaultScope);
-    const categoryForScope = placement.rubricId==="films"?"Films":placement.rubricId==="series"?"Séries":category==="Films"||category==="Séries"?"Parcours":category;
+    const categoryForScope = placement.rubricId==="films"?"Films":placement.rubricId==="series"?"Séries":placement.rubricId==="music-videos"?"Clips musicaux":category==="Films"||category==="Séries"||category==="Clips musicaux"?"Parcours":category;
     const placed = {...placement};
     if(addPlacement){
       placed.rubricId ??= null;
@@ -671,7 +676,7 @@ export function SocialPostForm({
       placed.audiovisualReferences = (placed.audiovisualReferences??[]).filter(ref=>ref.season||ref.episode);
       if(!placed.spoilerWarning?.fr?.trim() && !placed.spoilerWarning?.en?.trim())placed.spoilerWarning=null;
     }
-    return {
+    const values: SocialPostFormValues = {
     universe: initial?.universe ?? universe,
     ...(addPlacement ? placed : {}),
     title,
@@ -679,6 +684,7 @@ export function SocialPostForm({
     articleSubtitle: universe === "air" && getL(articleSubtitle, "fr").trim() ? articleSubtitle : undefined,
     episode: universe === "air" && placement.scopeNumbering!=="none" && episode.trim() ? episode.trim().slice(0, 16) : null,
     description,
+    ...(Object.keys(explanatoryNotes).length ? {explanatoryNotes} : {}),
     date: initial?.date || new Date().toISOString().slice(0, 10),
     youtubeUrl: legacyFeatured?.type === "youtube" ? legacyFeatured.url : null,
     featuredEmbed: legacyFeatured,
@@ -708,6 +714,9 @@ export function SocialPostForm({
     ),
     visible: nextVisible,
   };
+    try { validateExplanatoryNotes({...values,id:initial?.id??crypto.randomUUID(),order:initial?.order??0}); }
+    catch(error) {setError(error instanceof Error ? error.message : "Notes explicatives invalides.");return null;}
+    return values;
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -993,7 +1002,7 @@ export function SocialPostForm({
         </div>
       )}
 
-      <EnglishPostFields id={initial?.id} scope={universe==="air"} values={{title,subtitle,articleSubtitle,description}} onChange={(field,next)=>({title:setTitle,subtitle:setSubtitle,articleSubtitle:setArticleSubtitle,description:setDescription})[field](next)}/>
+      <EnglishPostFields id={initial?.id} scope={universe==="air"} values={{title,subtitle,articleSubtitle,description}} onChange={(field,next)=>({title:setTitle,subtitle:setSubtitle,articleSubtitle:setArticleSubtitle,description:setDescription})[field](next)} insertNote={englishNoteInsertion}/>
       <ArticlePartsField
         label={isBook ? "Texte du chapitre *" : "Texte"}
         value={description}
@@ -1001,7 +1010,9 @@ export function SocialPostForm({
         rows={isBook ? 14 : 7}
         placeholder={isBook ? "Colle ou écris le texte du chapitre ici…" : "Écris ton post…"}
         insertBlockToken={mediaInsertion}
+        insertInlineToken={noteInsertion}
       />
+      {!isBook&&<ExplanatoryNotesField notes={explanatoryNotes} description={description} onNotes={setExplanatoryNotes} onDescription={setDescription} onInsertFrench={setNoteInsertion} onInsertEnglish={setEnglishNoteInsertion}/>}
 
       <div className="grid gap-2">
         <Label htmlFor="notes-tags">Tags</Label>

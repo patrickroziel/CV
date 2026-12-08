@@ -1,5 +1,5 @@
 export const NOTES_CATEGORIES = ["Livre", "Musique", "Essais", "Réflexion humaine", "Spiritualité", "Symbolisme", "Fictions"] as const;
-export const AIR_CATEGORIES = ["Parcours", "Travail", "Droits", "Films", "Séries"] as const;
+export const AIR_CATEGORIES = ["Parcours", "Travail", "Droits", "Films", "Séries", "Clips musicaux"] as const;
 
 export type NotesCategory = (typeof NOTES_CATEGORIES)[number];
 export type AirCategory = (typeof AIR_CATEGORIES)[number];
@@ -38,6 +38,7 @@ export function coercePostCategory(post: {
   const allowed: readonly string[] = universe === "air" ? AIR_CATEGORIES : NOTES_CATEGORIES;
   if (universe === "air" && post.rubricId === "films") return "Films";
   if (universe === "air" && post.rubricId === "series") return "Séries";
+  if (universe === "air" && post.rubricId === "music-videos") return "Clips musicaux";
   const current = post.category?.trim() ?? "";
   if (allowed.includes(current)) return current as PostCategory;
   const mapped = (universe === "air" ? AIR_BY_ID : NOTES_BY_ID)[post.id ?? ""];
