@@ -114,10 +114,30 @@ function translationMap(value:unknown):Row {
   if(!obj||Object.entries(obj).some(([k,v])=>!locales.includes(k as typeof locales[number])||typeof v!=="string"))fail("Format de traduction inconnu.");
   return obj;
 }
-function sourceState(target:Target,value:Row){
+type Review={source:string;text:string};
+type Reviews=Record<string,Review>;
+const targetKey=(target:Target)=>hash(target);
+function reviewsFor(stored:WorkStored,target:Target):Reviews{return stored.workEditorialReviews?.[targetKey(target)]??{};}
+function updateReviews(target:Target,before:Reviews,after:Row,changes:z.infer<typeof workChange>[]):Reviews{
+  const result={...before};
+  for(const {field,locale} of changes){
+    if(locale==="fr")continue;
+    const value=translationMap(after[field]);
+    result[field+":"+locale]={source:hash(value.fr??""),text:hash(value[locale]??"")};
+  }
+  return result;
+}
+function sourceState(target:Target,value:Row,reviews:Reviews={}){
   return Object.fromEntries(localizedFields[target.kind].map(field=>{
     const v=translationMap(value[field]);
-    return [field,{translations:v,missing:locales.filter(loc=>typeof v[loc]!=="string"||!(v[loc] as string).trim()),sourceSha256:hash(v.fr??"")}];
+    const sourceSha256=hash(v.fr??"");
+    const missing=locales.filter(loc=>typeof v[loc]!=="string"||!(v[loc] as string).trim());
+    const states=Object.fromEntries(locales.map(loc=>{
+      const reviewed=reviews[field+":"+loc];
+      const status=missing.includes(loc)?"missing":loc==="fr"?"source":!reviewed||reviewed.text!==hash(v[loc])?"unreviewed":reviewed.source!==sourceSha256?"outdated":"reviewed";
+      return [loc,status];
+    }));
+    return [field,{translations:v,missing,sourceSha256,states}];
   }));
 }
 function edit(target:Target,before:Row,changes:z.infer<typeof workChange>[]):Row{
@@ -173,10 +193,10 @@ function createRow(target:Target,input:z.infer<typeof workCreate>):Row{
   return result;
 }
 
-type Plan={id:string;clientId:string;expiresAt:number;target:Target;beforeVersion:string;after:Row|null;contentSha256:string;restore?:boolean};
-type Backup={target:Target;before:Row|null;snapshot:StoredContent;afterVersion:string};
+type Plan={id:string;clientId:string;expiresAt:number;target:Target;beforeVersion:string;after:Row|null;contentSha256:string;beforeReviews:Reviews;afterReviews:Reviews;restore?:boolean};
+type Backup={target:Target;before:Row|null;snapshot:WorkStored;afterVersion:string;beforeReviews:Reviews};
 type Receipt={requestHash:string;target:Target;version:string;backupId:string;revision:number};
-type WorkStored=StoredContent & {workEditorialReceipts?:Record<string,Receipt>};
+type WorkStored=StoredContent & {workEditorialReceipts?:Record<string,Receipt>;workEditorialReviews?:Record<string,Reviews>};
 export class WorkEditorialService {
   constructor(private store:EditorialStore,private canWrite:()=>void=()=>{},private invalidate:()=>void=()=>{}){}
   private async current(){
@@ -189,7 +209,7 @@ export class WorkEditorialService {
     const {value}=await this.current();const data=asData(value.data);
     const query=(args.query??"").trim().toLocaleLowerCase("fr");
     const all=(args.kind?[args.kind]:workKinds).flatMap(kind=>targets(data,kind)).map(target=>{
-      const item=getRow(data,target)!;return {target,version:hash(item),fields:sourceState(target,item)};
+      const item=getRow(data,target)!;return {target,version:hash(item),fields:sourceState(target,item,reviewsFor(value,target))};
     }).filter(item=>!query||stableJson(item).toLocaleLowerCase("fr").includes(query));
     return {revision:value.revision,total:all.length,nextOffset:args.offset+args.limit<all.length?args.offset+args.limit:null,items:all.slice(args.offset,args.offset+args.limit)};
   }
@@ -200,8 +220,8 @@ export class WorkEditorialService {
     return {target,revision:value.revision,version:hash(item),item,fields:sourceState(target,item)};
   }
   private authorize(p:Principal){requireScope(p,"editorial:write");requireScope(p,"editorial:publish");this.canWrite();}
-  private async plan(p:Principal,target:Target,before:Row|null,after:Row|null,restore=false){
-    const id=randomUUID();const plan:Plan={id,clientId:p.clientId,expiresAt:Date.now()+3600000,target,beforeVersion:hash(before),after,contentSha256:hash({target,after}),restore};
+  private async plan(p:Principal,target:Target,before:Row|null,after:Row|null,beforeReviews:Reviews,afterReviews:Reviews,restore=false){
+    const id=randomUUID();const plan:Plan={id,clientId:p.clientId,expiresAt:Date.now()+3600000,target,beforeVersion:hash(before),after,contentSha256:hash({target,after,afterReviews}),beforeReviews,afterReviews,restore};
     await this.store.write("editorial-work-plan-"+id,plan,null);
     return {planId:id,target,contentSha256:plan.contentSha256,beforeVersion:plan.beforeVersion,afterVersion:hash(after),changedFields:[...new Set([...Object.keys(before??{}),...Object.keys(after??{})])].filter(k=>stableJson(after?.[k])!==stableJson(before?.[k]))};
   }
@@ -211,8 +231,10 @@ export class WorkEditorialService {
     if(!before||hash(before)!==input.expectedVersion)throw new EditorialError("version_conflict","Relire la version Work actuelle.",409);
     if(!input.changes.length&&!Object.keys(input.details??{}).length)fail("Aucun changement demandé.");
     const after=detailsEdit(input.target,edit(input.target,before,input.changes),input.details);
-    if(stableJson(before)===stableJson(after))fail("Aucun changement effectif.");
-    return this.plan(p,input.target,before,after);
+    const beforeReviews=reviewsFor(value,input.target);
+    const afterReviews=updateReviews(input.target,beforeReviews,after,input.changes);
+    if(stableJson(before)===stableJson(after)&&stableJson(beforeReviews)===stableJson(afterReviews))fail("Aucun changement effectif.");
+    return this.plan(p,input.target,before,after,beforeReviews,afterReviews);
   }
   async prepareCreate(p:Principal,raw:z.infer<typeof workCreate>){
     this.authorize(p);const input=workCreate.parse(raw);const target:Target={kind:input.kind,id:input.id};
@@ -222,7 +244,7 @@ export class WorkEditorialService {
     const after=createRow(target,input);
     const identity=(r:Row)=>{const copy={...r};delete copy.id;return stableJson(copy);};
     if(list(data[target.kind]).some(r=>identity(r)===identity(after)))throw new EditorialError("duplicate","Élément identique déjà présent.",409);
-    return this.plan(p,target,null,after);
+    return this.plan(p,target,null,after,{},updateReviews(target,{},after,input.changes));
   }
   async commit(p:Principal,raw:z.infer<typeof workCommit>){
     this.authorize(p);const args=workCommit.parse(raw);
@@ -235,14 +257,14 @@ export class WorkEditorialService {
     const plan=(await this.store.read<Plan>("editorial-work-plan-"+args.planId))?.value;
     if(!plan||plan.clientId!==p.clientId||plan.expiresAt<Date.now())throw new EditorialError("plan_expired","Plan expiré ou non autorisé.",409);
     if(plan.restore)requireScope(p,"editorial:restore");
-    if(plan.contentSha256!==args.contentSha256||hash({target:plan.target,after:plan.after})!==args.contentSha256)throw new EditorialError("text_integrity","Empreinte invalide.",409);
+    if(plan.contentSha256!==args.contentSha256||hash({target:plan.target,after:plan.after,afterReviews:plan.afterReviews})!==args.contentSha256)throw new EditorialError("text_integrity","Empreinte invalide.",409);
     const before=getRow(asData(current.value.data),plan.target);
-    if(hash(before)!==plan.beforeVersion)throw new EditorialError("version_conflict","Élément Work modifié depuis la préparation.",409);
+    if(hash(before)!==plan.beforeVersion||stableJson(reviewsFor(current.value,plan.target))!==stableJson(plan.beforeReviews))throw new EditorialError("version_conflict","Élément Work modifié depuis la préparation.",409);
     const backupId=randomUUID();
-    await this.store.write("editorial-work-backup-"+backupId,{target:plan.target,before,snapshot:current.value,afterVersion:hash(plan.after)} satisfies Backup,null);
+    await this.store.write("editorial-work-backup-"+backupId,{target:plan.target,before,snapshot:current.value,afterVersion:hash(plan.after),beforeReviews:plan.beforeReviews} satisfies Backup,null);
     const receipt:Receipt={requestHash,target:plan.target,version:hash(plan.after),backupId,revision:current.value.revision+1};
     const data=replaceRow(asData(current.value.data),plan.target,plan.after) as unknown as StoredContent["data"];
-    const next:WorkStored={...current.value,data,revision:receipt.revision,savedAt:Date.now(),writeSeq:(current.value.writeSeq??0)+1,workEditorialReceipts:{...current.value.workEditorialReceipts,[key]:receipt}};
+    const next:WorkStored={...current.value,data,revision:receipt.revision,savedAt:Date.now(),writeSeq:(current.value.writeSeq??0)+1,workEditorialReceipts:{...current.value.workEditorialReceipts,[key]:receipt},workEditorialReviews:{...current.value.workEditorialReviews,[targetKey(plan.target)]:plan.afterReviews}};
     await this.store.write("portfolio",next,current.etag);this.invalidate();
     const saved=await this.current();
     return {...receipt,replayed:false,storageVerified:hash(getRow(asData(saved.value.data),plan.target))===receipt.version};
@@ -253,7 +275,7 @@ export class WorkEditorialService {
     if(!backup)throw new EditorialError("not_found","Sauvegarde Work introuvable.",404);
     const current=await this.current();const before=getRow(asData(current.value.data),backup.target);
     if(hash(before)!==args.expectedVersion)throw new EditorialError("version_conflict","Relire l’élément Work actuel.",409);
-    return this.plan(p,backup.target,before,backup.before,true);
+    return this.plan(p,backup.target,before,backup.before,reviewsFor(current.value,backup.target),backup.beforeReviews,true);
   }
   async verify(p:Principal,args:{target:Target;expectedVersion:string},readPublic:()=>Promise<unknown>){
     requireScope(p,"editorial:read");const current=await this.current();const saved={version:hash(getRow(asData(current.value.data),args.target))};
