@@ -82,6 +82,7 @@ export function previewFromPublication(
     url: `${SITE_ORIGIN}/${kind}/${post.id}`,
     host,
     title: title || host,
+    subtitle: subtitle.slice(0, 240),
     description: (subtitle || excerpt).slice(0, 240),
     // A card shows a real, explicitly assigned cover only. Inline photos and
     // video stills are article media, not substitutes for a missing cover.

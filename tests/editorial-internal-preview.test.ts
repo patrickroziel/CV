@@ -267,3 +267,12 @@ test("compact recognition still refuses prose, quotes, essays, external notes an
   assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", `<p><a href="${href}">Essais — Comprendre les relations humaines en taillant des arbres</a></p>`, [{ ...coolEssay, visible: false }]), null);
   assert.equal(legacyInternalPublicationPost("Couper ce qui nous empêche de grandir", `<p><a href="${href}">Essais — Comprendre les relations humaines en taillant des arbres</a></p>`, [{ ...coolEssay, contentHidden: true }]), null);
 });
+
+
+test("compact cards use a genuine localized subtitle, never a body excerpt", () => {
+  const post = { ...air, articleSubtitle: { fr: "Sous-titre", en: "Subtitle" }, subtitle: "", description: "<p>Body excerpt.</p>" } as unknown as SocialPost;
+  assert.equal(previewFromPublication(post, "en").subtitle, "Subtitle");
+  const withoutSubtitle = previewFromPublication({ ...post, articleSubtitle: "", subtitle: "" }, "en");
+  assert.equal(withoutSubtitle.subtitle, "");
+  assert.ok(withoutSubtitle.description, "external previews retain their excerpt fallback");
+});
