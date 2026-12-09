@@ -14,10 +14,27 @@ const styleRules: Record<string,RegExp> = {
 };
 const escape = (s:string) => s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 
-function render(node:Node):string {
+type InternalCard = { title: string; subtitle: string; image: string };
+type ResolveInternalCard = (href: string) => InternalCard | null | undefined;
+
+function render(node:Node, resolveInternalCard?: ResolveInternalCard):string {
   if(node.type==="text")return escape(node.data);
   if(node.type!=="tag" || exclude.has(node.name))return "";
-  const content=node.children.map(render).join("");
+  if (resolveInternalCard && node.name === "blockquote" && (node.attribs.class || "").split(/\s+/).includes("rich-link-card")) {
+    const anchor = node.children.find((child) => child.type === "tag" && child.name === "a");
+    const href = anchor?.type === "tag" ? safeHref(anchor.attribs.href || "") : null;
+    const card = href ? resolveInternalCard(href) : undefined;
+    if (card === null) return "";
+    if (card && href) {
+      const image = safeImageSrc(card.image);
+      return '<blockquote class="rich-link-card rich-link-card--internal"><a href="' + escape(href) + '" aria-label="' + escape(card.title) + '">' +
+        (image ? '<img class="rich-link-card-img" src="' + escape(image) + '" alt="">' : "") +
+        '<span class="rich-link-card-copy"><span class="rich-link-card-title">' + escape(card.title) + '</span>' +
+        (card.subtitle ? '<span class="rich-link-card-desc">' + escape(card.subtitle) + '</span>' : "") +
+        '</span></a></blockquote>';
+    }
+  }
+  const content=node.children.map(child => render(child, resolveInternalCard)).join("");
   if(!tags.has(node.name))return content;
   const tag=node.name==="font"?"span":node.name;
   const a=node.attribs,attrs:Record<string,string>={};
@@ -41,8 +58,8 @@ function render(node:Node):string {
 }
 
 /** Make the same safe, balanced markup before and after hydration. */
-export function publicRichText(html:string) {
-  return parseDocument(html).children.map(render).join("");
+export function publicRichText(html:string, resolveInternalCard?: ResolveInternalCard) {
+  return parseDocument(html).children.map(node => render(node, resolveInternalCard)).join("");
 }
 
 export function plainRichText(html:string) {

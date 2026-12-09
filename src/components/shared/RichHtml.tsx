@@ -45,44 +45,27 @@ function syncCardImage(anchor: HTMLAnchorElement, image: string) {
 function syncPublicationCard(card: HTMLElement, post: SocialPost, locale: "fr" | "en" | "pl" | "es", translate: (value: MaybeLocalized) => string) {
   const preview = previewFromPublication(post, locale, translate);
   const anchor = card.querySelector("a");
+  card.classList.add("rich-link-card--internal");
+  card.querySelectorAll(".rich-link-card-eyebrow, .rich-link-card-host, .rich-link-card-category, .rich-link-card-action").forEach((item) => item.remove());
   syncCardText(card.querySelector(".rich-link-card-title"), preview.title);
-  let host = card.querySelector<HTMLElement>(".rich-link-card-host");
   const copy = card.querySelector<HTMLElement>(".rich-link-card-copy");
-  let eyebrow = card.querySelector<HTMLElement>(".rich-link-card-eyebrow");
-  if (!eyebrow && host && copy) {
-    eyebrow = document.createElement("span");
-    eyebrow.className = "rich-link-card-eyebrow";
-    copy.insertBefore(eyebrow, host);
-    eyebrow.appendChild(host);
-  }
-  if (host) {
-    syncCardText(host, preview.host);
-    host.setAttribute("translate", "no");
-  }
-  if (eyebrow) {
-    let category = eyebrow.querySelector<HTMLElement>(".rich-link-card-category");
-    if (!category) {
-      category = document.createElement("span");
-      category.className = "rich-link-card-category";
-      eyebrow.appendChild(category);
-    }
-    syncCardText(category, translate(preview.category));
-  }
   let desc = card.querySelector(".rich-link-card-desc");
-  if (!preview.description) {
-    if (preview.teaser && desc) desc.textContent = "";
+  if (!preview.subtitle) {
+    desc?.remove();
   } else {
-    if (!desc) {
-      if (copy) {
-        desc = document.createElement("span");
-        desc.className = "rich-link-card-desc";
-        copy.appendChild(desc);
-      }
+    if (!desc && copy) {
+      desc = document.createElement("span");
+      desc.className = "rich-link-card-desc";
+      copy.appendChild(desc);
     }
-    syncCardText(desc, preview.description);
+    syncCardText(desc, preview.subtitle);
   }
-  if (anchor) syncCardImage(anchor, preview.image);
-  ensureCardAction(card, publicationReadLabel(locale, preview.universe));
+  if (anchor) {
+    anchor.removeAttribute("target");
+    anchor.removeAttribute("rel");
+    anchor.setAttribute("aria-label", preview.title);
+    syncCardImage(anchor, preview.image);
+  }
 }
 
 function ensureCardAction(card: HTMLElement, label = "Lire la publication") {
@@ -136,17 +119,27 @@ export function RichHtml({
     [html, isHtml]
   );
   const language=useEditionLanguage();
+  const portfolio = useOptionalPortfolio();
+  const posts = portfolio?.data.socialPosts;
+  const resolveText = portfolio?.l;
+  const currentLocale = portfolio?.locale;
+  const editing = portfolio?.editMode;
   const safe = useMemo(
-    () => (isHtml ? shrinkHostedImages(publicRichText(body)).replace(/(<a\s[^>]*?\bhref=")([^"]+)(")/gi, (whole,prefix:string,href:string,suffix:string)=>{
+    () => (isHtml ? shrinkHostedImages(publicRichText(body, (href) => {
+      const ref = internalPublicationRef(href);
+      if (!ref || ref.kind === "ghost" || !posts || !resolveText) return undefined;
+      const post = posts.find((item) => item.id === ref.id && item.visible !== false && (ref.kind === "air" ? item.universe === "air" : item.universe !== "air"));
+      if (!post) return editing ? undefined : null;
+      return previewFromPublication(post, currentLocale, resolveText);
+    })).replace(/(<a\s[^>]*?\bhref=")([^"]+)(")/gi, (whole,prefix:string,href:string,suffix:string)=>{
       if(!href.startsWith("/") && !href.startsWith(SITE_ORIGIN+"/") && !href.startsWith("https://www.patrickroziel.com/"))return whole;
       const url=new URL(href.replaceAll("&amp;","&"),SITE_ORIGIN);
       if(![SITE_ORIGIN,"https://www.patrickroziel.com"].includes(url.origin))return whole;
       return prefix+languageUrl(url.pathname+url.search+url.hash,language).replaceAll("&","&amp;").replaceAll('"',"&quot;")+suffix;
     }) : body),
-    [body, isHtml, language]
+    [body, isHtml, language, posts, resolveText, currentLocale, editing]
   );
   const rootRef = useRef<HTMLElement>(null);
-  const portfolio = useOptionalPortfolio();
   const portfolioRef = useRef(portfolio);
   portfolioRef.current = portfolio;
   const ghostKey = (portfolio?.data.ghostPages ?? [])
@@ -155,7 +148,7 @@ export function RichHtml({
   const publicationKey = (portfolio?.data.socialPosts ?? [])
     .map((post) => {
       const title = getL(post.title,portfolio?.locale);
-      const subtitle = getL(post.subtitle,portfolio?.locale);
+      const subtitle = getL(post.articleSubtitle,portfolio?.locale) || getL(post.subtitle,portfolio?.locale);
       const description = getL(post.description,portfolio?.locale);
       return `${post.id}:${post.visible === false ? 0 : 1}:${post.contentHidden ? 1 : 0}:${post.bookCoverUrl ?? ""}:${post.universe ?? ""}:${post.category ?? ""}:${title.slice(0, 48)}:${subtitle.slice(0, 24)}:${description.length}`;
     })

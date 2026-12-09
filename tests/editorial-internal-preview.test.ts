@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { publicRichText } from "../src/lib/public-rich-text";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolveLinkPreview } from "../src/lib/server/link-preview";
@@ -275,4 +276,18 @@ test("compact cards use a genuine localized subtitle, never a body excerpt", () 
   const withoutSubtitle = previewFromPublication({ ...post, articleSubtitle: "", subtitle: "" }, "en");
   assert.equal(withoutSubtitle.subtitle, "");
   assert.ok(withoutSubtitle.description, "external previews retain their excerpt fallback");
+});
+
+
+test("stored internal rich cards are compact before hydration, without changing external cards", () => {
+  const saved = '<blockquote class="rich-link-card"><a href="/notes/abcdefgh" target="_blank"><span class="rich-link-card-copy"><span class="rich-link-card-host">Notes · Réflexions humaines</span><span class="rich-link-card-title">Old title</span><span class="rich-link-card-desc">Old excerpt</span><span class="rich-link-card-action">Lire la publication</span></span></a></blockquote>';
+  const external = saved.replace("/notes/abcdefgh", "https://example.com");
+  const resolver = (href: string) => href.startsWith("/notes/") ? { title: "Current title", subtitle: "Current subtitle", image: "" } : undefined;
+  const html = publicRichText(saved, resolver);
+  assert.match(html, /rich-link-card--internal/);
+  assert.match(html, /Current title/);
+  assert.match(html, /Current subtitle/);
+  assert.doesNotMatch(html, /Réflexions humaines|Old excerpt|rich-link-card-action|target=/);
+  assert.equal(publicRichText(external, resolver), publicRichText(external));
+  assert.equal(publicRichText(saved, () => null), "");
 });
