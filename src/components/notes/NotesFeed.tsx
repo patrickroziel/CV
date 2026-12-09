@@ -5,7 +5,6 @@ import { useMemo, useState, Fragment } from "react";
 import Link from "@/components/i18n/EditionLink";
 import { BookOpen, Eye, Library, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
 import { SectionHeading } from "@/components/layout/SectionHeading";
-import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
 import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -170,7 +169,6 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
               );
             })}
           </nav>
-          <UniversesWidget current="notes" />
         </div>
         <div className="mt-3 md:hidden" onMouseLeave={() => setBookMenuOpen(false)}>
           <nav aria-label={ui("Catégories")} className="section-menu-bar">
