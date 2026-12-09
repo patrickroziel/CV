@@ -3050,13 +3050,17 @@ html[data-universe="portfolio"] .universe-rail {
 }
 .section-menu-bar::-webkit-scrollbar { display: none; }
 .scope-menu {
-  flex-wrap: wrap;
-  justify-content: center;
-  overflow: visible;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
   border-color: rgba(186, 230, 253, 0.2);
   background: rgba(8, 21, 39, 0.72);
-  border-radius: 1.25rem;
+  border-radius: 999px;
   gap: 0.15rem;
+}
+@media (min-width: 768px) {
+  .scope-menu { overflow: visible; scroll-snap-type: none; border-radius: 1.25rem; }
 }
 @media (min-width: 768px) {
   .universe-rail {

@@ -2,8 +2,11 @@
 
 import Link from "@/components/i18n/EditionLink";
 import { usePublicPathname } from "@/components/i18n/EditionLink";
+import { Compass, Film, Music2, Network, Tv } from "lucide-react";
 import { getL } from "@/lib/i18n-content";
 import { scopeCopy, scopeRubrics, scopeViewPath, type ScopeCatalog, type ScopeView } from "@/lib/scope";
+
+const rubricIcons = {experiences:Compass,"power-influence":Network,films:Film,series:Tv,"music-videos":Music2};
 
 export function ScopeNavigation({locale}:{catalog:ScopeCatalog;locale:"en"|"fr"}) {
   const path=usePublicPathname();
@@ -12,9 +15,11 @@ export function ScopeNavigation({locale}:{catalog:ScopeCatalog;locale:"en"|"fr"}
     {scopeRubrics.map(rubric=>{
       const href=scopeViewPath({rubric});
       const active=path===href;
+      const Icon=rubricIcons[rubric];
       return <Link key={rubric} href={active?"/air":href} aria-current={active?"page":undefined}
-        className={`inline-flex min-h-9 items-center rounded-full px-3 py-1.5 text-[13px] transition-colors md:w-full md:rounded-xl md:px-2.5 md:py-2 md:text-left md:text-sm ${active?"bg-white/15 text-white":"text-white/75 hover:bg-white/10 hover:text-white"}`}>
-        {copy[rubric]}
+        className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors md:w-full md:rounded-xl md:px-2.5 md:py-2 md:text-left md:text-sm ${active?"bg-white/15 text-white":"text-white/75 hover:bg-white/10 hover:text-white"}`}>
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-sky-200/85"/>
+        <span>{copy[rubric]}</span>
       </Link>;
     })}
   </nav>;
