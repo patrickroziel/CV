@@ -1,5 +1,7 @@
 "use client";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
+import { parseDocument } from "htmlparser2";
+import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import type { InlinePostMedia } from "@/lib/types";
 import { getL } from "@/lib/i18n-content";
 import { normalizeInlinePostMedia } from "@/lib/post-inline-media";
@@ -32,7 +34,27 @@ function inkClass(className?: string) {
   return className ? `article-ink ${className}` : "article-ink";
 }
 
-type Segment = { html: string } | { mediaId: string };
+type Segment = { html: string } | { mediaId: string } | { recommendation: true };
+
+/** Pick a natural break near the midpoint without splitting an HTML element. */
+function recommendationOffset(body: string, isMarkup: boolean): number {
+  const nearest = (offsets: number[]) =>
+    offsets.reduce((best, offset) => Math.abs(offset - body.length / 2) < Math.abs(best - body.length / 2) ? offset : best);
+  if (!isMarkup) {
+    const offsets = [...body.matchAll(/\n\s*\n/g)].map(match => (match.index ?? 0) + match[0].length)
+      .filter(offset => body.slice(0, offset).trim() && body.slice(offset).trim());
+    return offsets.length ? nearest(offsets) : body.length;
+  }
+  const nodes = parseDocument(body, { withStartIndices: true }).children;
+  const blocks = nodes.flatMap(node => {
+    if (node.type !== "tag" || node.startIndex == null || node.startIndex <= 0 ||
+        !body.slice(0, node.startIndex).trim() || !body.slice(node.startIndex).trim()) return [];
+    return [{ name: node.name, offset: node.startIndex }];
+  });
+  const headings = blocks.filter(block => /^h[23]$/.test(block.name)).map(block => block.offset);
+  const paragraphs = blocks.filter(block => /^(p|div|blockquote|ul|ol|figure)$/.test(block.name)).map(block => block.offset);
+  return headings.length ? nearest(headings) : paragraphs.length ? nearest(paragraphs) : body.length;
+}
 function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string }) {
   const ui = useEditionCopy();
   if (item.type === "text") {
@@ -64,8 +86,8 @@ function isEditorialPreview(item: InlinePostMedia | undefined, posts: Parameters
 
 const MEDIA_BLOCK = /<p>\s*\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]\s*<\/p>|\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]/g;
 
-export function PostRichBody({ html, inlineMedia, title, className }: {
-  html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string;
+export function PostRichBody({ html, inlineMedia, title, className, recommendation = false }: {
+  html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string; recommendation?: boolean;
 }) {
   const ui = useEditionCopy();
   const portfolio = useOptionalPortfolio();
@@ -76,26 +98,40 @@ export function PostRichBody({ html, inlineMedia, title, className }: {
     isEditorialPreview(item, posts, locale, translate) ? "editorial-preview-slot min-w-0" : "min-w-0";
   const embeds = normalizeInlinePostMedia(inlineMedia);
   // Existing posts without inline media remain unchanged.
-  if (!embeds.length) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
+  if (!embeds.length && !recommendation) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
   const isMarkup = looksLikeHtml(html);
   const { body, lineHeight } = isMarkup ? extractRichSpacing(html) : { body: html, lineHeight: DEFAULT_LINE_HEIGHT };
   const segments: Segment[] = [];
   const located = new Set<string>();
+
+  const events: Array<{ start: number; end: number; segment: Segment }> = [];
+  if (embeds.length) {
+    for (const match of body.matchAll(MEDIA_BLOCK)) {
+      const start = match.index ?? 0;
+      const id = match[1] ?? match[2];
+      events.push({ start, end: start + match[0].length, segment: { mediaId: id } });
+      located.add(id);
+    }
+  }
+  if (recommendation) {
+    let offset = recommendationOffset(body, isMarkup);
+    const overlap = events.find(event => event.start < offset && offset < event.end);
+    if (overlap) offset = overlap.end;
+    events.push({ start: offset, end: offset, segment: { recommendation: true } });
+  }
+  events.sort((a, b) => a.start - b.start || a.end - b.end);
   let end = 0;
-  for (const match of body.matchAll(MEDIA_BLOCK)) {
-    const start = match.index ?? 0;
-    if (start > end) segments.push({ html: body.slice(end, start) });
-    const id = match[1] ?? match[2];
-    segments.push({ mediaId: id });
-    located.add(id);
-    end = start + match[0].length;
+  for (const event of events) {
+    if (event.start > end) segments.push({ html: body.slice(end, event.start) });
+    segments.push(event.segment);
+    end = event.end;
   }
   if (end < body.length) segments.push({ html: body.slice(end) });
   // The former editor (Oct 19) sometimes saved the media in inlineMedia but
   // rejected its position marker. Render these orphaned assets after the text,
   // rather than silently losing existing videos or photos.
   const unplaced = embeds.filter(media => !located.has(media.id));
-  if (!located.size) {
+  if (!located.size && !recommendation) {
     return <div className="min-w-0 space-y-5">
       <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />
       {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
@@ -105,6 +141,7 @@ export function PostRichBody({ html, inlineMedia, title, className }: {
   }
   return <div className="min-w-0 space-y-5">
     {segments.map((segment, i) => {
+      if ("recommendation" in segment) return <UniversesWidget key={i} current="air" />;
       if ("mediaId" in segment) {
         const item = embeds.find(media => media.id === segment.mediaId);
         return item ? <div key={i} className={slotClass(item)}><EmbeddedItem item={item} title={ui(title)} /></div> : null;

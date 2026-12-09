@@ -3,7 +3,7 @@ import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SectionHeading } from "@/components/layout/SectionHeading";
@@ -468,7 +468,6 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
               );
             })}
           </nav>
-          <UniversesWidget current="lights" />
         </div>
         <nav aria-label={ui("Filtres")} className="section-menu-bar mt-3 md:hidden">
           {FILTERS.map((entry) => {
@@ -514,10 +513,11 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
         <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-8 text-sm text-zinc-300">{ui(" Rien dans ce filtre pour l’instant. ")}</p>
       ) : (
         <ol className="grid gap-4">
-          {(focusId ? items.filter(item=>item.id===focusId) : visible).map((item) => {
+          {(focusId ? items.filter(item=>item.id===focusId) : visible).map((item, index) => {
             const face = item.kind === "image" || item.kind === "video" || item.kind === "instagram";
             return (
-              <li key={item.id} id={item.id} className="overflow-hidden rounded-2xl border border-white/12 bg-black/30">
+              <Fragment key={item.id}>
+              <li id={item.id} className="overflow-hidden rounded-2xl border border-white/12 bg-black/30">
                 {item.kind === "x" && item.mediaUrl ? (
                   <XEmbed url={item.mediaUrl} className="rounded-none border-0" />
                 ) : face && (
@@ -572,6 +572,8 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
                   </div>
                 </div>
               </li>
+              {!focusId && !editMode && index < visible.length - 1 && (index === 1 || (index > 1 && (index - 1) % 5 === 0) || (visible.length === 2 && index === 0)) && <li><UniversesWidget current="lights" /></li>}
+              </Fragment>
             );
           })}
         </ol>

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Layers } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
+import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
 import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
@@ -185,10 +186,10 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
       />
       <div id={bodyId} className="space-y-6 px-5 pb-5 sm:px-10 sm:pb-10">
         <ScopeArticleContext post={post}/>
-        {teaser ? <p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p> : <>
+        {teaser ? <><p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p>{!editMode && <UniversesWidget current="air" />}</> : <>
         <ArticlePartNav targetId={bodyId} />
         <FeaturedMedia media={post.featuredEmbed} title={ui(title)}/>
-        <PostRichBody html={stampPartAnchors(withNoteCalls(l(post.description),post.explanatoryNotes?.[locale] ?? [],post.id), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
+        <PostRichBody html={stampPartAnchors(withNoteCalls(l(post.description),post.explanatoryNotes?.[locale] ?? [],post.id), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} recommendation={!editMode} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
         </>}
         <PostActions postId={post.id} title={ui(title)} visible={post.visible!==false} sharePath="/air" comments dock />
         <p className="text-right text-xs tracking-wide text-white/45">{ui(teaser ? `${post.date} · ${TEASER_LABEL}` : post.date)}</p>

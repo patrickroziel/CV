@@ -202,6 +202,8 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             <button className="inline-flex items-center gap-1 text-xs text-red-300" onClick={()=>{if(window.confirm("Supprimer cet article AIR ?"))removeSocialPost(post.id)}}><Trash2 className="h-3.5 w-3.5"/>{ui(" Supprimer")}</button>
           </div>}
         </article>
+        {!editMode && index < visiblePosts.length - 1 && (index === 1 || (index > 1 && (index - 1) % 5 === 0)) && <UniversesWidget current="air" />}
+        {!editMode && visiblePosts.length === 2 && index === 0 && <UniversesWidget current="air" />}
         </Fragment>;
       })}
     </div> : <div className="air-surface rounded-2xl border p-10 text-center backdrop-blur-xl">
@@ -215,7 +217,6 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
         onSubmit={publish} onCancel={()=>{setCreateOpen(false);setEditing(null)}} submitLabel={editing?"Enregistrer":"Publier"} />
       </DialogContent>
     </Dialog>
-      <UniversesWidget current="air" />
     </section>
     <AirTagTicker
       tags={tags}
