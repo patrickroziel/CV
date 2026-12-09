@@ -4,7 +4,6 @@ import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import { useMemo, useState, Fragment } from "react";
 import Link from "@/components/i18n/EditionLink";
 import { BookOpen, Eye, Library, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
-import { SectionHeading } from "@/components/layout/SectionHeading";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
 import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -112,10 +111,8 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   return (
     <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
       <aside className="min-w-0">
-        <div className="universe-rail">
-          <SectionHeading title={ui("Notes")}>{ui(" Livre, musique, essais, réflexion humaine, spiritualité, symbolisme et fictions. ")}</SectionHeading>
-
-          <nav aria-label={ui("Catégories")} className="mt-7 hidden space-y-0.5 md:block">
+        <div className="universe-rail hidden md:block">
+          <nav aria-label={ui("Catégories")} className="space-y-0.5">
             {FILTERS.map((item) => {
               const active = item.id === scope;
               const Icon = item.icon;
@@ -186,7 +183,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
                   onMouseEnter={() => setBookMenuOpen(item.id === "Livre")}
                   onFocus={() => setBookMenuOpen(item.id === "Livre")}
                   className={[
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-colors",
+                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors",
                     active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
                   ].join(" ")}
                 >

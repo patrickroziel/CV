@@ -3046,9 +3046,14 @@ html[data-universe="portfolio"] .universe-rail {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 .section-menu-bar::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  .universe-rail { padding: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-universe="portfolio"] .universe-rail { border: 0; box-shadow: none; }
+}
 .scope-menu {
   flex-wrap: nowrap;
   justify-content: flex-start;

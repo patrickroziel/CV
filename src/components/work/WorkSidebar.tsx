@@ -7,8 +7,6 @@ import { WorkShare } from "@/components/work/WorkShare";
 import { Briefcase, Clapperboard, GraduationCap, Languages, LayoutGrid, Mail, Quote, Sparkles } from "lucide-react";
 import { DEFAULT_NAV, NAV_ITEM_META, type NavItemId } from "@/lib/types";
 import { stripHtml } from "@/lib/sanitize-html";
-import { SectionHeading } from "@/components/layout/SectionHeading";
-import { TipsLink } from "@/components/layout/SupportBar";
 import { HeroSection } from "@/components/sections/HeroSection";
 
 function sortExperiences<T extends { startDate: string; endDate?: string | null }>(list: T[]) {
@@ -80,22 +78,12 @@ export function WorkSidebar() {
   return (
     <div>
       {editMode ? <HeroSection editorOnly /> : null}
-      <div className="flex items-start justify-between gap-3 md:hidden">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-white">{ui("Work")}</h1>
-          <p className="mt-1 text-xs leading-snug text-white/70">{ui("Portfolio, parcours et compétences.")}</p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <TipsLink compact />
-          <WorkShare pill />
-        </div>
-      </div>
+      <div className="md:hidden"><WorkShare pill /></div>
       <div className="hidden md:block">
-        <SectionHeading title={ui("Work")}>{ui("Portfolio, parcours et compétences.")}</SectionHeading>
-        <div className="mt-3">
+        <div>
           <WorkShare pill />
         </div>
-        <nav aria-label={ui("Navigation Work")} className="mt-7 space-y-0.5">
+        <nav aria-label={ui("Navigation Work")} className="mt-3 space-y-0.5">
           {items.map((item) => {
             if (item.id !== "experience") {
               return <a key={item.id} href={item.href} className={row}><NavLabel id={item.id} label={ui(item.label)} /></a>;
@@ -168,7 +156,7 @@ export function WorkMenu() {
           <a
             key={item.id}
             href={item.href}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+            className="inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             onMouseEnter={() => setExperienceMenuOpen(item.id === "experience")}
             onFocus={() => setExperienceMenuOpen(item.id === "experience")}
           >
