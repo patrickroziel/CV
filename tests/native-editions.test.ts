@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {languageOfUrl,languageUrl} from "../src/lib/editions/urls";
@@ -29,4 +30,15 @@ test("display preserves article headings and emphasis with consistent plain exce
  const html='<p>One &amp; two</p><h2 id="part-1"><em>Three</em></h2>';
  assert.equal(plainRichText(html),"One & two\nThree");
  assert.equal(publicRichText(html),html);
+});
+
+
+test("public article pages do not display a redundant edition notice",()=>{
+  for(const path of ["../src/app/air/[id]/page.tsx","../src/app/notes/[id]/page.tsx"]){
+    const source=readFileSync(new URL(path,import.meta.url),"utf8");
+    assert.doesNotMatch(source,/EditionNotice|Read the French original/);
+  }
+  const notice=readFileSync(new URL("../src/components/i18n/EditionNotice.tsx",import.meta.url),"utf8");
+  assert.match(notice,/return null/);
+  assert.doesNotMatch(notice,/Read the French original/);
 });
