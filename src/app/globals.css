@@ -3610,18 +3610,18 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 }
 
 /* Compact in-article internal publication cards; external previews stay unchanged. */
-.rich-link-card.rich-link-card--internal {
+.rich-link-card:is(.rich-link-card--internal, .rich-link-card--standalone) {
   margin: 0.6rem 0 !important;
   border-radius: 0.75rem !important;
 }
-.rich-link-card.rich-link-card--internal > a {
+.rich-link-card:is(.rich-link-card--internal, .rich-link-card--standalone) > a {
   display: flex;
   gap: 0.55rem;
   min-height: 0;
   padding: 0.45rem 0.55rem;
   line-height: 1.25 !important;
 }
-.rich-link-card.rich-link-card--internal .rich-link-card-img {
+.rich-link-card:is(.rich-link-card--internal, .rich-link-card--standalone) .rich-link-card-img {
   width: 3rem;
   height: 3rem;
   flex: 0 0 3rem;
@@ -3629,17 +3629,20 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   border-radius: 0.45rem;
   object-fit: cover;
 }
-.rich-link-card.rich-link-card--internal .rich-link-card-copy {
+.rich-link-card:is(.rich-link-card--internal, .rich-link-card--standalone) .rich-link-card-copy {
   gap: 0.14rem;
 }
-.rich-link-card.rich-link-card--internal .rich-link-card-title {
+.rich-link-card:is(.rich-link-card--internal, .rich-link-card--standalone) .rich-link-card-title {
   font-size: 0.9rem !important;
   line-height: 1.25 !important;
   overflow-wrap: anywhere;
 }
-.rich-link-card.rich-link-card--internal .rich-link-card-desc {
+.rich-link-card:is(.rich-link-card--internal, .rich-link-card--standalone) .rich-link-card-desc {
   font-size: 0.75rem !important;
   line-height: 1.25 !important;
   -webkit-line-clamp: 1;
   overflow-wrap: anywhere;
 }
+
+/* Editorial links embedded in prose wrap at words, not at every character. */
+.article-ink a:not(.rich-link-card a) { word-break: normal !important; overflow-wrap: anywhere; }

@@ -131,13 +131,13 @@ export function RichHtml({
       const post = posts.find((item) => item.id === ref.id && item.visible !== false && (ref.kind === "air" ? item.universe === "air" : item.universe !== "air"));
       if (!post) return editing ? undefined : null;
       return previewFromPublication(post, currentLocale, resolveText);
-    })).replace(/(<a\s[^>]*?\bhref=")([^"]+)(")/gi, (whole,prefix:string,href:string,suffix:string)=>{
+    }, Tag === "div")).replace(/(<a\s[^>]*?\bhref=")([^"]+)(")/gi, (whole,prefix:string,href:string,suffix:string)=>{
       if(!href.startsWith("/") && !href.startsWith(SITE_ORIGIN+"/") && !href.startsWith("https://www.patrickroziel.com/"))return whole;
       const url=new URL(href.replaceAll("&amp;","&"),SITE_ORIGIN);
       if(![SITE_ORIGIN,"https://www.patrickroziel.com"].includes(url.origin))return whole;
       return prefix+languageUrl(url.pathname+url.search+url.hash,language).replaceAll("&","&amp;").replaceAll('"',"&quot;")+suffix;
     }) : body),
-    [body, isHtml, language, posts, resolveText, currentLocale, editing]
+    [body, isHtml, language, posts, resolveText, currentLocale, editing, Tag]
   );
   const rootRef = useRef<HTMLElement>(null);
   const portfolioRef = useRef(portfolio);
@@ -177,7 +177,7 @@ export function RichHtml({
           card.remove();
           return;
         }
-      } else {
+      } else if (!card.classList.contains("rich-link-card--standalone")) {
         ensureCardAction(card, publicationReadLabel(current.locale));
       }
     });

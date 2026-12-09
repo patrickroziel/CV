@@ -291,3 +291,25 @@ test("stored internal rich cards are compact before hydration, without changing 
   assert.equal(publicRichText(external, resolver), publicRichText(external));
   assert.equal(publicRichText(saved, () => null), "");
 });
+
+
+test("autonomous references become compact cards, but prose, footnotes and headings do not", () => {
+  const resolve = (href: string) => href.startsWith("/air/") ? {title:"Current title",subtitle:"Current subtitle",image:""} : undefined;
+  const standalone = '<p><em>Related reading: <a href="/air/abcdefgh">Old title — Episode 8 (including the swimming pool dispute)</a>.</em></p>';
+  const html = publicRichText(standalone,resolve);
+  assert.match(html,/rich-link-card--internal/);
+  assert.match(html,/Current title/);
+  assert.match(html,/Current subtitle/);
+  assert.match(html,/including the swimming pool dispute/);
+  assert.doesNotMatch(html,/Related reading:|Old title/);
+  assert.match(publicRichText('<p>À lire aussi : <a href="/air/abcdefgh">Titre</a>.</p>',resolve),/rich-link-card--internal/);
+  assert.match(publicRichText('<a href="/air/abcdefgh">Titre</a>',resolve),/rich-link-card--internal/);
+  const external = publicRichText('<p><a href="https://example.com/report">Official report</a></p>',resolve);
+  assert.match(external,/rich-link-card--standalone/);
+  assert.match(external,/Official report/);
+  assert.match(external,/example\.com/);
+  for (const prose of ['<p>Read the <a href="/air/abcdefgh">report</a> for further details.</p>','<p>See <a href="/air/abcdefgh">this report</a> and <a href="/air/other">another one</a>.</p>','<p><a href="#section">Section</a></p>','<h2><a href="/air/abcdefgh">Heading</a></h2>','<p><a href="mailto:test@example.com">Contact</a></p>']) {
+    assert.equal(publicRichText(prose,resolve),publicRichText(prose));
+  }
+  assert.equal(publicRichText(standalone,()=>null),"");
+});

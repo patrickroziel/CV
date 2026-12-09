@@ -1,5 +1,5 @@
 import { parseDocument } from "htmlparser2";
-import { safeHref, safeImageSrc } from "./safe-href";
+import { hostLabel, safeHref, safeImageSrc } from "./safe-href";
 
 type Node = ReturnType<typeof parseDocument>["children"][number];
 const tags = new Set("b strong i em br p span div font u ul ol li blockquote h1 h2 h3 a img sup".split(" "));
@@ -17,7 +17,63 @@ const escape = (s:string) => s.replaceAll("&","&amp;").replaceAll("<","&lt;").re
 type InternalCard = { title: string; subtitle: string; image: string };
 type ResolveInternalCard = (href: string) => InternalCard | null | undefined;
 
-function render(node:Node, resolveInternalCard?: ResolveInternalCard):string {
+// Standalone editorial references are identified structurally, not by their URL alone.
+// A normal sentence containing a link, a footnote, or a heading is not a card.
+const inlineFormatting = new Set(["b","strong","i","em","span","font","u"]);
+const referencePrefix = /^(?:(?:related reading|read also|see also|further reading|recommended reading|read more|related article|à lire(?: aussi| également)?|a lire(?: aussi| egalement)?|voir aussi|lecture(?: complémentaire| associée)?|pour aller plus loin|lire aussi|czytaj też|zobacz też|lectura relacionada|leer también|véase también)\s*[:：–—-]?\s*)?$/iu;
+function standaloneReference(nodes:Node[]) {
+  let link: {href:string;label:string} | undefined;
+  let before="", after="";
+  function collectText(n:Node):string|null {
+    if(n.type==="text") return n.data;
+    if(n.type!=="tag" || !inlineFormatting.has(n.name)) return null;
+    const parts=n.children.map(collectText);
+    return parts.some(p=>p===null)?null:parts.join("");
+  }
+  function visit(n:Node):boolean {
+    if(n.type==="text"){if(link)after+=n.data;else before+=n.data;return true;}
+    if(n.type!=="tag")return n.type==="comment";
+    if(n.name==="br"){if(link)after+=" ";else before+=" ";return true;}
+    if(n.name==="a"){
+      if(link || n.attribs.id || (n.attribs.class||"").includes("explanatory-note-call"))return false;
+      const href=safeHref(n.attribs.href||"");
+      if(!href || !/^(?:https?:\/\/|\/(?!\/))/i.test(href))return false;
+      const parts=n.children.map(collectText);
+      if(parts.some(p=>p===null))return false;
+      const label=parts.join("").replace(/\s+/g," ").trim();
+      if(!label)return false;
+      link={href,label};return true;
+    }
+    return inlineFormatting.has(n.name) && n.children.every(visit);
+  }
+  if(!nodes.every(visit) || !link || !referencePrefix.test(before.replace(/\s+/g," ").trim()) || !/^[\s.!?。]*$/.test(after))return null;
+  return link;
+}
+
+function compactCard(href:string, card:InternalCard, internal:boolean) {
+  const image=safeImageSrc(card.image);
+  return '<blockquote class="rich-link-card '+(internal?"rich-link-card--internal":"rich-link-card--standalone")+'"><a href="'+escape(href)+'" aria-label="'+escape(card.title)+'">'+
+    (image?'<img class="rich-link-card-img" src="'+escape(image)+'" alt="">':"")+
+    '<span class="rich-link-card-copy"><span class="rich-link-card-title">'+escape(card.title)+'</span>'+
+    (card.subtitle?'<span class="rich-link-card-desc">'+escape(card.subtitle)+'</span>':"")+
+    '</span></a></blockquote>';
+}
+
+function renderStandalone(nodes:Node[], resolveInternalCard:ResolveInternalCard) {
+  const ref=standaloneReference(nodes);
+  if(!ref)return undefined;
+  const card=resolveInternalCard(ref.href);
+  if(card===null)return "";
+  if(card) {
+    // Preserve explicit, useful author annotations rather than replacing them with metadata.
+    const annotation=ref.label.match(/\s+(\((?:including|notamment|dont|y compris|avec notamment|including in particular)\b[^()]+\))\s*$/iu)?.[1];
+    return compactCard(ref.href,card,true)+(annotation?'<p><em>'+escape(annotation)+'</em></p>':"");
+  }
+  const domain=/^https?:\/\//i.test(ref.href)?hostLabel(ref.href):"";
+  return compactCard(ref.href,{title:ref.label,subtitle:domain && !ref.label.includes(domain)?domain:"",image:""},false);
+}
+
+function render(node:Node, resolveInternalCard?: ResolveInternalCard, convertStandalone = true):string {
   if(node.type==="text")return escape(node.data);
   if(node.type!=="tag" || exclude.has(node.name))return "";
   if (resolveInternalCard && node.name === "blockquote" && (node.attribs.class || "").split(/\s+/).includes("rich-link-card")) {
@@ -25,16 +81,15 @@ function render(node:Node, resolveInternalCard?: ResolveInternalCard):string {
     const href = anchor?.type === "tag" ? safeHref(anchor.attribs.href || "") : null;
     const card = href ? resolveInternalCard(href) : undefined;
     if (card === null) return "";
-    if (card && href) {
-      const image = safeImageSrc(card.image);
-      return '<blockquote class="rich-link-card rich-link-card--internal"><a href="' + escape(href) + '" aria-label="' + escape(card.title) + '">' +
-        (image ? '<img class="rich-link-card-img" src="' + escape(image) + '" alt="">' : "") +
-        '<span class="rich-link-card-copy"><span class="rich-link-card-title">' + escape(card.title) + '</span>' +
-        (card.subtitle ? '<span class="rich-link-card-desc">' + escape(card.subtitle) + '</span>' : "") +
-        '</span></a></blockquote>';
-    }
+    if (card && href) return compactCard(href,card,true);
+    // Saved external and ghost cards retain their original presentation.
+    resolveInternalCard=undefined;
   }
-  const content=node.children.map(child => render(child, resolveInternalCard)).join("");
+  if(convertStandalone && resolveInternalCard && (node.name==="p" || node.name==="div")){
+    const card=renderStandalone(node.children,resolveInternalCard);
+    if(card!==undefined)return card;
+  }
+  const content=node.children.map(child => render(child, resolveInternalCard, convertStandalone)).join("");
   if(!tags.has(node.name))return content;
   const tag=node.name==="font"?"span":node.name;
   const a=node.attribs,attrs:Record<string,string>={};
@@ -58,8 +113,13 @@ function render(node:Node, resolveInternalCard?: ResolveInternalCard):string {
 }
 
 /** Make the same safe, balanced markup before and after hydration. */
-export function publicRichText(html:string, resolveInternalCard?: ResolveInternalCard) {
-  return parseDocument(html).children.map(node => render(node, resolveInternalCard)).join("");
+export function publicRichText(html:string, resolveInternalCard?: ResolveInternalCard, convertStandalone = true) {
+  const nodes=parseDocument(html).children;
+  if(convertStandalone && resolveInternalCard){
+    const card=renderStandalone(nodes,resolveInternalCard);
+    if(card!==undefined)return card;
+  }
+  return nodes.map(node => render(node, resolveInternalCard, convertStandalone)).join("");
 }
 
 export function plainRichText(html:string) {

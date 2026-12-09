@@ -25,13 +25,11 @@ import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { stampPartHeadings } from "@/lib/article-parts";
 import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, airNoticeHtml } from "@/lib/air-notices";
-import { scopeSeriesLabel } from "@/lib/scope";
 import type { SocialPost } from "@/lib/types";
 
 const FORCE_WHITE_ARTICLE = "adbaf437-0909-4347-a846-7910e702b954";
 
-function ArticleCover({ sources, videoUrl, seriesLabel }: { sources: string[]; videoUrl?: string | null; seriesLabel?: string }) {
-  const ui = useEditionCopy();
+function ArticleCover({ sources, videoUrl }: { sources: string[]; videoUrl?: string | null }) {
   const [index, setIndex] = useState(0);
   const src = sources[index];
   const motion = videoUrl?.trim() || "";
@@ -53,11 +51,6 @@ function ArticleCover({ sources, videoUrl, seriesLabel }: { sources: string[]; v
             onError={() => setIndex((current) => current + 1)}
           />
         )}
-        {seriesLabel ? (
-          <div className="air-cover-series">
-            <AirSeriesLine label={ui(seriesLabel)} />
-          </div>
-        ) : null}
       </div>
     </div>
   );
@@ -136,7 +129,6 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const title = l(post.title);
   
   const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
-  const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, locale === "en" ? "en" : "fr");
   const bodyId = `air-body-${post.id}`;
   const teaser = isTeaserPost(post);
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
@@ -166,15 +158,10 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         <div className="overflow-hidden rounded-t-[1.35rem]">
           <div className="relative aspect-[3/2] sm:aspect-[16/9] lg:aspect-[16/7]">
             <WorkInProgress className="blob-wip--fill" />
-            {seriesLabel ? (
-              <div className="air-cover-series">
-                <AirSeriesLine label={ui(seriesLabel)} />
-              </div>
-            ) : null}
           </div>
         </div>
       ) : (
-        <ArticleCover sources={getNoteSharePhotos(post)} videoUrl={coverMotionUrl(post)} seriesLabel={seriesLabel} />
+        <ArticleCover sources={getNoteSharePhotos(post)} videoUrl={coverMotionUrl(post)} />
       )}
       {showNotices && (
         <RichHtml html={airNoticeHtml(post.noticeIntro, AIR_NOTICE_INTRO, locale)} lockLineHeight={1.45} className="px-5 pt-4 italic editorial-notice text-[11px] leading-4 text-white/70 sm:px-10" />
