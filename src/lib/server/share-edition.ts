@@ -1,4 +1,4 @@
-import { getScopeCatalog, inScopeView, scopeCopy, scopeRubricOf, scopeViewEntry, scopeViewForPath } from "@/lib/scope";
+import { getScopeCatalog, inScopeView, powerInfluenceDescription, scopeCopy, scopeRubricOf, scopeViewEntry, scopeViewForPath } from "@/lib/scope";
 import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
@@ -35,7 +35,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
   if(scopeView){
     const entry=scopeViewEntry(scopeView,getScopeCatalog((await editionData(locale)).scopeCatalog));
     if(!entry)return null;
-    return {kind:"air",path,title:plain(getL(entry.title,locale)),subtitle:plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView?scopeCopy[locale].title:""),description:plain(getL("description" in entry?entry.description:undefined,locale)) || plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView && scopeView.rubric==="music-videos"?scopeCopy[locale].musicDescription:scopeCopy[locale].description[0]),label:"Scope",photo:"coverUrl" in entry?entry.coverUrl:undefined};
+    return {kind:"air",path,title:plain(getL(entry.title,locale)),subtitle:plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)),description:plain(getL("description" in entry?entry.description:undefined,locale)) || plain(getL("subtitle" in entry?entry.subtitle:undefined,locale)) || ("rubric" in scopeView && scopeView.rubric==="power-influence"?powerInfluenceDescription[locale]:"rubric" in scopeView && scopeView.rubric==="music-videos"?scopeCopy[locale].musicDescription:scopeCopy[locale].description[0]),label:"Scope",photo:"coverUrl" in entry?entry.coverUrl:undefined};
   }
   const route=path.match(/^\/(notes|air|g|lights|projets|devis)\/([\w-]{1,180})$/);
   if(!route)return null;

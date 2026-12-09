@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getL } from "@/lib/i18n-content";
-import { scopeCopy, type ScopeCatalog, type ScopePlacement, type ScopeRubric } from "@/lib/scope";
+import { scopeCopy, scopeRubrics, type ScopeCatalog, type ScopePlacement, type ScopeRubric } from "@/lib/scope";
 
 const selectClass="min-h-10 w-full rounded-xl border border-white/15 bg-slate-950/70 px-3 text-sm text-white";
 
@@ -20,10 +20,10 @@ export function ScopePostFields({catalog,value,onChange,episode,onEpisode,legacy
           const rubricId=(event.target.value || null) as ScopeRubric|null;
           onChange({...value,rubricId,workId:null,collectionId:null,audiovisualReferences:[],spoilerWarning:rubricId?spoilerWarning:null,scopeNumbering:scopeNumbering==="auto"?"none":scopeNumbering});
         }}>
-          <option value="">Scope général</option><option value="films">Films</option><option value="series">Séries</option><option value="music-videos">Clips musicaux</option>
+          <option value="">Scope général</option>{scopeRubrics.map(id=><option key={id} value={id}>{scopeCopy.fr[id]}</option>)}
         </select>
       </label>
-      {rubricId&&<label className="grid gap-1 text-sm">Œuvre audiovisuelle <span className="text-xs text-zinc-400">Facultatif</span>
+      {(rubricId==="films"||rubricId==="series"||rubricId==="music-videos")&&<label className="grid gap-1 text-sm">Œuvre audiovisuelle <span className="text-xs text-zinc-400">Facultatif</span>
         <select className={selectClass} value={workId??""} onChange={event=>{
           const workId=event.target.value || null;
           onChange({...value,workId,collectionId:workId && selected?.workId && workId!==selected.workId?null:collectionId});

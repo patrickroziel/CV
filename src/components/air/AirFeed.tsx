@@ -138,8 +138,8 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
       </div>
     ) : null}
     <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3 pb-1 md:mb-8 md:gap-4 md:pb-2">
-      <div><h2 className="text-xl font-semibold tracking-tight text-white drop-shadow-sm md:text-3xl">{ui(activeTag ? `#${activeTag}` : "Articles & décryptages")}</h2>
-        {(view || activeTag || independentOnly) && <Link href="/air" className="mt-1 inline-block text-xs text-sky-200/85 underline underline-offset-4">{copy.all} ↗</Link>}
+      <div><h2 className={activeTag?"text-xl font-semibold tracking-tight text-white md:text-3xl":"sr-only"}>{ui(activeTag ? `#${activeTag}` : "Articles & décryptages")}</h2>
+        {(view || activeTag || independentOnly) && <Link href="/air" className="inline-block text-xs text-sky-200/85 underline underline-offset-4">{lang==="fr"?"Retour au fil général":"Back to all articles"} ↗</Link>}
       </div>
       {view && "rubric" in view && posts.length>0 && <button type="button" aria-pressed={independentOnly} onClick={()=>setIndependentOnly(value=>!value)} className="rounded-full border border-sky-200/20 bg-white/[0.07] px-3 py-1.5 text-sm hover:bg-white/15">{copy.independent}</button>}
       {editMode && <button onClick={()=>setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-sm text-white backdrop-blur-md"><FilePlus2 className="h-4 w-4"/>{ui("Nouvel article")}</button>}

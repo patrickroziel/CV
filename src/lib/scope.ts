@@ -1,7 +1,7 @@
 import { getL, type LocalizedString } from "@/lib/i18n-content";
 import type { SocialPost } from "@/lib/types";
 
-export const scopeRubrics = ["films", "series", "music-videos"] as const;
+export const scopeRubrics = ["experiences", "power-influence", "films", "series", "music-videos"] as const;
 export type ScopeRubric = (typeof scopeRubrics)[number];
 export type AudiovisualReference = { season?: number; episode?: number };
 export type ScopePlacement = {
@@ -25,6 +25,7 @@ export type ScopeCatalog = { works: AudiovisualWork[]; collections: ScopeCollect
 
 export const scopeCopy = {
   en: {
+    experiences: "Experiences", "power-influence": "Power & Influence",
     title: "Beyond the Screen", films: "Films", series: "TV Series", "music-videos": "Music Videos", all: "All articles",
     editorialSeries: "Editorial Series", musicDescription: "Music videos as a lens on visual storytelling, symbolism, cultural references and the dialogue between lyrics, music and images.",
     collections: "Collections", independent: "Standalone articles", works: "Works",
@@ -37,6 +38,7 @@ export const scopeCopy = {
     ],
   },
   fr: {
+    experiences: "Expériences", "power-influence": "Pouvoir & influence",
     title: "Au-delà de l’écran", films: "Films", series: "Séries", "music-videos": "Clips musicaux", all: "Tous les articles",
     editorialSeries: "Séries éditoriales", musicDescription: "Les clips musicaux comme supports d’analyse de la narration visuelle, des symboles, des références culturelles et du dialogue entre paroles, musique et images.",
     collections: "Collections", independent: "Articles indépendants", works: "Œuvres",
@@ -50,11 +52,16 @@ export const scopeCopy = {
   },
 } as const;
 
+export const powerInfluenceDescription = {
+  fr: "Explorer les mécanismes par lesquels les individus, les organisations, les institutions et les systèmes de croyances influencent nos perceptions, nos décisions et nos comportements. De la persuasion à la coercition, de la communication à la propagande, des relations interpersonnelles aux rapports de force géopolitiques, cette rubrique interroge les différentes formes de pouvoir, leurs usages, leurs dérives et leurs conséquences sur les libertés individuelles et collectives.",
+  en: "Exploring the mechanisms through which individuals, organisations, institutions and belief systems influence our perceptions, decisions and behaviours. From persuasion to coercion, from communication to propaganda, and from interpersonal relationships to geopolitical power dynamics, this section examines the different forms of power, their uses, their abuses and their consequences for individual and collective freedoms.",
+};
+
 export const initialScopeCatalog: ScopeCatalog = {
   works: [{id:"servant",rubricId:"series",title:{fr:"Servant",en:"Servant"}}],
   collections: [
-    {id:"france-desillusion",title:{fr:"La France, pays de la désillusion !",en:"France: The Land of Disillusionment!"}},
-    {id:"discours-influence",title:{fr:"Discours & influence : la fabrique de l'opinion",en:"Discourse & influence: how opinions are shaped"}},
+    {id:"france-desillusion",rubricId:"experiences",title:{fr:"La France, pays de la désillusion !",en:"France: The Land of Disillusionment!"}},
+    {id:"discours-influence",rubricId:"power-influence",title:{fr:"Discours & influence : la fabrique de l'opinion",en:"Discourse & influence: how opinions are shaped"}},
     {
       id:"servant",rubricId:"series",workId:"servant",
       title:{fr:"Servant — Anatomie d’une famille",en:"Servant — Anatomy of a Family"},
@@ -65,7 +72,11 @@ export const initialScopeCatalog: ScopeCatalog = {
 
 export function getScopeCatalog(value?:ScopeCatalog): ScopeCatalog {
   const catalog = value ?? initialScopeCatalog;
-  return { ...catalog, collections: catalog.collections.map(c => c.id === "france-desillusion" ? { ...c, title: { ...c.title, en: "France: The Land of Disillusionment!" } } : c) };
+  return { ...catalog, collections: catalog.collections.map(c => {
+    if(c.id === "france-desillusion") return { ...c, rubricId: "experiences" as const, title: { ...c.title, en: "France: The Land of Disillusionment!" } };
+    if(c.id === "discours-influence") return { ...c, rubricId: "power-influence" as const };
+    return c;
+  }) };
 }
 
 const legacyCollectionIds: Record<string,string> = {
@@ -93,8 +104,9 @@ export function scopeCollectionOf(post: Partial<Pick<SocialPost,"id"|"universe"|
   return legacyCollectionIds[name] ?? Object.keys(historicalMembers).find(id=>historicalMembers[id].includes(post.id??"")) ?? null;
 }
 
-export function scopeRubricOf(post: Pick<SocialPost,"rubricId"|"category">): ScopeRubric | null {
-  return post.rubricId ?? (post.category === "Films" ? "films" : post.category === "Séries" ? "series" : post.category === "Clips musicaux" ? "music-videos" : null);
+export function scopeRubricOf(post: Pick<SocialPost,"rubricId"|"category"> & Partial<Pick<SocialPost,"id"|"universe"|"collectionId"|"subtitle">>): ScopeRubric | null {
+  const collection=scopeCollectionOf(post);
+  return post.rubricId ?? (collection==="france-desillusion"?"experiences":collection==="discours-influence"?"power-influence":post.category === "Films" ? "films" : post.category === "Séries" ? "series" : post.category === "Clips musicaux" ? "music-videos" : null);
 }
 
 export function editorialNumber(episode?: string | null) {

@@ -4,9 +4,8 @@ import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Camera, Image, LayoutGrid, MessageSquareQuote, Play, Trash2, Type, X } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { SectionHeading } from "@/components/layout/SectionHeading";
 import { LightsIcon } from "@/components/layout/universe-icons";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { SectionDock } from "@/components/layout/SectionDock";
@@ -28,6 +27,7 @@ const FILTERS: { id: "all" | LightKind; label: string }[] = [
   { id: "x", label: "X" },
   { id: "instagram", label: "Instagram" },
 ];
+const FILTER_ICONS = { all: LayoutGrid, words: Type, quote: MessageSquareQuote, image: Image, video: Play, x: X, instagram: Camera };
 
 const RATIOS: { id: LightRatio; label: string }[] = [
   { id: "original", label: "Original" },
@@ -446,9 +446,8 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
   return (
     <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
       <aside className="min-w-0">
-        <div className="universe-rail">
-          <SectionHeading title={ui("Lights")}>{ui("Citations, images, vidéos et posts.")}</SectionHeading>
-          <nav aria-label={ui("Filtres")} className="mt-7 hidden space-y-0.5 md:block">
+        <div className="universe-rail hidden md:block">
+          <nav aria-label={ui("Filtres")} className="space-y-0.5">
             {FILTERS.map((entry) => {
               const active = filter === entry.id;
               const total = entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
@@ -473,16 +472,18 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
           {FILTERS.map((entry) => {
             const active = filter === entry.id;
             const total = entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
+            const Icon = FILTER_ICONS[entry.id];
             return (
               <button
                 key={entry.id}
                 type="button"
                 onClick={() => setFilter(active && entry.id !== "all" ? "all" : entry.id)}
                 className={[
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-colors",
+                  "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors",
                   active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
                 ].join(" ")}
               >
+                <Icon aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 <span>{ui(entry.label)}</span>
                 <span className="text-[11px] tabular-nums text-white/40">{ui(total)}</span>
               </button>
