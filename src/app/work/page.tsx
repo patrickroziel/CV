@@ -19,7 +19,6 @@ export default function Home() {
         <aside className="grid min-w-0 gap-3">
           <div className="universe-rail">
             <WorkSidebar />
-            <UniversesWidget current="work" />
           </div>
           <div className="md:hidden">
             <WorkMenu />
@@ -36,6 +35,7 @@ export default function Home() {
           <SectionVisibility id="projects" className="work-note-section">
             <ProjectsSection />
           </SectionVisibility>
+          <UniversesWidget current="work" />
           <SectionVisibility id="skills" className="work-note-section">
             <SkillsSection />
           </SectionVisibility>
