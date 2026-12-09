@@ -31,7 +31,7 @@ export function validateScopeCatalog(raw:ScopeCatalog|undefined, posts: SocialPo
   const catalog=parsed.data;
   if (new Set(catalog.works.map(x=>x.id)).size!==catalog.works.length || new Set(catalog.collections.map(x=>x.id)).size!==catalog.collections.length) throw new ScopeValidationError("Un identifiant de catalogue est déjà utilisé.");
   for(const item of initialScopeCatalog.collections){
-    if(item.id!=="servant" && !catalog.collections.some(x=>x.id===item.id && !x.rubricId && !x.workId)) throw new ScopeValidationError("Conserve les deux collections historiques de Scope.");
+    if(item.id!=="servant" && !catalog.collections.some(x=>x.id===item.id && x.rubricId===item.rubricId && !x.workId)) throw new ScopeValidationError("Conserve les collections historiques dans leurs rubriques de Scope.");
   }
   for(const c of catalog.collections){
     if(!c.workId)continue;
@@ -62,7 +62,7 @@ export function normalizeScopePlacement(post:SocialPost,before:SocialPost|null|u
   const result={...post};
   if(rubric){
     result.rubricId=rubric;
-    result.category=rubric==="films"?"Films":rubric==="series"?"Séries":"Clips musicaux";
+    if(rubric==="films" || rubric==="series" || rubric==="music-videos") result.category=rubric==="films"?"Films":rubric==="series"?"Séries":"Clips musicaux";
   }
   const members=collectionId ? posts.filter(x=>x.id!==post.id && scopeCollectionOf(x)===collectionId) : [];
   if(post.scopeNumbering==="none") result.episode=null;

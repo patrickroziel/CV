@@ -3049,6 +3049,15 @@ html[data-universe="portfolio"] .universe-rail {
   scrollbar-width: none;
 }
 .section-menu-bar::-webkit-scrollbar { display: none; }
+.scope-menu {
+  flex-wrap: wrap;
+  justify-content: center;
+  overflow: visible;
+  border-color: rgba(186, 230, 253, 0.2);
+  background: rgba(8, 21, 39, 0.72);
+  border-radius: 1.25rem;
+  gap: 0.15rem;
+}
 @media (min-width: 768px) {
   .universe-rail {
     position: sticky;

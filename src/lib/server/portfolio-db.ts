@@ -45,7 +45,7 @@ export function invalidatePublicPortfolio() {
     revalidatePath("/g/[slug]", "page");
     for (const path of ["/fr/notes","/fr/air","/fr/lights","/fr/work"]) revalidatePath(path);
     for (const path of ["/fr/notes/[id]","/fr/air/[id]","/fr/g/[slug]","/lights/[id]","/fr/lights/[id]"]) revalidatePath(path,"page");
-    for(const path of ["/air/films","/air/series","/fr/air/films","/fr/air/series"]) revalidatePath(path);
+    for(const rubric of ["experiences","power-influence","films","series","music-videos"]) for(const prefix of ["","/fr"]) revalidatePath(`${prefix}/air/${rubric}`);
     for(const path of ["/air/collections/[id]","/air/works/[id]","/fr/air/collections/[id]","/fr/air/works/[id]"]) revalidatePath(path,"page");
     revalidatePath("/sitemap.xml");
   } catch {

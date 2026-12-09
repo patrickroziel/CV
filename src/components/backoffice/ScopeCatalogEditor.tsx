@@ -89,7 +89,7 @@ export function ScopeCatalogEditor() {
           <p className="break-all text-xs text-zinc-400">Identifiant permanent · {entry.id}</p>
           <label className="grid gap-1 text-sm">Rubrique
             <select className={selectClass} value={entry.rubricId??""} onChange={event=>setEntry({...entry,rubricId:(event.target.value || undefined) as ScopeRubric|undefined,workId:undefined})}>
-              {kind==="collections"&&<option value="">Scope général</option>}<option value="films">Films</option><option value="series">Séries</option><option value="music-videos">Clips musicaux</option>
+              {kind==="collections"&&<option value="">Scope général</option>}<option value="experiences">Expériences</option><option value="power-influence">Pouvoir & influence</option><option value="films">Films</option><option value="series">Séries</option><option value="music-videos">Clips musicaux</option>
             </select>
           </label>
           {kind==="collections"&&entry.rubricId&&<label className="grid gap-1 text-sm">Œuvre associée

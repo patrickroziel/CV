@@ -53,6 +53,12 @@ test("historic grouping is read-time only and catalogue deletion cannot strand a
   assert.equal(scopeCollectionOf(post),"france-desillusion");
   assert.equal(post.collectionId,undefined);
   assert.equal(post.episode,"7");
+  assert.equal(inScopeView(post,{rubric:"experiences"}),true);
+  assert.equal(inScopeView(post,{rubric:"power-influence"}),false);
+  const discourse=buildPost(base,{...draft,id:"a4715f71-e99d-46c8-a109-390a3c4f8382",changes:{...draft.changes,subtitle:"Discours & influence : la fabrique de l'opinion"}}).after;
+  assert.equal(inScopeView(discourse,{rubric:"power-influence"}),true);
+  assert.equal(getScopeCatalog().collections.find(x=>x.id==="france-desillusion")?.rubricId,"experiences");
+  assert.equal(getScopeCatalog().collections.find(x=>x.id==="discours-influence")?.rubricId,"power-influence");
   const catalog=structuredClone(getScopeCatalog()) as ScopeCatalog;
   catalog.works=[];
   assert.throws(()=>validateScopeCatalog(catalog,[]),/œuvre/);
