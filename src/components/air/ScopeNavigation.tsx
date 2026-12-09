@@ -8,12 +8,12 @@ import { scopeCopy, scopeRubrics, scopeViewPath, type ScopeCatalog, type ScopeVi
 export function ScopeNavigation({locale}:{catalog:ScopeCatalog;locale:"en"|"fr"}) {
   const path=usePublicPathname();
   const copy=scopeCopy[locale];
-  return <nav aria-label={locale==="fr"?"Rubriques de Scope":"Scope sections"} className="section-menu-bar scope-menu">
+  return <nav aria-label={locale==="fr"?"Rubriques de Scope":"Scope sections"} className="section-menu-bar scope-menu md:flex-col md:items-stretch md:justify-start md:rounded-[1.25rem] md:p-3">
     {scopeRubrics.map(rubric=>{
       const href=scopeViewPath({rubric});
       const active=path===href;
       return <Link key={rubric} href={active?"/air":href} aria-current={active?"page":undefined}
-        className={`inline-flex min-h-9 items-center rounded-full px-3 py-1.5 text-[13px] transition-colors ${active?"bg-white/15 text-white":"text-white/75 hover:bg-white/10 hover:text-white"}`}>
+        className={`inline-flex min-h-9 items-center rounded-full px-3 py-1.5 text-[13px] transition-colors md:w-full md:rounded-xl md:px-2.5 md:py-2 md:text-left md:text-sm ${active?"bg-white/15 text-white":"text-white/75 hover:bg-white/10 hover:text-white"}`}>
         {copy[rubric]}
       </Link>;
     })}
