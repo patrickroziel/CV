@@ -50,6 +50,10 @@ function standaloneReference(nodes:Node[]) {
   return link;
 }
 
+export function isStandaloneReference(nodes: Node[]) {
+  return Boolean(standaloneReference(nodes));
+}
+
 function compactCard(href:string, card:InternalCard, internal:boolean) {
   const image=safeImageSrc(card.image);
   return '<blockquote class="rich-link-card '+(internal?"rich-link-card--internal":"rich-link-card--standalone")+'"><a href="'+escape(href)+'" aria-label="'+escape(card.title)+'">'+
@@ -89,7 +93,7 @@ function render(node:Node, resolveInternalCard?: ResolveInternalCard, convertSta
     const card=renderStandalone(node.children,resolveInternalCard);
     if(card!==undefined)return card;
   }
-  const content=node.children.map(child => render(child, resolveInternalCard, convertStandalone)).join("");
+  let content=node.children.map(child => render(child, resolveInternalCard, convertStandalone)).join("");
   if(!tags.has(node.name))return content;
   const tag=node.name==="font"?"span":node.name;
   const a=node.attribs,attrs:Record<string,string>={};
@@ -108,6 +112,14 @@ function render(node:Node, resolveInternalCard?: ResolveInternalCard, convertSta
   if(tag==="a" && /^ex-call-[a-f0-9-]{36}-[a-zA-Z0-9_-]{8,80}$/.test(a.id||"") && a.href==="#"+a.id.replace(/^ex-call-/,"ex-note-"))attrs.id=a.id;
   if(tag==="a" && a.href){const url=safeHref(a.href);if(url){attrs.href=url;if(a.target==="_blank"){attrs.target="_blank";attrs.rel="noopener noreferrer";}}}
   if(tag==="img"){const src=safeImageSrc(a.src||"");if(!src)return "";attrs.src=src;attrs.alt=(a.alt||"").slice(0,200);}
+  const number = a["data-section-number"];
+  if (/^h[23]$/.test(tag) && /^\d{2,}(?:\.\d+)?$/.test(number || "")) {
+    attrs["data-section-number"] = number;
+    // In a feed the publication title is h3; its excerpt lives two ranks deeper than in the reader.
+    if (!attrs.id) attrs["aria-level"] = tag === "h2" ? "4" : "5";
+    content = '<span class="section-badge" aria-hidden="true" translate="no">' + number +
+      '</span><span class="section-label">' + content + '</span>';
+  }
   const attributes=Object.entries(attrs).filter(([,v])=>v).map(([k,v])=>' '+k+'="'+escape(v)+'"').join("");
   return "<"+tag+attributes+">"+(tag==="br"||tag==="img"?"":content+"</"+tag+">");
 }
