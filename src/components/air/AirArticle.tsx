@@ -126,6 +126,16 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const bodyId = articleBodyId("air", post.id);
   const teaser = isTeaserPost(post);
   const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
+  // Preserve genuine legacy orphan media, but never append a media item that
+  // is explicitly placed only in a different language edition.
+  const activeDescription = l(post.description);
+  const allDescriptions = typeof post.description === "string"
+    ? [post.description]
+    : Object.values(post.description ?? {}).filter((value): value is string => typeof value === "string");
+  const editionMedia = post.inlineMedia?.filter(media => {
+    const marker = `[[MEDIA:${media.id}]]`;
+    return activeDescription.includes(marker) || !allDescriptions.some(description => description.includes(marker));
+  });
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotices = post.noticesHidden !== true && scopeNoticesVisible(post);
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
@@ -172,7 +182,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         {teaser ? <><p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p>{!editMode && <UniversesWidget current="air" />}</> : <>
         <ArticlePartNav parts={article.parts} tone="air" />
         <FeaturedMedia media={post.featuredEmbed} title={ui(title)}/>
-        <PostRichBody html={article.html} inlineMedia={post.inlineMedia} title={ui(title)} recommendation={!editMode} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
+        <PostRichBody html={article.html} inlineMedia={editionMedia} title={ui(title)} recommendation={!editMode} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
         </>}
         <PostActions postId={post.id} title={ui(title)} visible={post.visible!==false} sharePath="/air" comments dock />
         <p className="text-right text-xs tracking-wide text-white/45">{ui(teaser ? `${post.date} · ${TEASER_LABEL}` : post.date)}</p>
