@@ -17,11 +17,11 @@ const url = z.string().url().max(2048).refine((v) => { const u = new URL(v); ret
 const mediaId = z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/);
 const embed = z.object({ type: z.enum(["youtube", "vimeo", "x", "image", "video"]), url, posterUrl: url.optional() }).strict();
 const imageEmbed = z.object({
-  id: mediaId, type: z.literal("image"), url,
+  id: mediaId, type: z.literal("image"), url, locale: z.enum(["fr", "en", "pl", "es"]).optional(),
   alt: z.string().max(300).optional(), caption: localized.optional(), credit: z.string().max(300).optional(), license: z.string().max(120).optional(),
 }).strict();
 const carouselItem = z.object({
-  id: mediaId, type: z.enum(["image", "youtube", "x", "file"]), url, caption: localized.optional(),
+  id: mediaId, type: z.enum(["image", "youtube", "x", "file"]), url, locale: z.enum(["fr", "en", "pl", "es"]).optional(), caption: localized.optional(),
   alt: z.string().max(300).optional(), credit: z.string().max(300).optional(), license: z.string().max(120).optional(),
 }).strict();
 const inline = z.union([
@@ -33,6 +33,7 @@ const inline = z.union([
 const replacementSchema = z.object({
   id: z.string().describe("Identifiant existant du média à remplacer."),
   type: z.enum(["image", "text", "youtube", "vimeo", "x", "video"]).describe("image pour une infographie, text pour un encadré."),
+  locale: z.enum(["fr", "en", "pl", "es"]).nullable().optional(),
   url: z.string().nullable().describe("URL publique déjà importée, ou null pour un encadré de texte."),
   alt: z.string().nullable(),
   caption: z.string().nullable(),
@@ -160,7 +161,7 @@ function toInlineReplacement(spec: MediaReplacement): InlinePostMedia {
   }
   const url = spec.url?.trim() ?? "";
   if (!url) throw new EditorialError("incomplete", "Le média de remplacement exige une URL.");
-  if (spec.type === "image") return { id: spec.id, type: "image", url, alt: textOf(spec.alt), caption: textOf(spec.caption) ? { fr: textOf(spec.caption) } : undefined, credit: textOf(spec.credit), license: textOf(spec.license) };
+  if (spec.type === "image") return { id: spec.id, type: "image", url, ...(spec.locale ? { locale: spec.locale } : {}), alt: textOf(spec.alt), caption: textOf(spec.caption) ? { fr: textOf(spec.caption) } : undefined, credit: textOf(spec.credit), license: textOf(spec.license) };
   return { id: spec.id, type: spec.type, url, ...(spec.type === "video" && spec.posterUrl ? { posterUrl: spec.posterUrl } : {}) };
 }
 function stripMarker(html: string, id: string) {

@@ -19,12 +19,28 @@ test("translation preserves heading structure, URLs and media references",()=>{
   assert.equal(result.complete,true);
   assert.equal(result.text,'<h2 id="part-1">My title</h2><p>[[MEDIA:original-1]] <a href="/notes/exemple">Read</a></p>');
 });
-test("a revised source cannot reuse a stale correction or expose an incomplete English body",()=>{
+test("a revised source cannot reuse a stale correction, but untranslated secondary fields cannot hide the article or its media",()=>{
   const post={title:{fr:"Titre",en:"Title"},description:{fr:"Nouveau",en:"Old"},englishSources:{description:textKey("Ancien")},inlineMedia:[]} as unknown as SocialPost;
-  assert.equal(englishPost(post,()=>undefined).editionState,"pending");
-  assert.deepEqual(englishPost(post,()=>undefined).inlineMedia,[]);
+  const pending=englishPost(post,()=>undefined);
+  assert.equal(pending.editionState,"pending");
+  assert.equal(typeof pending.description,"object");
+  assert.equal(pending.description && typeof pending.description==="object" ? pending.description.en : "","Nouveau");
+  assert.deepEqual(pending.inlineMedia,[]);
   assert.equal(englishPost(post,s=>s==="Nouveau"?"New":undefined).editionState,"translated");
   assert.equal(post.description && typeof post.description==="object" && post.description.fr,"Nouveau");
+});
+test("a missing image caption or alt translation keeps both the article body and image",()=>{
+ const post={
+  title:{fr:"Titre",en:"Title"},
+  description:{fr:"<p>Corps français conservé.</p>",en:"<p>Validated English body remains visible.</p>"},
+  inlineMedia:[{id:"image-0001",type:"image",url:"https://media.patrickroziel.com/article.png",alt:"Texte alternatif non traduit",caption:{fr:"Légende non traduite"}}],
+ } as unknown as SocialPost;
+ const result=englishPost(post,()=>undefined);
+ assert.equal(result.editionState,"pending");
+ assert.equal(typeof result.description,"object");
+ assert.equal(result.description && typeof result.description==="object" ? result.description.en : "","<p>Validated English body remains visible.</p>");
+ assert.equal(result.inlineMedia?.length,1);
+ assert.equal(result.inlineMedia?.[0]?.type,"image");
 });
 test("display preserves article headings and emphasis with consistent plain excerpts",()=>{
  const html='<p>One &amp; two</p><h2 id="part-1"><em>Three</em></h2>';

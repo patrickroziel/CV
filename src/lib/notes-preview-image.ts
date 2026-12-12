@@ -17,7 +17,7 @@ function readableMediaUrl(raw: string): string | null {
 }
 
 /** Every usable cover, first choice first. Blob addresses go through the site. */
-export function getNoteSharePhotos(post: SocialPost): string[] {
+export function getNoteSharePhotos(post: SocialPost, locale?: "fr" | "en" | "pl" | "es"): string[] {
   if (isWipCover(post)) return [];
   if (isTeaserPost(post) || post.coverSource === "web" || post.coverSource === "cloudflare") {
     const readable = typeof post.bookCoverUrl === "string" ? readableMediaUrl(post.bookCoverUrl) : null;
@@ -27,8 +27,9 @@ export function getNoteSharePhotos(post: SocialPost): string[] {
   if (post.featuredEmbed?.type === "image") urls.push(post.featuredEmbed.url);
   if (post.fileKind === "image") urls.push(post.fileUrl);
   for (const item of post.inlineMedia ?? []) {
+    if (locale && "locale" in item && item.locale && item.locale !== locale) continue;
     if (item.type === "image") urls.push(item.url);
-    if (item.type === "carousel") urls.push(...item.items.filter(x => x.type === "image").map(x => x.url));
+    if (item.type === "carousel") urls.push(...item.items.filter(x => x.type === "image" && (!locale || !x.locale || x.locale === locale)).map(x => x.url));
   }
   const found: string[] = [];
   for (const raw of urls) {

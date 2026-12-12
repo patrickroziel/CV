@@ -13,6 +13,7 @@ import { importChatGptFile } from "./private-assets";
 import { importAuthorizedImage } from "./import-url";
 import { editorialLinkPreview, prepareLinkCardInsertion } from "./link-card";
 import { getImportedMedia } from "./media-lookup";
+import { restorableFields } from "./service";
 
 export const editorialServerVersion = "1.14.0";
 export const editorialV2Version = "2.4.0";
@@ -109,7 +110,7 @@ export function createEditorialMcp(principal:Principal|null, identity?:{name:str
     return {receipt,verification};
   });
   tool("editorial_verify","Vérifier une publication","Vérifier le document R2, la réponse publique, la page et les fichiers R2 après chaque publication. Une vérification échouée n’entraîne jamais de duplication.",{id:z.string().uuid(),expectedVersion:z.string().regex(/^[a-f0-9]{64}$/)},["editorial:read"],true,verifyPublication);
-  tool("editorial_prepare_restore","Préparer une restauration","Préparer la restauration ciblée d’une version sauvegardée. Conserve les autres publications, les likes et les commentaires. Utiliser ensuite editorial_commit.",{backupId:z.string().uuid(),expectedVersion:z.string().regex(/^[a-f0-9]{64}$/)},["editorial:read","editorial:write","editorial:restore"],false,async(p,args)=>editorialService.prepareRestore(p,args));
+  tool("editorial_prepare_restore","Préparer une restauration","Préparer la restauration d’une publication sauvegardée ou uniquement des champs demandés. Les champs absents restent inchangés. Conserve les autres publications, les likes et les commentaires. Utiliser ensuite editorial_commit.",{backupId:z.string().uuid(),expectedVersion:z.string().regex(/^[a-f0-9]{64}$/),fields:z.array(z.enum(restorableFields)).min(1).optional()},["editorial:read","editorial:write","editorial:restore"],false,async(p,args)=>editorialService.prepareRestore(p,args));
   tool("editorial_prepare_upload","Préparer un envoi de média","Obtenir une URL PUT temporaire pour une image, une vidéo ou un PDF jusqu’à 100 Mo. L’envoi crée un nouvel objet et ne peut remplacer aucun média existant. Envoyer ensuite les octets et appeler editorial_complete_upload. Ne jamais placer l’URL PUT dans un article.",{name:z.string().min(1).max(255),contentType:z.string().max(100),size:z.number().int().positive().max(100*1024*1024)},["editorial:media"],false,prepareUpload);
   tool("editorial_complete_upload","Vérifier le média envoyé","Vérifier taille et type du fichier R2 et obtenir son URL publique à intégrer dans les champs média ou le carrousel.",{assetId:z.string().uuid()},["editorial:media"],true,async(p,{assetId})=>completeUpload(p,assetId));
   const chatGptFile=z.object({download_url:z.string().describe("URL temporaire fournie par ChatGPT."),file_id:z.string().describe("Identifiant file_ de la pièce jointe."),mime_type:z.string().optional().describe("Type MIME, omis si inconnu."),file_name:z.string().optional().describe("Nom du fichier, omis si inconnu.")}).strict();

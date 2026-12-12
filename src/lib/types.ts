@@ -130,6 +130,8 @@ export type MediaItem = {
   type: MediaItemType;
   /** Image/file Cloudinary URL or YouTube/X URL */
   url: string;
+  /** Optional language association; an omitted value means all editions. */
+  locale?: "fr" | "en" | "pl" | "es";
   caption?: Translatable;
   alt?: string;
   credit?: string;
@@ -718,6 +720,8 @@ export type InlineImageMedia = {
   id: string;
   type: "image";
   url: string;
+  /** Optional language association; an omitted value means all editions. */
+  locale?: "fr" | "en" | "pl" | "es";
   alt?: string;
   caption?: Translatable;
   credit?: string;

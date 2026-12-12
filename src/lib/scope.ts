@@ -104,6 +104,11 @@ export function scopeCollectionOf(post: Partial<Pick<SocialPost,"id"|"universe"|
   return legacyCollectionIds[name] ?? Object.keys(historicalMembers).find(id=>historicalMembers[id].includes(post.id??"")) ?? null;
 }
 
+/** Personal testimony and right-of-reply notices belong to this Scope collection only. */
+export function scopeNoticesVisible(post: Partial<Pick<SocialPost,"id"|"universe"|"collectionId"|"subtitle">>) {
+  return post.universe === "air" && scopeCollectionOf(post) === "france-desillusion";
+}
+
 export function scopeRubricOf(post: Pick<SocialPost,"rubricId"|"category"> & Partial<Pick<SocialPost,"id"|"universe"|"collectionId"|"subtitle">>): ScopeRubric | null {
   const collection=scopeCollectionOf(post);
   return post.rubricId ?? (collection==="france-desillusion"?"experiences":collection==="discours-influence"?"power-influence":post.category === "Films" ? "films" : post.category === "Séries" ? "series" : post.category === "Clips musicaux" ? "music-videos" : null);
