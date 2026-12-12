@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, ChevronDown } from "lucide-react";
 import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
@@ -32,9 +32,18 @@ export function CardPartNav({ parts, tone, path }: NavProps & { path: string }) 
 
 export function ArticlePartNav({ parts, tone, current, topAnchor }: NavProps & { current?: string | null; topAnchor?: string }) {
   const english = useEditionLanguage() === "en-US";
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!topAnchor || !current || !nav.current) return;
+    const link = nav.current.querySelector('[aria-current="location"]')?.getBoundingClientRect();
+    const viewport = nav.current.getBoundingClientRect();
+    if (!link) return;
+    const delta = Math.min(0, link.left - viewport.left) + Math.max(0, link.right - viewport.right);
+    if (delta) nav.current.scrollBy({ left: delta, behavior: "instant" });
+  }, [topAnchor, current]);
   if (!parts.length) return null;
   const top = english ? "Back to the article title" : "Revenir au titre de l’article";
-  return <nav className="article-section-nav" data-section-tone={tone}
+  return <nav ref={nav} className="article-section-nav" data-section-tone={tone}
     aria-label={english ? "Article sections" : "Sous-parties de l’article"}>
     {topAnchor && <a className="section-link section-up" href={`#${topAnchor}`} aria-label={top} title={top}>
       <ArrowUp size={17} aria-hidden />
@@ -51,6 +60,20 @@ export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "ai
 }) {
   const [shown, setShown] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const sticky = bar.current;
+    const article = document.getElementById(anchorId)?.closest("article");
+    if (!shown || !sticky || !article) return;
+    const measure = () => article.style.setProperty("--section-scroll-offset", `${Math.ceil(sticky.getBoundingClientRect().bottom) + 12}px`);
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(sticky);
+    return () => {
+      observer.disconnect();
+      article.style.removeProperty("--section-scroll-offset");
+    };
+  }, [anchorId, shown]);
   useEffect(() => {
     const titleEl = document.getElementById(anchorId);
     const article = titleEl?.closest("article");
@@ -73,12 +96,12 @@ export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "ai
   }, [anchorId, parts]);
   if (!shown || !title.trim()) return null;
   return createPortal(
-    <div className="reading-title">
+    <div ref={bar} className="reading-title">
       <div className="reading-pill">
         <p className="reading-title-main">{title}</p>
         {subtitle.trim() ? <p className="reading-title-sub">{subtitle.trim()}</p> : null}
+        <ArticlePartNav parts={parts} tone={tone} current={active} topAnchor={anchorId} />
       </div>
-      <ArticlePartNav parts={parts} tone={tone} current={active} topAnchor={anchorId} />
     </div>,
     document.body,
   );
