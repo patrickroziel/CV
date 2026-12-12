@@ -40,6 +40,7 @@ export function normalizeInlineCarouselItems(value: unknown): MediaItem[] {
       id: item.id,
       type: type as MediaItemType,
       url,
+      ...(item.locale === "fr" || item.locale === "en" || item.locale === "pl" || item.locale === "es" ? { locale: item.locale } : {}),
       ...(caption ? { caption } : {}),
       ...(alt ? { alt } : {}),
       ...(credit ? { credit } : {}),
@@ -85,7 +86,7 @@ export function normalizeInlinePostMedia(value: unknown): InlinePostMedia[] {
       if (!media) continue;
       const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : undefined;
       const alt = text(item.alt, 300), caption = text(item.caption, 300), credit = text(item.credit, 300), license = text(item.license, 120);
-      result.push({ id, ...media, ...(alt ? { alt } : {}), ...(caption ? { caption } : {}), ...(credit ? { credit } : {}), ...(license ? { license } : {}) });
+      result.push({ id, ...media, ...(item.locale === "fr" || item.locale === "en" || item.locale === "pl" || item.locale === "es" ? { locale: item.locale } : {}), ...(alt ? { alt } : {}), ...(caption ? { caption } : {}), ...(credit ? { credit } : {}), ...(license ? { license } : {}) });
       seen.add(id);
       continue;
     }
@@ -93,6 +94,18 @@ export function normalizeInlinePostMedia(value: unknown): InlinePostMedia[] {
     if (!media) continue;
     result.push({ id, ...media });
     seen.add(id);
+  }
+  return result;
+}
+
+/** Return the media for one edition; untagged legacy media remains shared. */
+export function inlineMediaForLocale(value: unknown, locale: "fr" | "en" | "pl" | "es"): InlinePostMedia[] {
+  const result:InlinePostMedia[]=[];
+  for(const media of normalizeInlinePostMedia(value)){
+    if("locale" in media&&media.locale&&media.locale!==locale)continue;
+    if(media.type!=="carousel"){result.push(media);continue;}
+    const items=media.items.filter(item=>!item.locale||item.locale===locale);
+    if(items.length)result.push({...media,items});
   }
   return result;
 }

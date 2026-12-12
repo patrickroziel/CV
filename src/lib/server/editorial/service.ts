@@ -15,6 +15,13 @@ export interface EditorialStore {
 export type Plan = { id: string; clientId: string; expiresAt: number; input: PrepareInput; beforeVersion: string | null; after: SocialPost; contentSha256: string; restoreBackupId?: string };
 export type Backup = { id: string; postId: string; before: SocialPost | null; afterVersion: string; createdAt: string; snapshot: StoredContent };
 export type Receipt = { requestHash: string; postId: string; version: string; backupId: string; revision: number };
+export const restorableFields = [
+  "title","subtitle","articleSubtitle","description","noticeIntro","noticeReply","noticesHidden",
+  "explanatoryNotes","tags","bookCoverUrl","bookCoverName","coverSource","coverVideoUrl","coverVideoName",
+  "featuredEmbed","youtubeUrl","inlineMedia","fileUrl","fileKind","fileName","bookPdfUrl","bookPdfName",
+  "category","episode","chapterOrder","rubricId","collectionId","workId","audiovisualReferences","spoilerWarning","scopeNumbering",
+] as const;
+export type RestorableField=typeof restorableFields[number];
 
 export class EditorialService {
   constructor(private store: EditorialStore, private canWrite: () => void = () => undefined, private invalidate: () => void = () => undefined) {}
@@ -73,23 +80,26 @@ export class EditorialService {
     const stored = current.value.data.socialPosts.find((p) => p.id === after.id);
     return { ...receipt, replayed: false, storageVerified: Boolean(stored && versionOf(stored) === receipt.version) };
   }
-  async prepareRestore(principal: Principal, args: { backupId: string; expectedVersion: string }) {
+  async prepareRestore(principal: Principal, args: { backupId: string; expectedVersion: string; fields?: RestorableField[] }) {
     requireScope(principal, "editorial:restore"); requireScope(principal, "editorial:write"); this.canWrite();
     const backup = (await this.store.read<Backup>(`editorial-backup-${args.backupId}`))?.value;
     if (!backup?.before) throw new EditorialError("restore_unavailable", "Sauvegarde absente, ou publication créée sans version antérieure. Pour une nouvelle publication, repasser en brouillon.", 404);
     const current = await this.current();
     const post = current.value.data.socialPosts.find((p) => p.id === backup.postId);
     if (!post || versionOf(post) !== args.expectedVersion) throw new EditorialError("version_conflict", "Relire la publication avant de la restaurer.", 409);
-    try { normalizeScopePlacement(backup.before,backup.before,current.value.data.scopeCatalog,current.value.data.socialPosts); }
+    const restored=args.fields?.length
+      ? {...post,...Object.fromEntries(args.fields.map(field=>[field,backup.before?.[field]]))} as SocialPost
+      : backup.before;
+    try { normalizeScopePlacement(restored,restored,current.value.data.scopeCatalog,current.value.data.socialPosts); }
     catch(error) {
       if(error instanceof ScopeValidationError)throw new EditorialError("scope_placement",error.message,409);
       throw error;
     }
-    if (post.visible || backup.before.visible) requireScope(principal, "editorial:publish");
+    if (post.visible || restored.visible) requireScope(principal, "editorial:publish");
     const id = randomUUID();
-    const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now()+60*60*1000, input: { operation:"update", id:post.id, expectedVersion: args.expectedVersion, changes:{} }, beforeVersion: args.expectedVersion, after: backup.before, contentSha256: contentHash(backup.before), restoreBackupId: backup.id };
+    const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now()+60*60*1000, input: { operation:"update", id:post.id, expectedVersion: args.expectedVersion, changes:{} }, beforeVersion: args.expectedVersion, after: restored, contentSha256: contentHash(restored), restoreBackupId: backup.id };
     await this.store.write(`editorial-plan-${id}`, plan, null);
-    return { planId:id, contentSha256:plan.contentSha256, id:post.id, path:pathOf(post), restoredVersion:versionOf(backup.before), changedFields:"Publication ciblée uniquement ; interactions et autres contenus conservés." };
+    return { planId:id, contentSha256:plan.contentSha256, id:post.id, path:pathOf(post), restoredVersion:versionOf(restored), changedFields:args.fields?.length?args.fields:"Publication ciblée uniquement ; interactions et autres contenus conservés." };
   }
   async publishLightQuote(principal: Principal, raw: LightQuoteInput) {
     requireScope(principal, "editorial:write"); this.canWrite();

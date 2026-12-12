@@ -9,7 +9,8 @@ import { normalizeLightNotes } from "@/lib/lights";
 import { concealHiddenPost } from "@/lib/post-publication";
 import { BlobConflictError, readJsonBlob, readJsonBlobVersioned, writeJsonBlob } from "@/lib/server/json-blob";
 import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
-import type { PortfolioData } from "@/lib/types";
+import { mergeMissingLocales, type MaybeLocalized } from "@/lib/i18n-content";
+import type { PortfolioData, SocialPost } from "@/lib/types";
 
 type Snapshot = { data: PortfolioData | null; revision: number; savedAt: number; writeSeq: number };
 export type StoredContent = { revision: number; savedAt?: number; writeSeq?: number; data: PortfolioData; editorialReceipts?: Record<string, { requestHash: string; postId: string; version: string; backupId: string; revision: number }> };
@@ -115,9 +116,21 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
   const scopeCatalog=data.scopeCatalog ?? previousCatalog;
   const posts=data.socialPosts.map(post=>{
     const before=previousPosts.get(post.id);
-    // Older clients omit the optional fields. A new client can clear them explicitly.
-    const retained=before?Object.fromEntries(Object.keys(scopePlacementFields).filter(k=>!(k in post) && k in before).map(k=>[k,before[k as keyof typeof before]])):{};
-    return {...retained,...(!("explanatoryNotes" in post) && before?.explanatoryNotes ? {explanatoryNotes:before.explanatoryNotes} : {}),...post};
+    // Older and partial clients omit fields. Absence preserves stored values;
+    // explicit null/empty values remain the only way to clear a supported field.
+    const retained=before?Object.fromEntries([
+      ...Object.keys(scopePlacementFields),
+      "description","title","subtitle","articleSubtitle","noticeIntro","noticeReply",
+      "inlineMedia","featuredEmbed","youtubeUrl","bookCoverUrl","bookCoverName","coverSource",
+      "coverVideoUrl","coverVideoName","fileUrl","fileKind","fileName","bookPdfUrl","bookPdfName",
+    ].filter(k=>!(k in post) && k in before).map(k=>[k,before[k as keyof typeof before]])):{};
+    const merged={...retained,...(!("explanatoryNotes" in post) && before?.explanatoryNotes ? {explanatoryNotes:before.explanatoryNotes} : {}),...post} as SocialPost;
+    if(before){
+      for(const field of ["title","subtitle","articleSubtitle","description","noticeIntro","noticeReply"] as const){
+        if(merged[field]!==undefined && before[field]!==undefined) Object.assign(merged,{[field]:mergeMissingLocales(merged[field] as MaybeLocalized,before[field] as MaybeLocalized)});
+      }
+    }
+    return merged;
   });
   const catalog=validateScopeCatalog(scopeCatalog,posts);
   const allocated = [...posts];

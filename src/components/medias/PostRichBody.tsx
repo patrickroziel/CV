@@ -4,7 +4,7 @@ import { parseDocument } from "htmlparser2";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import type { InlinePostMedia } from "@/lib/types";
 import { getL } from "@/lib/i18n-content";
-import { normalizeInlinePostMedia } from "@/lib/post-inline-media";
+import { inlineMediaForLocale } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
@@ -55,20 +55,22 @@ function recommendationOffset(body: string, isMarkup: boolean): number {
   const paragraphs = blocks.filter(block => /^(p|div|blockquote|ul|ol|figure)$/.test(block.name)).map(block => block.offset);
   return headings.length ? nearest(headings) : paragraphs.length ? nearest(paragraphs) : body.length;
 }
-function EmbeddedItem({ item, title }: { item: InlinePostMedia; title: string }) {
+function EmbeddedItem({ item, title, locale }: { item: InlinePostMedia; title: string; locale: "fr" | "en" | "pl" | "es" }) {
   const ui = useEditionCopy();
   if (item.type === "text") {
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {
+    const items = item.items.filter(media => !media.locale || media.locale === locale);
+    if (!items.length) return null;
     return <section aria-label={ui(item.title || "Carrousel de photos et vidéos")}
       className="min-w-0 rounded-2xl border border-cyan-200/15 bg-white/[0.025] px-3 py-4 sm:px-4">
       {item.title && <h3 className="mb-3 break-words text-sm font-semibold text-cyan-50">{ui(item.title)}</h3>}
-      <MediaCarousel items={item.items} />
+      <MediaCarousel items={items} />
     </section>;
   }
   if (item.type === "image") {
-    const caption = getL(item.caption);
+    const caption = getL(item.caption, locale);
     const alt = item.alt?.trim() || caption || title || "Image intégrée";
     const note = [caption, item.credit, item.license].filter(Boolean).join(" · ");
     return <figure className="article-inline-figure min-w-0 max-w-full space-y-2 overflow-x-clip">
@@ -96,7 +98,7 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
   const translate = portfolio?.l;
   const slotClass = (item: InlinePostMedia | undefined) =>
     isEditorialPreview(item, posts, locale, translate) ? "editorial-preview-slot min-w-0" : "min-w-0";
-  const embeds = normalizeInlinePostMedia(inlineMedia);
+  const embeds = inlineMediaForLocale(inlineMedia, portfolio?.locale ?? "fr");
   // Existing posts without inline media remain unchanged.
   if (!embeds.length && !recommendation) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
   const isMarkup = looksLikeHtml(html);
@@ -135,7 +137,7 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
     return <div className="min-w-0 space-y-5">
       <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />
       {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
-        <EmbeddedItem item={media} title={ui(title)} />
+        <EmbeddedItem item={media} title={ui(title)} locale={locale} />
       </div>)}
     </div>;
   }
@@ -144,14 +146,14 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
       if ("recommendation" in segment) return <UniversesWidget key={i} current="air" />;
       if ("mediaId" in segment) {
         const item = embeds.find(media => media.id === segment.mediaId);
-        return item ? <div key={i} className={slotClass(item)}><EmbeddedItem item={item} title={ui(title)} /></div> : null;
+        return item ? <div key={i} className={slotClass(item)}><EmbeddedItem item={item} title={ui(title)} locale={locale} /></div> : null;
       }
       if (!segment.html.trim()) return null;
       const part = isMarkup ? wrapWithRichSpacing(segment.html, lineHeight) : segment.html;
       return <RichHtml key={i} html={withoutSavedColor(part)} className={inkClass(className)} lockLineHeight={1.7} />;
     })}
     {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
-      <EmbeddedItem item={media} title={ui(title)} />
+      <EmbeddedItem item={media} title={ui(title)} locale={locale} />
     </div>)}
   </div>;
 }

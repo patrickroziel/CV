@@ -8,7 +8,7 @@ import { linkCardHtml } from "../src/lib/server/editorial/link-card";
 import { seal, unseal, sha256 } from "../src/lib/server/editorial/crypto";
 import { assertEnabled, resourceUrl, type Principal } from "../src/lib/server/editorial/config";
 import { concealHiddenPost } from "../src/lib/post-publication";
-import { normalizeInlinePostMedia } from "../src/lib/post-inline-media";
+import { inlineMediaForLocale, normalizeInlinePostMedia } from "../src/lib/post-inline-media";
 import type { StoredContent } from "../src/lib/server/portfolio-db";
 import type { PortfolioData, SocialPost } from "../src/lib/types";
 
@@ -109,6 +109,18 @@ test("targeted restore leaves later edits to other publications intact and is it
   await service.commit(owner,{planId:restore.planId,contentSha256:restore.contentSha256,requestId:randomUUID()});const result=(await service.current()).value;
   assert.deepEqual(result.data.socialPosts[0],chapter);assert.deepEqual(result.data.socialPosts[1].tags,["later edit"]);assert.equal(result.revision,13);
 });
+test("field-scoped restore recovers a cover without reverting validated text or media",async()=>{
+  const {service}=await fixture();
+  const changed=await service.prepare(owner,{operation:"update",id:chapterId,expectedVersion:versionOf(chapter),changes:{bookCoverUrl:"https://media.patrickroziel.com/new-cover.png",coverSource:"cloudflare"}});
+  const receipt=await service.commit(owner,{planId:changed.planId,contentSha256:changed.contentSha256,requestId:randomUUID()});
+  const current=(await service.current()).value.data.socialPosts[0];
+  const restore=await service.prepareRestore(owner,{backupId:receipt.backupId,expectedVersion:receipt.version,fields:["bookCoverUrl","bookCoverName","coverSource"]});
+  await service.commit(owner,{planId:restore.planId,contentSha256:restore.contentSha256,requestId:randomUUID()});
+  const result=(await service.current()).value.data.socialPosts[0];
+  assert.equal(result.bookCoverUrl,chapter.bookCoverUrl);
+  assert.equal(result.description && typeof result.description==="object" ? result.description.fr : "",chapter.description && typeof chapter.description==="object" ? chapter.description.fr : "");
+  assert.deepEqual(result.inlineMedia,chapter.inlineMedia);
+});
 test("rich formatting and exact original HTML bytes are preserved; active markup is rejected",()=>{
   validateRichText(updated);validateRichText((chapter.description as {fr:string}).fr);
   for(const html of ['<p onclick="alert(1)">Texte</p>','<script>alert(1)</script><p>Texte</p>','<iframe src="https://evil.example"></iframe>','<p style="font-family: Comic Sans">Texte</p>','<a href="javascript:alert(1)">Texte</a>','<svg><g onload="alert(1)"></g></svg>'])assert.throws(()=>validateRichText(html));
@@ -166,6 +178,15 @@ test("a subsection heading is accepted and a script is not",()=>{
 });
 test("R2 PDF carousel survives the existing display normalizer",()=>{
   const media=[{id:"carousel_123",type:"carousel",title:"PDF",items:[{id:"document_123",type:"file",url:"https://media.patrickroziel.com/test.pdf"}]}];assert.deepEqual(normalizeInlinePostMedia(media),media);
+});
+test("language-scoped inline illustrations stay with their locale and untagged legacy media stays shared",()=>{
+ const media=[
+  {id:"fr-image-123",type:"image",url:"https://media.patrickroziel.com/fr.png",locale:"fr"},
+  {id:"en-image-123",type:"image",url:"https://media.patrickroziel.com/en.png",locale:"en"},
+  {id:"shared-1234",type:"image",url:"https://media.patrickroziel.com/shared.png"},
+ ];
+ assert.deepEqual(inlineMediaForLocale(media,"fr").map(item=>item.id),["fr-image-123","shared-1234"]);
+ assert.deepEqual(inlineMediaForLocale(media,"en").map(item=>item.id),["en-image-123","shared-1234"]);
 });
 test("backup encryption detects tampering and record substitution",()=>{
   process.env.EDITORIAL_CRYPTO_KEY=randomBytes(32).toString("base64");const source={privateText:"CONFIDENTIAL",token:"secret"};const sealed=seal(source,"record-a");assert.ok(!JSON.stringify(sealed).includes("CONFIDENTIAL"));assert.deepEqual(unseal(sealed,"record-a"),source);assert.throws(()=>unseal(sealed,"record-b"));assert.throws(()=>unseal({...sealed,tag:randomBytes(16).toString("base64")},"record-a"));

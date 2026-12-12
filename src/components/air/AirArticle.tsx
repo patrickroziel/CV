@@ -26,6 +26,7 @@ import { RichHtml } from "@/components/shared/RichHtml";
 import { articleBodyId, prepareArticleParts, type ArticleSection } from "@/lib/article-parts";
 import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, airNoticeHtml } from "@/lib/air-notices";
 import type { SocialPost } from "@/lib/types";
+import { scopeNoticesVisible } from "@/lib/scope";
 
 const FORCE_WHITE_ARTICLE = "adbaf437-0909-4347-a846-7910e702b954";
 
@@ -126,7 +127,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const teaser = isTeaserPost(post);
   const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
-  const showNotices = post.noticesHidden !== true;
+  const showNotices = post.noticesHidden !== true && scopeNoticesVisible(post);
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
     {navSlot ? createPortal(
       <div className="air-float-bar">
@@ -155,7 +156,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
           </div>
         </div>
       ) : (
-        <ArticleCover sources={getNoteSharePhotos(post)} videoUrl={coverMotionUrl(post)} />
+        <ArticleCover sources={getNoteSharePhotos(post, locale)} videoUrl={coverMotionUrl(post)} />
       )}
       {showNotices && (
         <RichHtml html={airNoticeHtml(post.noticeIntro, AIR_NOTICE_INTRO, locale)} lockLineHeight={1.45} className="px-5 pt-4 italic editorial-notice text-[11px] leading-4 text-white/70 sm:px-10" />

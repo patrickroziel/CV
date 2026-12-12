@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_PORTFOLIO } from "../src/lib/defaults";
-import { getScopeCatalog, inScopeView, scopeCollectionOf, type ScopeCatalog } from "../src/lib/scope";
+import { getScopeCatalog, inScopeView, scopeCollectionOf, scopeNoticesVisible, type ScopeCatalog } from "../src/lib/scope";
 import { coercePostCategory } from "../src/lib/post-taxonomy";
 import { concealHiddenPost } from "../src/lib/post-publication";
 import { buildPost, prepareSchema } from "../src/lib/server/editorial/model";
@@ -65,4 +65,15 @@ test("historic grouping is read-time only and catalogue deletion cannot strand a
   const orphan=buildPost(base,{...draft,changes:{...draft.changes,rubricId:"series",collectionId:"servant"}}).after;
   catalog.collections=catalog.collections.filter(x=>x.id!=="servant");
   assert.throws(()=>validateScopeCatalog(catalog,[orphan]),/catalogue/);
+});
+
+test("personal account and right-of-reply notices are limited to the designated Scope collection",()=>{
+ const france={universe:"air",collectionId:"france-desillusion"} as SocialPost;
+ const servant={universe:"air",collectionId:"servant"} as SocialPost;
+ const standalone={universe:"air",rubricId:"experiences"} as SocialPost;
+ const notes={universe:"notes",collectionId:"france-desillusion"} as unknown as SocialPost;
+ assert.equal(scopeNoticesVisible(france),true);
+ assert.equal(scopeNoticesVisible(servant),false);
+ assert.equal(scopeNoticesVisible(standalone),false);
+ assert.equal(scopeNoticesVisible(notes),false);
 });

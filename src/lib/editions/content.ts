@@ -7,13 +7,16 @@ export type EditionState = "translated" | "reviewed" | "pending";
 export type EnglishPost = SocialPost & { editionState?: EditionState };
 type Lookup = (text: string) => string | undefined;
 const flatTextFields = new Set(["text", "body", "caption", "alt", "title", "subtitle", "articleSubtitle", "description", "longDescription", "noticeIntro", "noticeReply", "bio", "eyebrow", "label", "intro", "reply","technologies","tags"]);
-const literalKeys = new Set(["url","id","slug","href","src","name","company","author","source","fileName","bookCoverName","coverVideoName"]);
+const literalKeys = new Set(["url","id","slug","href","src","name","company","author","source","fileName","bookCoverName","coverVideoName","locale"]);
 const locales = new Set(["fr","en","es","pl"]);
 
 function field(source: string, lookup: Lookup, pending: () => void) {
   const result = translateField(source, lookup);
   if (!result.complete) pending();
-  return result.complete ? result.text : "";
+  // `translateField` keeps source text for pieces with no translation. Returning
+  // that complete mixed-language string is safer than turning a validated
+  // field into an empty string because one caption, keyword, or alt is missing.
+  return result.text;
 }
 
 function visit(value: unknown, key: string, lookup: Lookup, pending: () => void): unknown {
@@ -62,11 +65,10 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
   const englishBody = typeof projected.description === "string" ? projected.description : projected.description?.en ?? "";
   const englishIds=new Set((post.explanatoryNotes?.en??[]).map(note=>note.id));
   if ([...englishBody.matchAll(NOTE_MARKER)].some(match=>!englishIds.has(match[1]))) complete=false;
-  if (!complete) {
-    // Serve one coherent edition; the French original remains available at its own URL.
-    projected.description = { en: "", fr: "" };
-    projected.inlineMedia = [];
-  }
+  // Translation completeness is editorial metadata, never a publication gate.
+  // Keep the source-backed text and media visible while a missing translation
+  // is reviewed; otherwise a secondary untranslated field could blank a whole
+  // article in the English edition.
   projected.editionState = !complete ? "pending" : typeof source.description === "object" && source.description?.en && source.description.en !== source.description.fr ? "reviewed" : "translated";
   return projected;
 }
