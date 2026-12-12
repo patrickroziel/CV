@@ -1,3 +1,6 @@
+import { DomUtils, parseDocument } from "htmlparser2";
+import { plainRichText } from "./public-rich-text";
+
 export type ArticlePartDraft = {
   title: string;
   body: string;
@@ -18,21 +21,54 @@ function escapeHtml(value: string) {
   });
 }
 
-/** Give every part heading the same class, without rewriting the stored article. */
-export function stampPartHeadings(html: string, idFor: (index: number) => string) {
-  let index = 0;
-  return html.replace(/<h2\b([^>]*)>/gi, (_full, attrs: string) => {
-    const id = idFor(index);
-    index += 1;
-    let next = attrs;
-    if (!/\bair-part-title\b/i.test(next)) {
-      if (/\bclass\s*=\s*"([^"]*)"/i.test(next)) next = next.replace(/\bclass\s*=\s*"([^"]*)"/i, (_match, classes: string) => `class="${classes} air-part-title"`);
-      else if (/\bclass\s*=\s*'([^']*)'/i.test(next)) next = next.replace(/\bclass\s*=\s*'([^']*)'/i, (_match, classes: string) => `class='${classes} air-part-title'`);
-      else next += ' class="air-part-title"';
+export type ArticleSection = { id: string; label: string; number: string };
+
+export function articleBodyId(section: "notes" | "air", postId: string) {
+  return `${section === "notes" ? "note" : "air"}-body-${postId}`;
+}
+
+/** Derive display numbers and link targets once, before the reader splits around embeds. */
+export function prepareArticleParts(source: string, bodyId: string, inCard = false) {
+  const parts: ArticleSection[] = [];
+  if (!/<h[23]\b/i.test(source)) return { html: source, parts };
+
+  const doc = parseDocument(source);
+  const headings = DomUtils.findAll(el => el.name === "h2" || el.name === "h3", doc.children);
+  let parentNumber = "";
+  const ids = new Set<string>();
+  let nextH2 = 0;
+  let nextH3 = 0;
+  let child = 0;
+  for (const heading of headings) {
+    const isH2 = heading.name === "h2";
+    // Existing fragment URLs use the source h2 index, including empty editor slots.
+    const index = isH2 ? nextH2++ : nextH3++;
+    const label = plainRichText(DomUtils.getInnerHTML(heading)).replace(/\s+/g, " ").trim();
+    if (!isPartTitle(label)) continue;
+    const primary = isH2 || !parentNumber;
+    const canonical = `part-${isH2 ? index : `sub-${index}`}-${bodyId}`;
+    const saved = heading.attribs.id;
+    let id = /^part-[\w-]{1,160}$/.test(saved || "") && !ids.has(saved) ? saved : canonical;
+    while (ids.has(id)) id += "-section";
+    ids.add(id);
+    const number = primary
+      ? String(parts.length + 1).padStart(2, "0")
+      : `${parentNumber}.${++child}`;
+    if (primary) parts.push({ id, label, number });
+    if (isH2) {
+      parentNumber = number;
+      child = 0;
     }
-    if (/\sid\s*=/i.test(next)) return `<h2${next}>`;
-    return `<h2 id="${id}"${next}>`;
-  });
+    heading.attribs["data-section-number"] = number;
+    if (inCard) delete heading.attribs.id;
+    else heading.attribs.id = id;
+  }
+  return { html: DomUtils.getOuterHTML(doc.children, { encodeEntities: "utf8" }), parts };
+}
+
+function isPartTitle(text: string) {
+  const title = text.trim();
+  return title !== "" && title.toLocaleLowerCase("fr") !== "titre de la partie";
 }
 
 /** Split a saved article into titled blocks. Text before the first title stays as the opening block. */

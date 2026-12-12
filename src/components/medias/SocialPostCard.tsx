@@ -2,74 +2,21 @@
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/EditionLink";
 import { motion } from "framer-motion";
 import { BookOpen, EyeOff, FileDown, Pencil, Pin, Trash2 } from "lucide-react";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { Button } from "@/components/ui/button";
-import { PostRichBody } from "@/components/medias/PostRichBody";
+import { PublicationCardBody } from "@/components/medias/PublicationCardBody";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
-import { notePartAnchor, notePartTitles } from "@/components/medias/ArticlePartNav";
 import type { SocialPost, FeaturedEmbed } from "@/lib/types";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
-import { firstPostLines } from "@/lib/post-excerpt";
 import { cn } from "@/lib/utils";
-
-function PostPreview({ html, title, inlineMedia }: { html: string; title: string; inlineMedia?: SocialPost["inlineMedia"] }) {
-  const ui = useEditionCopy();
-  const [open, setOpen] = useState(false);
-  const [overflows, setOverflows] = useState(true);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || open) return;
-    setOverflows(el.scrollHeight > el.clientHeight + 12 || firstPostLines(html, 11).length > 10 || Boolean(inlineMedia?.length));
-  }, [html, open, inlineMedia]);
-  return (
-    <div>
-      <div ref={ref} className={open ? undefined : `notes-preview-clamp text-sm${overflows ? " is-faded" : ""}`}>
-        {open ? <PostRichBody html={html} inlineMedia={inlineMedia} title={ui(title)} className="min-w-0 max-w-full overflow-hidden text-sm text-zinc-100 [&_*]:max-w-full [&_a]:break-all" /> : <p className="whitespace-pre-line">{firstPostLines(html,10).join(" ")}</p>}
-      </div>
-      {!open && overflows ? (
-        <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm font-medium text-cyan-100 hover:text-white">{ui(" Lire plus... ")}</button>
-      ) : null}
-    </div>
-  );
-}
-
-function NoteCardParts({ postId, html }: { postId: string; html: string }) {
-  const ui = useEditionCopy();
-  const parts = notePartTitles(html);
-  const [open, setOpen] = useState<number[]>([]);
-  if (!parts.length) return null;
-  return (
-    <div className="air-card-parts !mt-0">
-      {parts.map((part, order) => {
-        const n = part.index + 1;
-        const href = `/notes/${postId}#${notePartAnchor(postId, part.index)}`;
-        if (order < 2 || open.includes(part.index)) {
-          return (
-            <Link key={part.index} href={href} className="air-card-part" title={ui(`Partie ${n}. ${part.label}`)}>
-              <span className="air-part-num">{ui(n)}</span>
-              <span className="air-card-part-name">{ui(part.label)}</span>
-            </Link>
-          );
-        }
-        return (
-          <button key={part.index} type="button" className="air-card-dot" title={ui(`Afficher la partie ${n}`)} aria-label={ui(`Afficher la partie ${n}. ${part.label}`)} onClick={() => setOpen((current) => [...current, part.index])}>
-            {ui(n)}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function formatDate(iso: string, language:string) {
   const value = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
@@ -149,16 +96,14 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
             </div>}
           </header>
 
-          {!teaser ? <NoteCardParts postId={post.id} html={description} /> : null}
-
           {!teaser && featured && <FeaturedMedia media={featured} title={ui(title)} />}
           {!teaser && post.fileKind === "image" && post.fileUrl && post.fileUrl !== post.bookCoverUrl &&
             post.fileUrl !== featured?.url && <ArticleInlineImage src={post.fileUrl} alt={ui(title)} />}
 
           {teaser ? (
             <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p>
-          ) : description && !isBook ? (
-            <PostPreview html={description} title={ui(title)} inlineMedia={post.inlineMedia} />
+          ) : description ? (
+            <PublicationCardBody section="notes" post={post} html={description} title={title} indexOnly={isBook} />
           ) : null}
 
           {post.tags?.length ? <ul className="flex min-w-0 flex-wrap gap-1.5">

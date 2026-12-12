@@ -23,7 +23,7 @@ import { CoverMotion } from "@/components/media/CoverMotion";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { RichHtml } from "@/components/shared/RichHtml";
-import { stampPartHeadings } from "@/lib/article-parts";
+import { articleBodyId, prepareArticleParts, type ArticleSection } from "@/lib/article-parts";
 import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, airNoticeHtml } from "@/lib/air-notices";
 import type { SocialPost } from "@/lib/types";
 
@@ -60,15 +60,6 @@ function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-export function airPartAnchor(postId: string, index: number) {
-  return `part-${index}-air-body-${postId}`;
-}
-
-function stampPartAnchors(html: string, postId: string) {
-  return stampPartHeadings(html, (index) => airPartAnchor(postId, index));
-}
-
-
 export function AirSeriesLine({ label }: { label: string }) {
   const ui = useEditionCopy();
   if (!label) return null;
@@ -87,10 +78,12 @@ function AirReadHead({
   title,
   lead,
   bodyId,
+  parts,
 }: {
   title: string;
   lead: string;
   bodyId: string;
+  parts: ArticleSection[];
 }) {
   const ui = useEditionCopy();
   return (
@@ -100,7 +93,7 @@ function AirReadHead({
         {lead ? <p className="entry-subtitle break-words">{ui(lead)}</p> : null}
       </div>
       <div className="air-read-head">
-        <ReadingTitle anchorId={`${bodyId}-title`} title={ui(title)} subtitle={lead} targetId={bodyId} />
+        <ReadingTitle anchorId={`${bodyId}-title`} title={ui(title)} subtitle={lead} parts={parts} />
       </div>
     </>
   );
@@ -129,8 +122,9 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const title = l(post.title);
   
   const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
-  const bodyId = `air-body-${post.id}`;
+  const bodyId = articleBodyId("air", post.id);
   const teaser = isTeaserPost(post);
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotices = post.noticesHidden !== true;
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
@@ -153,7 +147,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
       navSlot,
     ) : null}
     <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
-    <article className={`air-article air-surface mt-3 overflow-visible rounded-[1.35rem] border backdrop-blur-2xl${post.id === FORCE_WHITE_ARTICLE ? " article-force-white" : ""}`}>
+    <article data-section-tone="air" className={`air-article air-surface mt-3 overflow-visible rounded-[1.35rem] border backdrop-blur-2xl${post.id === FORCE_WHITE_ARTICLE ? " article-force-white" : ""}`}>
       {post.coverSource === "wip" ? (
         <div className="overflow-hidden rounded-t-[1.35rem]">
           <div className="relative aspect-[3/2] sm:aspect-[16/9] lg:aspect-[16/7]">
@@ -170,13 +164,14 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
         title={ui(title)}
         lead={lead}
         bodyId={bodyId}
+        parts={article.parts}
       />
       <div id={bodyId} className="space-y-6 px-5 pb-5 sm:px-10 sm:pb-10">
         <ScopeArticleContext post={post}/>
         {teaser ? <><p className="text-sm leading-7 text-white/70">{ui(TEASER_PUBLIC_LINE)}</p>{!editMode && <UniversesWidget current="air" />}</> : <>
-        <ArticlePartNav targetId={bodyId} />
+        <ArticlePartNav parts={article.parts} tone="air" />
         <FeaturedMedia media={post.featuredEmbed} title={ui(title)}/>
-        <PostRichBody html={stampPartAnchors(withNoteCalls(l(post.description),post.explanatoryNotes?.[locale] ?? [],post.id), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} recommendation={!editMode} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
+        <PostRichBody html={article.html} inlineMedia={post.inlineMedia} title={ui(title)} recommendation={!editMode} className="air-article-body text-[15px] leading-7 text-white/85 [&_*]:max-w-full" />
         </>}
         <PostActions postId={post.id} title={ui(title)} visible={post.visible!==false} sharePath="/air" comments dock />
         <p className="text-right text-xs tracking-wide text-white/45">{ui(teaser ? `${post.date} · ${TEASER_LABEL}` : post.date)}</p>

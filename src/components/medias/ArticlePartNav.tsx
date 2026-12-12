@@ -1,143 +1,90 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp } from "lucide-react";
-import { stampPartHeadings } from "@/lib/article-parts";
+import { ArrowUp, ChevronDown } from "lucide-react";
+import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
+import type { ArticleSection } from "@/lib/article-parts";
 
-type Part = { id: string; label: string; n: number };
+type Section = "air" | "notes";
+type NavProps = { parts: ArticleSection[]; tone: Section };
 
-export function notePartAnchor(postId: string, index: number) {
-  return `part-${index}-note-body-${postId}`;
+function SectionLabel({ part, compact = false }: { part: ArticleSection; compact?: boolean }) {
+  return <>
+    <span className="section-badge" aria-hidden="true" translate="no">{part.number}</span>
+    <span className={compact ? "sr-only" : "section-label"}>{part.label}</span>
+  </>;
 }
 
-export function stampNotePartAnchors(html: string, postId: string) {
-  return stampPartHeadings(html, (index) => notePartAnchor(postId, index));
-}
-
-function scrollToReadablePosition(target: HTMLElement | null) {
-  if (!target) return;
-  const reader = document.querySelector<HTMLElement>(".reading-title");
-  const offset = (reader?.getBoundingClientRect().bottom ?? 0) + 18;
-  const top = window.scrollY + target.getBoundingClientRect().top - Math.max(offset, 24);
-  window.scrollTo({ top, behavior: "smooth" });
-}
-
-export function notePartTitles(html: string) {
-  const titles: { label: string; index: number }[] = [];
-  const pattern = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
-  let index = 0;
-  for (const match of html.matchAll(pattern)) {
-    const text = (match[1] ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    if (text && text.toLocaleLowerCase("fr") !== "titre de la partie") titles.push({ label: text, index });
-    index += 1;
-  }
-  return titles;
-}
-
-export function ArticlePartNav({ targetId, tone = "air" }: { targetId: string; tone?: "air" | "notes"; allParts?: boolean }) {
-  const [parts, setParts] = useState<Part[]>([]);
-  const [currentId, setCurrentId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const root = document.getElementById(targetId);
-    if (!root) return;
-    const heads = Array.from(root.querySelectorAll<HTMLElement>("h2"));
-    heads.forEach((el, index) => {
-      if (!el.id) el.id = `part-${index}-${targetId}`;
-    });
-    const next = heads
-      .map((el, index) => ({
-        id: el.id,
-        n: index + 1,
-        label: (el.textContent || "").replace(/\s+/g, " ").trim(),
-      }))
-      .filter((part) => part.label && part.label.toLocaleLowerCase("fr") !== "titre de la partie");
-    const pick = () => {
-      const bar = document.querySelector(".reading-title");
-      const line = bar instanceof HTMLElement ? bar.getBoundingClientRect().bottom + 6 : 110;
-      const marker = Math.max(line, window.innerHeight * 0.42);
-      let active: string | null = null;
-      for (const part of next) {
-        const el = document.getElementById(part.id);
-        if (el && el.getBoundingClientRect().top <= marker) active = part.id;
-      }
-      setCurrentId(active);
-      setParts((current) => (
-        current.length === next.length && current.every((part, index) =>
-          part.id === next[index]?.id && part.label === next[index]?.label
-        ) ? current : next
-      ));
-    };
-    pick();
-    window.addEventListener("scroll", pick, { passive: true });
-    window.addEventListener("resize", pick);
-    return () => {
-      window.removeEventListener("scroll", pick);
-      window.removeEventListener("resize", pick);
-    };
-  }, [targetId]);
-
+export function CardPartNav({ parts, tone, path }: NavProps & { path: string }) {
+  const english = useEditionLanguage() === "en-US";
   if (!parts.length) return null;
-  const shown = parts.find((part) => part.id === currentId) ?? null;
-  const jump = (id: string) => (event: MouseEvent) => {
-    event.preventDefault();
-    scrollToReadablePosition(document.getElementById(id));
-  };
-  const topAnchor = tone === "notes" ? targetId.replace(/^note-body-/, "note-title-") : `${targetId}-title`;
-  const toTop = (event: MouseEvent) => {
-    event.preventDefault();
-    const root = document.getElementById(targetId);
-    const title = document.getElementById(topAnchor) ?? root?.closest("article")?.querySelector("h1");
-    scrollToReadablePosition(title ?? root ?? null);
-  };
-
-  return (
-    <div className={tone === "notes" ? "notes-part-stack" : "air-part-stack"}>
-      <div className="air-part-line">
-          <a href={`#${topAnchor}`} className="air-part-dot air-part-up" title="Haut de l’article" aria-label="Haut de l’article" onClick={toTop}>
-            <ArrowUp aria-hidden strokeWidth={2.4} />
-          </a>
-        {parts.map((part) => part.id === shown?.id ? (
-          <a
-            key={part.id}
-            href={`#${part.id}`}
-            title={`Partie ${part.n}. ${part.label}`}
-            aria-current="location"
-            className={["air-part-float", "is-current", tone === "notes" ? "is-notes" : ""].filter(Boolean).join(" ")}
-            onClick={jump(part.id)}
-          >
-            <span className="air-part-num">{part.n}</span>
-            <span className="air-part-name">{part.label}</span>
-          </a>
-        ) : (
-          <a
-            key={part.id}
-            href={`#${part.id}`}
-            className="air-part-dot"
-            title={`Partie ${part.n}. ${part.label}`}
-            onClick={jump(part.id)}
-          >
-            {part.n}
-          </a>
-        ))}
-      </div>
-    </div>
-  );
+  const label = english ? "Article sections" : "Sous-parties de l’article";
+  return <details className="card-section-index" data-section-tone={tone}>
+    <summary><ChevronDown size={14} aria-hidden />{label} ({parts.length})</summary>
+    <nav className="article-section-nav" aria-label={label}>
+      {parts.map(part => <Link key={part.id} href={path + "#" + part.id} className="section-link" prefetch={false}>
+        <SectionLabel part={part} />
+      </Link>)}
+    </nav>
+  </details>;
 }
 
-export function ReadingTitle({ anchorId, title, subtitle = "", targetId, tone = "air", allParts = false }: { anchorId: string; title: string; subtitle?: string; targetId: string; tone?: "air" | "notes"; allParts?: boolean }) {
-  const [shown, setShown] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+export function ArticlePartNav({ parts, tone, current, topAnchor }: NavProps & { current?: string | null; topAnchor?: string }) {
+  const english = useEditionLanguage() === "en-US";
+  const nav = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (!topAnchor || !current || !nav.current) return;
+    const link = nav.current.querySelector('[aria-current="location"]')?.getBoundingClientRect();
+    const viewport = nav.current.getBoundingClientRect();
+    if (!link) return;
+    const delta = Math.min(0, link.left - viewport.left) + Math.max(0, link.right - viewport.right);
+    if (delta) nav.current.scrollBy({ left: delta, behavior: "instant" });
+  }, [topAnchor, current]);
+  if (!parts.length) return null;
+  const top = english ? "Back to the article title" : "Revenir au titre de l’article";
+  return <nav ref={nav} className="article-section-nav" data-section-tone={tone}
+    aria-label={english ? "Article sections" : "Sous-parties de l’article"}>
+    {topAnchor && <a className="section-link section-up" href={`#${topAnchor}`} aria-label={top} title={top}>
+      <ArrowUp size={17} aria-hidden />
+    </a>}
+    {parts.map(part => <a key={part.id} href={`#${part.id}`} className="section-link" title={part.label}
+      aria-current={current === part.id ? "location" : undefined}>
+      <SectionLabel part={part} compact={Boolean(topAnchor) && part.id !== current} />
+    </a>)}
+  </nav>;
+}
+
+export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "air" }: {
+  anchorId: string; title: string; subtitle?: string; parts: ArticleSection[]; tone?: Section;
+}) {
+  const [shown, setShown] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const sticky = bar.current;
+    const article = document.getElementById(anchorId)?.closest("article");
+    if (!shown || !sticky || !article) return;
+    const measure = () => article.style.setProperty("--section-scroll-offset", `${Math.ceil(sticky.getBoundingClientRect().bottom) + 12}px`);
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(sticky);
+    return () => {
+      observer.disconnect();
+      article.style.removeProperty("--section-scroll-offset");
+    };
+  }, [anchorId, shown]);
+  useEffect(() => {
+    const titleEl = document.getElementById(anchorId);
+    const article = titleEl?.closest("article");
+    if (!titleEl || !article) return;
+    const headings = parts.map(part => document.getElementById(part.id));
     const onScroll = () => {
-      const titleEl = document.getElementById(anchorId);
-      const article = titleEl?.closest("article");
-      if (!titleEl || !(article instanceof HTMLElement)) return;
-      const titleGone = titleEl.getBoundingClientRect().bottom < 72;
-      const stillInArticle = article.getBoundingClientRect().bottom > 180;
-      setShown(titleGone && stillInArticle);
+      const visible = titleEl.getBoundingClientRect().bottom < 72 && article.getBoundingClientRect().bottom > 180;
+      setShown(visible);
+      if (!visible) return;
+      const marker = Math.max(window.innerHeight * 0.42, (document.querySelector(".reading-title")?.getBoundingClientRect().bottom ?? 0) + 6);
+      setActive(headings.findLast(el => el && el.getBoundingClientRect().top <= marker)?.id ?? null);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -146,20 +93,16 @@ export function ReadingTitle({ anchorId, title, subtitle = "", targetId, tone = 
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [anchorId]);
-  if (!mounted || !shown || !title.trim()) return null;
+  }, [anchorId, parts]);
+  if (!shown || !title.trim()) return null;
   return createPortal(
-    <div className="reading-title">
+    <div ref={bar} className="reading-title">
       <div className="reading-pill">
         <p className="reading-title-main">{title}</p>
         {subtitle.trim() ? <p className="reading-title-sub">{subtitle.trim()}</p> : null}
+        <ArticlePartNav parts={parts} tone={tone} current={active} topAnchor={anchorId} />
       </div>
-      <ArticlePartNav targetId={targetId} tone={tone} allParts={allParts} />
     </div>,
     document.body,
   );
-}
-
-export function NotesFloatingStack({ postId, title = "", subtitle = "", allParts = false }: { postId: string; title?: string; subtitle?: string; allParts?: boolean }) {
-  return <ReadingTitle anchorId={`note-title-${postId}`} title={title} subtitle={subtitle} targetId={`note-body-${postId}`} tone="notes" allParts={allParts} />;
 }

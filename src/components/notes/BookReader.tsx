@@ -10,10 +10,11 @@ import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { NotesBottomNav } from "@/components/notes/PostPager";
-import { ArticlePartNav, NotesFloatingStack, stampNotePartAnchors } from "@/components/medias/ArticlePartNav";
+import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { compareBookChapters } from "@/lib/book-order";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
+import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
 import { shareExcerpt } from "@/lib/post-excerpt";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -70,6 +71,8 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
   const subtitle = post.subtitle ? l(post.subtitle) : "";
   const body = l(post.description);
   const teaser = isTeaserPost(post);
+  const bodyId = articleBodyId("notes", post.id);
+  const article = prepareArticleParts(teaser ? "" : body, bodyId);
   const showNotice = post.noticesHidden !== true;
 
   return (
@@ -79,7 +82,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
         <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.45} className="mt-6 editorial-notice text-[11px] italic leading-4 text-white/55" />
       ) : null}
 
-      <article className={`${showNotice ? "mt-4" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>
+      <article data-section-tone="notes" className={`${showNotice ? "mt-4" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>
         <div className="overflow-hidden rounded-t-[1.7rem] sm:rounded-t-[1.95rem]">
           <PostCover post={post} className="border-b border-white/10" />
         </div>
@@ -100,7 +103,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
               {ui(subtitle)}
             </p>
           ) : null}
-          {!teaser ? <NotesFloatingStack postId={post.id} title={ui(title)} subtitle={subtitle} allParts /> : null}
+          {!teaser ? <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={subtitle} /> : null}
 
           {post.tags?.length ? (
             <div className="mt-5 flex min-w-0 flex-wrap gap-1.5">
@@ -118,8 +121,8 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
 
           <div className="my-7 h-px bg-white/[0.07] sm:my-9" />
 
-          <div id={`note-body-${post.id}`}>
-          {!teaser ? <ArticlePartNav targetId={`note-body-${post.id}`} tone="notes" allParts /> : null}
+          <div id={bodyId}>
+          {!teaser ? <ArticlePartNav parts={article.parts} tone="notes" /> : null}
           {teaser ? (
             <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p>
           ) : (
@@ -130,7 +133,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
             </div>
           )}
           <PostRichBody
-            html={stampNotePartAnchors(body, post.id)}
+            html={article.html}
             inlineMedia={post.inlineMedia}
             title={ui(title)}
             className="notes-force-white book-reading-text min-w-0 max-w-full text-[15px] leading-7 text-white sm:text-base sm:leading-7 [&_*]:max-w-full [&_a]:break-all"

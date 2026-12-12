@@ -12,7 +12,8 @@ import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
 import { NotesBottomNav } from "@/components/notes/PostPager";
-import { ArticlePartNav, NotesFloatingStack, stampNotePartAnchors } from "@/components/medias/ArticlePartNav";
+import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
+import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
 import { shareExcerpt } from "@/lib/post-excerpt";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
@@ -43,13 +44,15 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
   const title = l(post.title).trim() || (editMode ? "Brouillon" : "");
   const category = coercePostCategory(post);
   const teaser = isTeaserPost(post);
+  const bodyId = articleBodyId("notes", post.id);
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ??
     (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
     <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
-    <article className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
+    <article data-section-tone="notes" className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
       <div className="overflow-hidden rounded-t-[1.75rem]">
         <PostCover post={post} alt={ui(title)} />
       </div>
@@ -57,14 +60,14 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
         <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date,language))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
         <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
         {post.subtitle && <p className="entry-subtitle break-words">{l(post.subtitle)}</p>}
-        {!teaser && <NotesFloatingStack postId={post.id} title={ui(title)} subtitle={post.subtitle ? l(post.subtitle) : ""} allParts />}
-        <div id={`note-body-${post.id}`} className="mt-6 min-w-0 space-y-6">
+        {!teaser && <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={post.subtitle ? l(post.subtitle) : ""} />}
+        <div id={bodyId} className="mt-6 min-w-0 space-y-6">
         {teaser ? <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p> : <>
-        <ArticlePartNav targetId={`note-body-${post.id}`} tone="notes" allParts />
+        <ArticlePartNav parts={article.parts} tone="notes" />
         <FeaturedMedia media={featured} title={ui(title)} />
         {post.fileKind === "image" && post.fileUrl && post.fileUrl !== featured?.url && post.fileUrl !== post.bookCoverUrl &&
           <ArticleInlineImage src={post.fileUrl} alt={ui(title)} />}
-        <PostRichBody html={stampNotePartAnchors(withNoteCalls(l(post.description),post.explanatoryNotes?.[locale] ?? [],post.id), post.id)} inlineMedia={post.inlineMedia} title={ui(title)} className="notes-force-white min-w-0 max-w-full overflow-hidden text-[15px] text-white [&_*]:max-w-full [&_a]:break-all" />
+        <PostRichBody html={article.html} inlineMedia={post.inlineMedia} title={ui(title)} className="notes-force-white min-w-0 max-w-full overflow-hidden text-[15px] text-white [&_*]:max-w-full [&_a]:break-all" />
         {post.fileKind === "pdf" && post.fileUrl && <a href={post.fileUrl} target="_blank" rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100">
           <FileDown className="h-4 w-4" /> {post.fileName || "Télécharger le document"}

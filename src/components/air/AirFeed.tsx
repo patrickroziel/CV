@@ -9,7 +9,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SocialPostForm, type SocialPostFormValues } from "@/components/medias/SocialPostForm";
 import { PostActions } from "@/components/medias/PostActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { stripHtml } from "@/lib/sanitize-html";
+import { PublicationCardBody } from "@/components/medias/PublicationCardBody";
 import { getNoteSharePhoto } from "@/lib/notes-preview-image";
 import { coverMotionUrl } from "@/lib/cover-motion";
 import { isTeaserPost, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
@@ -19,61 +19,9 @@ import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { CoverMotion } from "@/components/media/CoverMotion";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
-import { AirSeriesLine, airPartAnchor } from "@/components/air/AirArticle";
+import { AirSeriesLine } from "@/components/air/AirArticle";
 import { collectPostTags } from "@/lib/post-taxonomy";
 import type { SocialPost } from "@/lib/types";
-
-function partTitles(html: string) {
-  const titles: { label: string; index: number }[] = [];
-  const pattern = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
-  let index = 0;
-  for (const match of html.matchAll(pattern)) {
-    const text = stripHtml(match[1] ?? "").replace(/\s+/g, " ").trim();
-    if (text && text.toLocaleLowerCase("fr") !== "titre de la partie") titles.push({ label: text, index });
-    index += 1;
-  }
-  return titles;
-}
-
-function previewText(html: string) {
-  const prose = html.replace(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi, " ");
-  const text = stripHtml(prose)
-    .replace(/\[\[MEDIA:[a-zA-Z0-9_-]{8,80}\]\]/g, " ")
-    .replace(/\[\[NOTE:[a-zA-Z0-9_-]{8,80}\]\]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (text.length <= 420) return text;
-  const window = text.slice(0, 420);
-  const space = window.lastIndexOf(" ");
-  return (space > 220 ? window.slice(0, space) : window).trimEnd();
-}
-
-function AirCardParts({ postId, parts }: { postId: string; parts: { label: string; index: number }[] }) {
-  const ui = useEditionCopy();
-  const [open, setOpen] = useState<number[]>([]);
-  if (!parts.length) return null;
-  return (
-    <div className="air-card-parts">
-      {parts.map((part, order) => {
-        const n = part.index + 1;
-        const href = `/air/${postId}#${airPartAnchor(postId, part.index)}`;
-        if (order < 2 || open.includes(part.index)) {
-          return (
-            <Link key={part.index} href={href} className="air-card-part" title={ui(`Partie ${n}. ${part.label}`)}>
-              <span className="air-part-num">{ui(n)}</span>
-              <span className="air-card-part-name">{ui(part.label)}</span>
-            </Link>
-          );
-        }
-        return (
-          <button key={part.index} type="button" className="air-card-dot" title={ui(`Afficher la partie ${n}`)} aria-label={ui(`Afficher la partie ${n}. ${part.label}`)} onClick={() => setOpen((current) => [...current, part.index])}>
-            {ui(n)}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; view?:ScopeView }) {
   const ui = useEditionCopy();
@@ -147,8 +95,6 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     {visiblePosts.length ? <div className="space-y-6">
       {visiblePosts.map((post, index) => { const photo=post.coverSource === "wip" ? null : getNoteSharePhoto(post);const title=l(post.title)||"Sans titre";
         const teaser = isTeaserPost(post);
-        const parts = teaser ? [] : partTitles(l(post.description));
-        const excerpt = teaser ? TEASER_PUBLIC_LINE : previewText(l(post.description));
         const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, lang);
         const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
         return <Fragment key={post.id}>
@@ -176,11 +122,10 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             </div>
           </div>
           <div className="p-4 sm:p-6">
-            <AirCardParts postId={post.id} parts={parts} />
-            <Link href={`/air/${post.id}`} className="block">
-              {excerpt ? <p className="mt-3 line-clamp-4 break-words text-sm leading-6 text-white/75">{ui(excerpt)}</p> : null}
+            {teaser ? <Link href={`/air/${post.id}`} className="block">
+              <p className="mt-3 break-words text-sm leading-6 text-white/75">{ui(TEASER_PUBLIC_LINE)}</p>
               <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-sky-200">{ui("Lire l’article ")}<ArrowUpRight className="h-4 w-4"/></span>
-            </Link>
+            </Link> : <PublicationCardBody section="air" post={post} html={l(post.description)} title={title} />}
           </div>
           <div className="border-t border-white/15 px-5 py-4">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} sharePath="/air" commentLink={`/air/${post.id}#commenter`} />
