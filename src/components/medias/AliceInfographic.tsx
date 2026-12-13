@@ -193,3 +193,45 @@ export function Episode9Infographic({ item }: { item: Extract<InlinePostMedia, {
     </>}
   </figure>;
 }
+
+
+const EPISODE8_ID = /^ep08-(prevention|work|legacy|roles|timeline|repair)-(fr|en)$/;
+const EPISODE8_COUNTS: Record<string, number> = { prevention: 9, work: 15, legacy: 13, roles: 13, timeline: 15, repair: 10 };
+export function episode8InfographicData(item: InlinePostMedia) {
+  if (item.type !== "text" || item.format !== "rich") return null;
+  const match = EPISODE8_ID.exec(item.id);
+  if (!match) return null;
+  const lines = paragraphs(item.body);
+  if (lines.length !== EPISODE8_COUNTS[match[1]] || lines.some(line => !line)) return null;
+  return { kind: match[1], locale: match[2] as "fr" | "en", lines };
+}
+export function Episode8Infographic({ item }: { item: Extract<InlinePostMedia, { type: "text" }> }) {
+  const data = episode8InfographicData(item);
+  if (!data) return null;
+  const { kind, locale, lines } = data;
+  const fr = locale === "fr";
+  const foot = (line: string) => <p className="alice-infographic__footnote">{line}</p>;
+  const timeline = (start: number, count: number) => <ol className="scope-episode10-steps scope-episode10-timeline">{Array.from({length: count}, (_, i) => <li key={i}><span className="scope-episode10-step-number" aria-hidden="true">●</span><div><strong>{lines[start+i*2]}</strong><p>{lines[start+i*2+1]}</p></div></li>)}</ol>;
+  const bars = (values: [string, string, number][]) => <div className="alice-infographic__bars">{values.map(([label, value, width], i) => <div key={i}><span>{label} — {value}</span><div className="alice-infographic__track" role="img" aria-label={label + ": " + value}><i style={{width: width+"%"}} /></div></div>)}</div>;
+  const compare = (icons: string[]) => <div className="alice-infographic__comparison">{[0,1].map(i => <div key={i} className={`alice-infographic__compare alice-infographic__compare--${i}`}><div className="alice-infographic__compare-head"><span className="scope-ep9-icon" aria-hidden="true">{icons[i]}</span><strong>{lines[i*4]}</strong></div><ul className="scope-ep9-compare-list">{lines.slice(i*4+1,i*4+4).map((line,j)=><li key={j}>{line}</li>)}</ul></div>)}</div>;
+  return <figure className={`alice-infographic scope-episode8-infographic scope-episode8-infographic--${kind}`} aria-label={item.title}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{fr ? "REPÈRE VISUEL" : "VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+    {kind === "prevention" && <>{compare(["✚","≋"])}{foot(lines[8])}</>}
+    {kind === "work" && <>{timeline(0,5)}<p className="alice-infographic__intro"><strong>{lines[10]}</strong></p>{bars([[lines[11],"35 h",100],[lines[12],"21 h",60]])}<div className="alice-infographic__metrics scope-ep9-record-metric"><div><strong>{lines[13]}</strong></div></div>{foot(lines[14])}</>}
+    {kind === "legacy" && <>
+      <a href="https://commons.wikimedia.org/wiki/File:Nouvelle_piscine_de_Marville_Grand_bassin.jpg" target="_blank" rel="noopener noreferrer"><img className="alice-infographic__time-photo" src="https://upload.wikimedia.org/wikipedia/commons/a/a2/Nouvelle_piscine_de_Marville_Grand_bassin.jpg" alt={lines[0]} loading="lazy" decoding="async" /></a>
+      <p className="alice-infographic__photo-credit">{lines[1]} · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></p>
+      <p className="alice-infographic__intro"><strong>{lines[2]}</strong></p>{bars([[lines[3],fr?"25 M€ HT":"€25m excl. VAT",25/33.3*100],[lines[4],fr?"33,3 M€ HT":"€33.3m excl. VAT",100]])}
+      <div className="alice-infographic__metrics"><div><strong>+33 %</strong><span>{lines[5]}</span></div><div><strong>{fr?"40,2 M€":"€40.2m"}</strong><span>{lines[6]}</span></div></div>
+      <p className="alice-infographic__intro"><strong>{lines[7]}</strong></p>{bars([[lines[8],fr?"60 000":"60,000",20],[lines[9],fr?"300 000":"300,000",100]])}
+      {foot(lines[10])}<p className="alice-infographic__footnote"><a href="https://www.ccomptes.fr/sites/default/files/2025-11/IDR2025-49.pdf" target="_blank" rel="noopener noreferrer">{lines[11]}</a></p><p className="alice-infographic__footnote"><a href="https://www.lagazettefrance.fr/article/les-nouvelles-piscines-de-seine-saint-denis-un-heritage-olympique-a-faire-fructifier" target="_blank" rel="noopener noreferrer">{lines[12]}</a></p>
+    </>}
+    {kind === "roles" && <><div className="scope-ep9-org">
+      <div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">▥</span><strong>{lines[0]}</strong><p>{lines[1]}</p></div><span className="scope-ep9-arrow" aria-hidden="true">↓</span><p>{lines[2]}</p>
+      <div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">▦</span><strong>{lines[3]}</strong><p>{lines[4]}</p></div><span className="scope-ep9-arrow" aria-hidden="true">↓</span>
+      <div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">≋</span><strong>{lines[5]}</strong><p>{lines[6]}</p></div>
+      </div><div className="alice-infographic__comparison">{[0,1].map(i => <div key={i} className="alice-infographic__compare"><span className="scope-ep9-icon" aria-hidden="true">{i?"✚":"⚖"}</span><strong>{lines[7+i*2]}</strong><p>{lines[8+i*2]}</p></div>)}</div>{foot(lines[11])}{foot(lines[12])}</>}
+    {kind === "timeline" && <>{timeline(0,7)}{foot(lines[14])}</>}
+    {kind === "repair" && <>{compare(["⚒","◎"])}<div className="alice-infographic__states"><div className="alice-infographic__state alice-infographic__state--1"><div><strong>{lines[8]}</strong><p>{lines[9]}</p></div></div></div></>}
+  </figure>;
+}
