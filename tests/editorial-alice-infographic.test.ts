@@ -158,3 +158,17 @@ test("discours episodes five and six recognise all twenty bilingual guides",()=>
   assert.equal(discourse34InfographicData(item),null);
  }
 });
+
+import { servantInfographicData } from "../src/components/medias/AliceInfographic";
+test("all 54 Servant visual IDs resolve in both languages and unrelated or incomplete media do not",()=>{
+ for(const locale of ["fr","en"] as const)for(let ep=1;ep<=9;ep++)for(let n=1;n<=3;n++){
+  const kind=String(ep).padStart(2,"0")+"-"+n;
+  const four=["03-1","04-3","09-1"].includes(kind),three=kind==="02-1";
+  const count=four?9:three?7:5;
+  const lines=Array.from({length:count},(_,i)=>`Line ${i+1} ${locale}`);
+  const item:InlinePostMedia={id:`servant-native-${String(ep).padStart(2,"0")}-${locale}-${n}`,type:"text",title:kind,body:lines.map(l=>`<p>${l}</p>`).join(""),format:"rich"};
+  assert.equal(servantInfographicData(item)?.kind,kind);
+  assert.equal(servantInfographicData({...item,body:"<p>Incomplete</p>"}),null);
+  assert.equal(servantInfographicData({...item,id:"ordinary-text-card"}),null);
+ }
+});
