@@ -8,7 +8,7 @@ import { inlineMediaForLocale } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
-import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic, Episode10Infographic, episode10InfographicData, Episode9Infographic, episode9InfographicData, Episode8Infographic, episode8InfographicData, Episode67Infographic, episode67InfographicData } from "@/components/medias/AliceInfographic";
+import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic, Episode10Infographic, episode10InfographicData, Episode9Infographic, episode9InfographicData, Episode8Infographic, episode8InfographicData, Episode67Infographic, episode67InfographicData, Episode35Infographic, episode35InfographicData } from "@/components/medias/AliceInfographic";
 import { MediaCarousel } from "@/components/shared/MediaCarousel";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
@@ -64,6 +64,7 @@ function EmbeddedItem({ item, title, locale, media }: { item: InlinePostMedia; t
     if (episode9InfographicData(item)) return <Episode9Infographic item={item} />;
     if (episode8InfographicData(item)) return <Episode8Infographic item={item} />;
     if (episode67InfographicData(item)) return <Episode67Infographic item={item} />;
+    if (episode35InfographicData(item)) return <Episode35Infographic item={item} />;
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {
