@@ -133,3 +133,15 @@ test("gaslighting recognises all twelve bilingual guides and rejects malformed o
   assert.equal(episode12InfographicData(item),null);
  }
 });
+
+import { discourse34InfographicData } from "../src/components/medias/AliceInfographic";
+test("discours episodes three and four recognise all 22 bilingual guides",()=>{
+ for(const locale of ["fr","en"] as const)for(const [kind,count] of Object.entries({"03-1":4,"03-2":7,"03-3":9,"03-4":9,"03-5":9,"03-6":9,"04-1":6,"04-2":9,"04-3":9,"04-4":11,"04-5":5})){
+  const [ep,num]=kind.split("-");
+  const lines=Array.from({length:count},(_,i)=>`Line ${i+1} ${locale}`);
+  const item:InlinePostMedia={id:`discours-${ep}-${locale}-chart-${num}`,type:"text",title:kind,body:lines.map(l=>`<p>${l}</p>`).join(""),format:"rich"};
+  assert.deepEqual(discourse34InfographicData(item),{kind,locale,lines});
+  assert.equal(discourse34InfographicData({...item,body:"<p>Incomplete</p>"}),null);
+  assert.equal(discourse34InfographicData({...item,id:"ordinary-text-card"}),null);
+ }
+});
