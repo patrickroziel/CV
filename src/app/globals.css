@@ -3708,3 +3708,26 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 
 /* Editorial links embedded in prose wrap at words, not at every character. */
 .article-ink a:not(.rich-link-card a) { word-break: normal !important; overflow-wrap: anywhere; }
+
+
+/* Scope episode 10: use the Alice visual-guide surface, with a compact native process and timeline. */
+.scope-episode10-infographic .scope-episode10-icon { font-size: 1.5rem; color: #f3cb8b; line-height: 1; flex: none; }
+.scope-episode10-infographic .alice-infographic__compare--1 .scope-episode10-icon { color: #a9d8ec; }
+.scope-episode10-infographic .alice-infographic__compare strong { font-size: .95rem; }
+.scope-episode10-steps { display: grid; gap: .75rem; list-style: none !important; padding: 1rem 1.1rem !important; margin: 0 !important; }
+.scope-episode10-steps li { position: relative; display: flex; align-items: flex-start; gap: .75rem; padding: .8rem; margin: 0 !important; min-width: 0; border: 1px solid rgba(192,220,247,.27); border-radius: .7rem; background: var(--alice-panel); }
+.scope-episode10-steps li:not(:last-child)::after { content: "↓"; position: absolute; z-index: 1; bottom: -.83rem; left: 1.25rem; color: #a9d8ec; line-height: 1; }
+.scope-episode10-step-number { display: grid; place-items: center; flex: 0 0 1.9rem; min-height: 1.9rem; border-radius: .45rem; color: #f7ce8a; background: rgba(234,187,105,.13); font-size: .9rem; font-weight: 750; }
+.scope-episode10-steps li > div { min-width: 0; overflow-wrap: anywhere; }
+.scope-episode10-steps strong { display: block; color: var(--alice-ink) !important; font-size: .92rem; line-height: 1.35; }
+.scope-episode10-timeline .scope-episode10-step-number { color: #aacbe9; background: rgba(143,185,225,.13); }
+.scope-episode10-timeline strong { color: #f7ce8a !important; }
+.scope-episode10-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.scope-episode10-metrics > div { min-width: 0; overflow-wrap: anywhere; }
+.scope-episode10-metrics strong { font-size: 2rem; }
+.scope-episode10-infographic .alice-infographic__footnote + .alice-infographic__footnote { padding-top: 0; }
+.scope-episode10-infographic .alice-infographic__footnote a { color: #b6dbea; text-decoration: underline; }
+@media (max-width: 639px) {
+  .scope-episode10-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .scope-episode10-metrics > div:first-child { grid-column: 1 / -1; }
+}
