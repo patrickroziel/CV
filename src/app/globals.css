@@ -3755,3 +3755,72 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 .scope-ep9-cycle-node--1 { grid-area: 2/3; border-color: #aacbe9; }
 .scope-ep9-cycle-node--2 { grid-area: 3/2; border-color: #c5b4ed; }
 .scope-ep9-cycle-node--3 { grid-area: 2/1; border-color: #95d7c8; }
+
+
+/* External editorial previews: keep their source visible and isolate card typography
+   from the article's forced line-height. Internal and Ghost previews are unchanged. */
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) {
+  margin: .6rem 0 !important;
+  border-radius: .75rem !important;
+  white-space: normal !important;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) > a {
+  gap: .6rem;
+  padding: .6rem;
+  min-height: 0;
+  align-items: flex-start;
+  line-height: 1.3 !important;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-img {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: 0 0 3.25rem;
+  margin: 0 !important;
+  border-radius: .45rem;
+  object-fit: cover;
+  align-self: center;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-copy {
+  gap: .18rem;
+  min-width: 0;
+  white-space: normal !important;
+  line-height: 1.3 !important;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-eyebrow {
+  flex-wrap: wrap;
+  gap: .15rem .4rem;
+  line-height: 1.3 !important;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) :is(.rich-link-card-host, .rich-link-card-category) {
+  font-size: .64rem !important;
+  line-height: 1.3 !important;
+  letter-spacing: .025em;
+  text-transform: none;
+  white-space: normal !important;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-title {
+  display: block;
+  overflow: visible;
+  font-size: .9rem !important;
+  line-height: 1.3 !important;
+  -webkit-line-clamp: unset;
+  overflow-wrap: anywhere;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-desc {
+  font-size: .75rem !important;
+  line-height: 1.35 !important;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-action {
+  font-size: .7rem !important;
+  line-height: 1.3 !important;
+  margin-top: .12rem;
+}
+@media (max-width: 420px) {
+  .rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) > a { gap: .5rem; padding: .5rem; }
+  .rich-html blockquote.rich-link-card:not(.rich-link-card--internal, .rich-link-card--standalone, .ghost-link-card) .rich-link-card-img { width: 2.8rem; height: 2.8rem; flex-basis: 2.8rem; }
+}
