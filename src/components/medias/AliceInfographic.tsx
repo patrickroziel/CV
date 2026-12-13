@@ -470,3 +470,35 @@ export function Discourse56Infographic({item}:{item:Extract<InlinePostMedia,{typ
  {kind==="06-5"&&<>{comparison(5,["◎","◉"],[3,2])}{foot(l[10])}</>}
  </figure>;
 }
+
+/** Servant: bilingual, conceptual visual guides (no numerical or diagnostic inference). */
+const SERVANT_LAYOUTS:Record<string,string>={"01-1":"cards","01-2":"flow","01-3":"compare","02-1":"nested","02-2":"flow","02-3":"compare","03-1":"cycle","03-2":"flow","03-3":"compare","04-1":"cards","04-2":"cards","04-3":"cycle","05-1":"flow","05-2":"compare","05-3":"compare","06-1":"compare","06-2":"flow","06-3":"cards","07-1":"cards","07-2":"flow","07-3":"cards","08-1":"flow","08-2":"cards","08-3":"cards","09-1":"branch","09-2":"compare","09-3":"compare"};
+export function servantInfographicData(item:InlinePostMedia){
+ if(item.type!=="text"||item.format!=="rich")return null;
+ const m=/^servant-native-(0[1-9])-(fr|en)-([1-3])$/.exec(item.id);if(!m)return null;
+ const kind=m[1]+"-"+m[3],layout=SERVANT_LAYOUTS[kind],lines=paragraphs(item.body);
+ if(!layout||lines.length<5||lines.length>13||lines.length%2!==1||lines.some(s=>!s))return null;
+ const count=(lines.length-1)/2;
+ if(layout==="compare"&&count!==2||layout==="branch"&&count!==4||layout==="cycle"&&count!==4||layout==="nested"&&count!==3)return null;
+ return {kind,layout,locale:m[2] as "fr"|"en",lines};
+}
+export function ServantInfographic({item}:{item:Extract<InlinePostMedia,{type:"text"}>}){
+ const d=servantInfographicData(item);if(!d)return null;
+ const {kind,layout,locale,lines:l}=d;
+ const colors=["#81abd0","#b69ada","#d6aa66","#75bfae","#c97878"];
+ const glyphs:Record<string,string[]>={"01-1":["♡","✦","⚖"],"02-1":["⌂","♡","◎"],"04-1":["◎","↗","☷"],"04-2":["◎","↗","☷"],"07-1":["◷","☷","♡"],"07-3":["♡","◷","♧","✚"],"08-2":["◎","?","▤"],"08-3":["⚖","♡","✦"],"09-1":["◎","✦","≋","→"]};
+ const count=(l.length-1)/2;
+ const icon=(i:number)=>glyphs[kind]?.[i]??["◎","↗","♧","✦","⚖","♡"][i];
+ const panel=(i:number)=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i%5],minWidth:0}}><span className="scope-ep9-icon" style={{color:colors[i%5]}} aria-hidden="true">{icon(i)}</span><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div>;
+ const grid={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 145px),1fr))",gap:"12px",padding:".8rem"};
+ const arrow=<span className="scope-ep9-arrow" aria-hidden="true">↓</span>;
+ return <figure className={"alice-infographic scope-servant-infographic scope-servant-infographic--"+kind} aria-label={item.title}>
+ <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale==="fr"?"REPÈRE VISUEL":"VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+ {(layout==="cards"||layout==="compare")&&<div style={grid}>{Array.from({length:count},(_,i)=>panel(i))}</div>}
+ {layout==="flow"&&<ol className="scope-episode10-steps scope-episode10-timeline">{Array.from({length:count},(_,i)=><li key={i}><span className="scope-episode10-step-number" style={{color:colors[i%5]}} aria-hidden="true">{icon(i)}</span><div><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div></li>)}</ol>}
+ {layout==="nested"&&<><svg viewBox="0 0 320 180" width="100%" aria-hidden="true"><rect x="20" y="6" width="280" height="168" rx="20" fill={colors[0]} fillOpacity=".08" stroke={colors[0]} strokeWidth="2"/><rect x="68" y="40" width="184" height="120" rx="28" fill={colors[1]} fillOpacity=".10" stroke={colors[1]} strokeWidth="2"/><circle cx="160" cy="111" r="37" fill={colors[3]} fillOpacity=".18" stroke={colors[3]} strokeWidth="2"/><text x="160" y="28" textAnchor="middle" fill="currentColor" fontSize="13">{l[0]}</text><text x="160" y="61" textAnchor="middle" fill="currentColor" fontSize="13">{l[2]}</text><text x="160" y="115" textAnchor="middle" fill="currentColor" fontSize="12">{l[4]}</text></svg><div style={grid}>{[0,1,2].map(panel)}</div></>}
+ {layout==="cycle"&&<><svg viewBox="0 0 320 158" width="100%" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".7"><path d="M183 22Q267 22 267 59M261 50L267 59L273 50"/><path d="M267 99Q267 136 183 136M192 130L183 136L192 142"/><path d="M137 136Q53 136 53 99M47 108L53 99L59 108"/><path d="M53 59Q53 22 137 22M128 16L137 22L128 28"/></g>{[[160,22],[267,79],[160,136],[53,79]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="19" fill={colors[i]} fillOpacity=".17" stroke={colors[i]}/><text x={x} y={y+5} textAnchor="middle" fill="currentColor" fontSize="14">{i+1}</text></g>)}</svg><div style={grid}>{[0,1,2,3].map(i=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i]}}><strong>{i+1}. {l[2*i]}</strong><p>{l[2*i+1]}</p></div>)}</div></>}
+ {layout==="branch"&&<><div className="scope-ep9-org">{panel(0)}<svg viewBox="0 0 300 42" width="100%" style={{maxHeight:42}} aria-hidden="true"><path d="M150 0V15H75V40M150 15H225V40" stroke="currentColor" fill="none" opacity=".65"/></svg></div><div style={grid}>{panel(1)}{panel(2)}</div><div className="scope-ep9-org"><svg viewBox="0 0 300 42" width="100%" style={{maxHeight:42}} aria-hidden="true"><path d="M75 0V15H150V40M225 0V15H150" stroke="currentColor" fill="none" opacity=".65"/></svg>{panel(3)}</div></>}
+ <p className="alice-infographic__footnote">{l[l.length-1]}</p>
+ </figure>;
+}
