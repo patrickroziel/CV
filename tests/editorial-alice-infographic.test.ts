@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aliceInfographicData, aliceInfographicImageIds, isAliceInfographic, episode10InfographicData, episode9InfographicData } from "../src/components/medias/AliceInfographic";
+import { aliceInfographicData, aliceInfographicImageIds, isAliceInfographic, episode10InfographicData, episode9InfographicData, episode8InfographicData } from "../src/components/medias/AliceInfographic";
 import type { InlinePostMedia } from "../src/lib/types";
 
 const copy = [
@@ -59,5 +59,18 @@ test("episode 9 recognises all ten bilingual cards and preserves fallback and ot
     assert.equal(episode10InfographicData(item), null);
     assert.equal(episode9InfographicData({ ...item, body: "<p>Incomplete</p>" }), null);
     assert.equal(episode9InfographicData({ ...item, id: "ordinary-text-card" }), null);
+  }
+});
+
+
+test("episode 8 recognises all twelve localized native cards and keeps fallback", () => {
+  for (const locale of ["fr", "en"] as const) for (const [kind, count] of Object.entries({ prevention: 9, work: 15, legacy: 13, roles: 13, timeline: 15, repair: 10 })) {
+    const lines = Array.from({ length: count }, (_, i) => `Line ${i+1} ${locale}`);
+    const item: InlinePostMedia = { id: `ep08-${kind}-${locale}`, type: "text", format: "rich", title: kind, body: lines.map(line => `<p>${line}</p>`).join("") };
+    assert.deepEqual(episode8InfographicData(item), { kind, locale, lines });
+    assert.equal(isAliceInfographic(item), false);
+    assert.equal(episode9InfographicData(item), null);
+    assert.equal(episode10InfographicData(item), null);
+    assert.equal(episode8InfographicData({ ...item, body: "<p>Incomplete</p>" }), null);
   }
 });
