@@ -345,3 +345,29 @@ export function Episode12Infographic({item}:{item:Extract<InlinePostMedia,{type:
  {kind==="02-timeline"&&<><ol className="scope-episode10-steps scope-episode10-timeline">{[0,1,2,3,4,5].map(i=><li key={i}><span className="scope-episode10-step-number" aria-hidden="true">{["▣","▤","↗","◷","✉","×"][i]}</span><div><strong>{l[i*2]}</strong><p>{l[i*2+1]}</p></div></li>)}</ol>{foot(l[12])}</>}
  </figure>;
 }
+
+/** Bilingual native visual guides for Discours & influence. */
+const DISCOURSE_COUNTS: Record<string,number> = { "1":11, "2":11, "3":8, "4":10 };
+export function discourseInfographicData(item: InlinePostMedia) {
+  if (item.type !== "text" || item.format !== "rich") return null;
+  const match = /^discours-01-(fr|en)-chart-([1-4])$/.exec(item.id);
+  if (!match) return null;
+  const lines = paragraphs(item.body);
+  if (lines.length !== DISCOURSE_COUNTS[match[2]] || lines.some(line => !line)) return null;
+  return { locale: match[1] as "fr" | "en", number: match[2], lines };
+}
+export function DiscourseInfographic({item}:{item:Extract<InlinePostMedia,{type:"text"}>}) {
+  const d=discourseInfographicData(item); if(!d)return null;
+  const {locale,number,lines:l}=d;
+  const colors=["#8e9de2","#75bfae","#d6aa66","#b69ada"];
+  const foot=(s:string)=><p className="alice-infographic__footnote">{s}</p>;
+  const gridStyle={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 190px),1fr))",gap:"12px"};
+  const panel=(i:number,head:string,copy:string,icon:string)=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i],minWidth:0}}><span aria-hidden="true" className="scope-ep9-icon" style={{color:colors[i]}}>{icon}</span><strong>{head}</strong><p>{copy}</p></div>;
+  return <figure className={"alice-infographic scope-discourse-infographic scope-discourse-infographic--"+number} aria-label={item.title}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale==="fr"?"REPÈRE VISUEL":"VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+    {number==="1"&&<><div className="alice-infographic__comparison">{[0,1].map(i=><div key={i} className={"alice-infographic__compare alice-infographic__compare--"+i} style={{borderColor:i?"#c97878":"#75bfae"}}><div className="alice-infographic__compare-head"><span className="scope-ep9-icon" style={{color:i?"#c97878":"#75bfae"}} aria-hidden="true">{i?"×":"✓"}</span><strong>{l[i*5]}</strong></div><ul className="scope-ep9-compare-list">{l.slice(i*5+1,i*5+5).map((s,j)=><li key={j}>{s}</li>)}</ul></div>)}</div>{foot(l[10])}</>}
+    {number==="2"&&<><ol className="scope-episode10-steps scope-episode10-timeline">{[0,1,2,3,4].map(i=><li key={i}><span className="scope-episode10-step-number" style={{color:i===4?"#c97878":undefined}} aria-hidden="true">{["◎","⚠","↗","♧","×"][i]}</span><div><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div></li>)}</ol>{foot(l[10])}</>}
+    {number==="3"&&<div style={gridStyle}>{[0,1,2,3].map(i=>panel(i,l[i*2],l[i*2+1],["▥","▣","◉","♧"][i]))}</div>}
+    {number==="4"&&<><div className="scope-ep9-org"><div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">◎</span><strong>{l[0]}</strong></div><svg viewBox="0 0 320 60" width="100%" aria-hidden="true" style={{maxHeight:60}}><g fill="none" strokeWidth="2" strokeLinecap="round">{colors.map((color,i)=><path key={i} d={`M160 2 V15 H${40+80*i} V56`} stroke={color}/>)}</g></svg></div><div style={gridStyle}>{[0,1,2,3].map(i=>panel(i,l[1+i*2],l[2+i*2],["♡","▣","♧","€"][i]))}</div>{foot(l[9])}</>}
+  </figure>;
+}

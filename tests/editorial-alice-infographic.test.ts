@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { aliceInfographicData, aliceInfographicImageIds, isAliceInfographic, episode10InfographicData, episode9InfographicData, episode8InfographicData, episode67InfographicData, episode35InfographicData, episode12InfographicData } from "../src/components/medias/AliceInfographic";
+import { discourseInfographicData } from "../src/components/medias/AliceInfographic";
 import type { InlinePostMedia } from "../src/lib/types";
 
 const copy = [
@@ -107,5 +108,16 @@ test("Scope episodes one and two recognise all twenty bilingual native guides",(
   assert.equal(episode12InfographicData({...item,body:"<p>Incomplete</p>"}),null);
   assert.equal(episode35InfographicData(item),null);
   assert.equal(isAliceInfographic(item),false);
+ }
+});
+
+test("discourse episode one selects all eight bilingual native graphics without matching ordinary text",()=>{
+ for(const locale of ["fr","en"] as const)for(const [number,count] of Object.entries({"1":11,"2":11,"3":8,"4":10})){
+  const lines=Array.from({length:count},(_,i)=>`Line ${i+1} ${locale}`);
+  const item:InlinePostMedia={id:`discours-01-${locale}-chart-${number}`,type:"text",title:number,body:lines.map(l=>`<p>${l}</p>`).join(""),format:"rich"};
+  assert.deepEqual(discourseInfographicData(item),{number,locale,lines});
+  assert.equal(discourseInfographicData({...item,body:"<p>Incomplete</p>"}),null);
+  assert.equal(discourseInfographicData({...item,id:"ordinary-text-card"}),null);
+  assert.equal(episode12InfographicData(item),null);
  }
 });
