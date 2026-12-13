@@ -3787,3 +3787,17 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 .scope-ep35-infographic--03-versions .alice-infographic__compare--0 {border-color:rgba(222,144,144,.45);}
 .scope-ep35-infographic--04-risks .alice-infographic__compare {border-color:rgba(242,200,133,.35);}
 .scope-ep35-infographic .alice-infographic__footnote a {color:inherit;text-decoration:underline;}
+
+
+/* Scope 1–2: housing budget, contract branches, workday and pressure. */
+.scope-ep12-legend {display:grid;gap:.55rem;}
+.scope-ep12-legend>div {display:flex;align-items:flex-start;gap:.45rem;min-width:0;}
+.scope-ep12-legend i {flex:0 0 .65rem;height:.65rem;border-radius:.15rem;margin-top:.25rem;}
+.scope-ep12-legend strong {font-size:1rem;color:var(--alice-ink)!important;}
+.scope-ep12-legend p {font-size:.78rem;line-height:1.35;margin:0;}
+.scope-ep12-legend p::before {display:none!important;}
+.scope-ep12-branch {width:100%;max-width:22rem;height:auto;color:var(--alice-ink);}
+.scope-ep12-clock {padding:.6rem 1rem;color:var(--alice-ink);}
+.scope-ep12-clock svg {display:block;width:100%;max-width:25rem;margin:auto;}
+.scope-ep12-infographic .alice-infographic__comparison .scope-ep9-node {width:100%;}
+.scope-ep12-infographic .alice-infographic__footnote a {color:inherit;text-decoration:underline;}
