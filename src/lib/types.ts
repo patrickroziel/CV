@@ -862,6 +862,7 @@ export type LightNote = {
   kind: LightKind;
   /** A few words, a caption, or the quote. */
   text: string;
+  textEn?: string;
   /** Author of a citation. Absent on older quotes. */
   author?: string;
   /** Work, media, interview or event, with an optional date. */

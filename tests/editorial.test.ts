@@ -244,3 +244,30 @@ test("consent is reused across reloads, survives a missing cookie, and still rej
 test("concurrent authorization code redemption issues only one token pair",async()=>{
   const f=await oauthFixture();const results=await Promise.allSettled([f.oauth.token(f.tokenForm),f.oauth.token(f.tokenForm)]);assert.equal(results.filter((r)=>r.status==="fulfilled").length,1);
 });
+
+test("native Lights create, replay and partial updates preserve unrelated portfolio records", async () => {
+  const { service, data, store } = await fixture();
+  for (const [kind, url] of [
+    ["video", "https://youtu.be/yuvjde4LCZE"], ["image", "https://example.org/a.jpg"],
+    ["x", "https://x.com/author/status/12345"], ["words", undefined], ["quote", undefined],
+    ["instagram", "https://www.instagram.com/p/abc/"],
+  ] as const) {
+    const input = { id: randomUUID(), operation: "create", kind, url, textFr: "Français", textEn: "English", status: "published" } as const;
+    const created = await service.publishLight(owner, input);
+    assert.equal(created.verified, true);
+    assert.equal((await service.publishLight(owner, input)).replayed, true);
+    await assert.rejects(service.publishLight(owner, {...input, textFr: "Conflict"}), /déjà/);
+    const changed = await service.publishLight(owner, { operation: "update", id: input.id, kind, textEn: "Updated" });
+    assert.equal(changed.text, input.textFr);
+    assert.equal(changed.url, created.url);
+    assert.equal(changed.postedAt, created.postedAt);
+    assert.equal(changed.visible, true);
+    assert.equal(changed.textEn, "Updated");
+  }
+  const state = (await service.current()).value.data;
+  assert.deepEqual(state.lightNotes.at(-1), data.lightNotes[0]);
+  assert.deepEqual(state.socialPosts, data.socialPosts);
+  store.failBackup = true;
+  await assert.rejects(service.publishLight(owner, {operation:"create", id:randomUUID(), kind:"words", textFr:"Brouillon"}), /backup/);
+  assert.deepEqual((await service.current()).value.data, state);
+});
