@@ -1,0 +1,95 @@
+"use client";
+
+import { parseDocument } from "htmlparser2";
+import type { InlinePostMedia } from "@/lib/types";
+import { getL } from "@/lib/i18n-content";
+
+const ID = /^alice-(fr|en)-chart-0([1-5])$/;
+
+function textOf(node: { type: string; data?: string; children?: unknown[] }): string {
+  if (node.type === "text") return node.data ?? "";
+  return (node.children ?? []).map(child => textOf(child as typeof node)).join("");
+}
+
+function paragraphs(body: string): string[] {
+  return parseDocument(body).children
+    .filter(node => node.type === "tag" && node.name === "p")
+    .map(node => textOf(node).trim());
+}
+
+export function isAliceInfographic(item: InlinePostMedia): boolean {
+  if (item.type !== "text" || item.format !== "rich") return false;
+  const match = ID.exec(item.id);
+  return Boolean(match && paragraphs(item.body).length === ({ "1": 4, "2": 6, "3": 4, "4": 2, "5": 4 }[match[2]] ?? 0));
+}
+
+export function aliceInfographicData(item: InlinePostMedia) {
+  if (!isAliceInfographic(item) || item.type !== "text") return null;
+  const match = ID.exec(item.id)!;
+  return { locale: match[1] as "fr" | "en", number: match[2], lines: paragraphs(item.body), imageIds: aliceInfographicImageIds(item.id) };
+}
+
+function pair(text: string): [string, string] {
+  const index = text.indexOf(":");
+  return index < 0 ? [text, ""] : [text.slice(0, index).trim(), text.slice(index + 1).trim()];
+}
+
+/** Image IDs stay in the saved article and in its language-specific markers. */
+export function aliceInfographicImageIds(id: string): string[] {
+  const match = ID.exec(id);
+  if (!match) return [];
+  const [, locale, number] = match;
+  if (number === "1") return [`alice-film-hatter-${locale}`];
+  if (number === "3") return ["hatter", "alice", "queen", "time"].map(name => `alice-film-${name}-${locale}`);
+  if (number === "4") return [`alice-film-hatter-${locale}`, `alice-film-alice-${locale}`];
+  if (number === "5") return [`alice-generated-time-${locale}`];
+  return [];
+}
+
+function photo(media: InlinePostMedia | undefined, className = "") {
+  if (!media || media.type !== "image") return null;
+  return <img className={className} src={media.url} alt={media.alt || ""} loading="lazy" decoding="async" />;
+}
+
+function photoCredit(media: InlinePostMedia | undefined, locale: "fr" | "en") {
+  if (!media || media.type !== "image") return null;
+  const credit = [getL(media.caption, locale), media.credit, media.license].filter(Boolean).join(" · ");
+  return credit ? <p className="alice-infographic__photo-credit">{credit}</p> : null;
+}
+
+/** The original, validated bilingual copy remains in each rich-text card body. */
+export function AliceInfographic({ item, media }: { item: Extract<InlinePostMedia, { type: "text" }>; media: InlinePostMedia[] }) {
+  const data = aliceInfographicData(item);
+  if (!data) return null;
+  const { locale, number, lines } = data;
+  const byId = (id: string) => media.find(value => value.id === id);
+  const film = (name: string) => byId(`alice-film-${name}-${locale}`);
+  const label = item.title;
+  return <figure className={`alice-infographic alice-infographic--${number}`} aria-label={label}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale === "fr" ? "REPÈRE VISUEL" : "VISUAL GUIDE"}</span><strong>{label}</strong></figcaption>
+    {number === "1" && <>
+      <div className="alice-infographic__split">
+        {photo(film("hatter"), "alice-infographic__portrait")}
+        <div className="alice-infographic__states">{lines.slice(0, 2).map((line, i) => { const [head, copy] = pair(line); return <div key={i} className={`alice-infographic__state alice-infographic__state--${i}`}><span aria-hidden="true">{i ? "◐" : "✦"}</span><div><strong>{head}</strong><p>{copy}</p></div></div>; })}</div>
+      </div>
+      <ol className="alice-infographic__flow">{lines[2].split("→").map((part, i) => <li key={i}>{part.trim()}</li>)}</ol>
+      {photoCredit(film("hatter"), locale)}
+      <p className="alice-infographic__footnote">{lines[3]}</p>
+    </>}
+    {number === "2" && <>
+      <p className="alice-infographic__intro">{lines[0]}</p>
+      <div className="alice-infographic__metrics">{lines.slice(1, 3).map((line, i) => { const [value, copy] = line.split("—"); return <div key={i}><strong>{value.trim()}</strong><span>{copy?.trim()}</span></div>; })}</div>
+      <div className="alice-infographic__bars">{lines.slice(3, 5).map((line, i) => <div key={i}><span>{line.replace(/\s*—\s*[█]+$/, "")}</span><div role="img" aria-label={line.replace(/\s*—\s*[█]+$/, "")} className="alice-infographic__track"><i style={{ width: i ? "25%" : "100%" }} /></div></div>)}</div>
+      <p className="alice-infographic__footnote">{lines[5]}</p>
+    </>}
+    {number === "3" && <><div className="alice-infographic__profiles">{lines.map((line, i) => { const [head, copy] = pair(line); return <div key={i} className="alice-infographic__profile">{photo(film(["hatter", "alice", "queen", "time"][i]), "alice-infographic__avatar")}<div><strong>{head}</strong><p>{copy}</p></div></div>; })}</div>{photoCredit(film("alice"), locale)}</>}
+    {number === "4" && <><div className="alice-infographic__comparison">{lines.map((line, i) => { const [head, copy] = pair(line); return <div key={i} className={`alice-infographic__compare alice-infographic__compare--${i}`}><div className="alice-infographic__compare-head">{photo(film(i ? "alice" : "hatter"), "alice-infographic__avatar")}<strong>{head}</strong></div><p>{copy}</p></div>; })}</div>{photoCredit(film("alice"), locale)}</>}
+    {number === "5" && <>
+      {photo(byId(`alice-generated-time-${locale}`), "alice-infographic__time-photo")}
+      <div className="alice-infographic__comparison">{lines.slice(0, 2).map((line, i) => <p key={i} className="alice-infographic__clock"><span aria-hidden="true">◷</span>{line.replace(/^◷\s*/, "")}</p>)}</div>
+      <p className="alice-infographic__stats">{lines[2]}</p>
+      {photoCredit(byId(`alice-generated-time-${locale}`), locale)}
+      <p className="alice-infographic__footnote">{lines[3]}</p>
+    </>}
+  </figure>;
+}
