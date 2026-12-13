@@ -371,3 +371,31 @@ export function DiscourseInfographic({item}:{item:Extract<InlinePostMedia,{type:
     {number==="4"&&<><div className="scope-ep9-org"><div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">◎</span><strong>{l[0]}</strong></div><svg viewBox="0 0 320 60" width="100%" aria-hidden="true" style={{maxHeight:60}}><g fill="none" strokeWidth="2" strokeLinecap="round">{colors.map((color,i)=><path key={i} d={`M160 2 V15 H${40+80*i} V56`} stroke={color}/>)}</g></svg></div><div style={gridStyle}>{[0,1,2,3].map(i=>panel(i,l[1+i*2],l[2+i*2],["♡","▣","♧","€"][i]))}</div>{foot(l[9])}</>}
   </figure>;
 }
+
+/** Native visual guides for Scope's gaslighting article; all displayed copy comes from the saved locale. */
+const GASLIGHT_COUNTS: Record<string,number> = {"1":9,"2":11,"3":9,"4":11,"5":7,"6":10};
+export function gaslightingInfographicData(item: InlinePostMedia) {
+  if(item.type!=="text"||item.format!=="rich")return null;
+  const m=/^discours-02-(fr|en)-chart-([1-6])$/.exec(item.id);if(!m)return null;
+  const lines=paragraphs(item.body);
+  if(lines.length!==GASLIGHT_COUNTS[m[2]]||lines.some(s=>!s))return null;
+  return {locale:m[1] as "fr"|"en",number:m[2],lines};
+}
+export function GaslightingInfographic({item}:{item:Extract<InlinePostMedia,{type:"text"}>}) {
+  const d=gaslightingInfographicData(item);if(!d)return null;
+  const {locale,number,lines:l}=d;
+  const colors=["#75bfae","#81abd0","#d6aa66","#b69ada","#c97878"];
+  const foot=(s:string)=><p className="alice-infographic__footnote">{s}</p>;
+  const grid={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 190px),1fr))",gap:"12px"};
+  const panel=(i:number,head:string,copy:string,icon:string)=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i],minWidth:0}}><span className="scope-ep9-icon" style={{color:colors[i]}} aria-hidden="true">{icon}</span><strong>{head}</strong><p>{copy}</p></div>;
+  const metric=(i:number,j:number)=><div key={i}><strong>{l[i]}</strong><span>{l[j]}</span></div>;
+  return <figure className={"alice-infographic scope-gaslighting-infographic scope-gaslighting-infographic--"+number} aria-label={item.title}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale==="fr"?"REPÈRE VISUEL":"VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+    {number==="1"&&<div className="alice-infographic__states">{[0,1,2].map(i=><div key={i} className="alice-infographic__state" style={{borderColor:colors[i+1]}}><span aria-hidden="true" style={{color:colors[i+1]}}>{["≋","♧","◎"][i]}</span><div><strong>{l[3*i]}</strong><p>{l[3*i+1]}</p><p className="alice-infographic__footnote">{l[3*i+2]}</p></div></div>)}</div>}
+    {number==="2"&&<><ol className="scope-episode10-steps scope-episode10-timeline">{[0,1,2,3,4].map(i=><li key={i}><span className="scope-episode10-step-number" style={{color:colors[i]}} aria-hidden="true">{["◎","×","⚠","↻","?"][i]}</span><div><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div></li>)}</ol>{foot(l[10])}</>}
+    {number==="3"&&<><div className="alice-infographic__metrics">{metric(0,1)}{metric(2,3)}</div><div className="scope-ep9-org"><strong>{l[4]}</strong><svg viewBox="0 0 300 18" width="100%" aria-hidden="true"><path d="M5 9H290L281 2M290 9L281 16" stroke="currentColor" strokeWidth="1.5" fill="none"/></svg></div><div className="alice-infographic__metrics scope-ep9-record-metric">{metric(5,6)}</div><div className="alice-infographic__bars"><div><span>{l[7]}</span><div className="alice-infographic__track" role="img" aria-label={l[7]}><i style={{width:116/164*100+"%",background:colors[2]}}/></div></div></div>{foot(l[8])}</>}
+    {number==="4"&&<><div style={grid}>{panel(1,l[0],l[1],"▣")}{panel(2,l[2],l[3],"♧")}</div><div className="scope-ep9-org"><span className="scope-ep9-arrow" aria-hidden="true">↓</span><div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">▤</span><strong>{l[4]}</strong><p>{l[5]}</p></div></div><div className="alice-infographic__metrics">{metric(6,7)}{metric(8,9)}</div>{foot(l[10])}</>}
+    {number==="5"&&<><div className="alice-infographic__states">{[0,1,2].map(i=><div key={i} className="alice-infographic__state" style={{borderColor:colors[[0,1,4][i]]}}><span aria-hidden="true" style={{color:colors[[0,1,4][i]]}}>{["✓","≋","⚠"][i]}</span><div><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div></div>)}</div>{foot(l[6])}</>}
+    {number==="6"&&<><p className="alice-infographic__intro">{l[0]}</p><div className="alice-infographic__bars">{[0,1,2].map(i=><div key={i}><span>{l[1+i*2]} — {l[2+i*2]}</span><div className="alice-infographic__track" role="img" aria-label={l[1+i*2]+" "+l[2+i*2]}><i style={{width:[60,22,15][i]+"%",background:colors[i]}}/></div></div>)}</div>{foot(l[7])}{foot(l[8])}{foot(l[9])}</>}
+  </figure>;
+}

@@ -121,3 +121,15 @@ test("discourse episode one selects all eight bilingual native graphics without 
   assert.equal(episode12InfographicData(item),null);
  }
 });
+
+import { gaslightingInfographicData } from "../src/components/medias/AliceInfographic";
+test("gaslighting recognises all twelve bilingual guides and rejects malformed or unrelated cards",()=>{
+ for(const locale of ["fr","en"] as const)for(const [number,count] of Object.entries({"1":9,"2":11,"3":9,"4":11,"5":7,"6":10})){
+  const lines=Array.from({length:count},(_,i)=>`Line ${i+1} ${locale}`);
+  const item:InlinePostMedia={id:`discours-02-${locale}-chart-${number}`,type:"text",title:number,body:lines.map(l=>`<p>${l}</p>`).join(""),format:"rich"};
+  assert.deepEqual(gaslightingInfographicData(item),{number,locale,lines});
+  assert.equal(gaslightingInfographicData({...item,body:"<p>Incomplete</p>"}),null);
+  assert.equal(gaslightingInfographicData({...item,id:"ordinary-text-card"}),null);
+  assert.equal(episode12InfographicData(item),null);
+ }
+});
