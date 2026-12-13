@@ -63,6 +63,15 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
   // automatically presented as a verified English note.
   if (post.explanatoryNotes) projected.explanatoryNotes = { en: post.explanatoryNotes.en ?? [] };
   const englishBody = typeof projected.description === "string" ? projected.description : projected.description?.en ?? "";
+  // Keep the original editions available when deciding whether a media item
+  // is genuinely unplaced or belongs exclusively to another language.
+  const sourceBodies = typeof post.description === "string"
+    ? [post.description]
+    : Object.values(post.description ?? {}).filter((value): value is string => typeof value === "string");
+  projected.inlineMedia = projected.inlineMedia?.filter(media => {
+    const marker = `[[MEDIA:${media.id}]]`;
+    return englishBody.includes(marker) || !sourceBodies.some(body => body.includes(marker));
+  });
   const englishIds=new Set((post.explanatoryNotes?.en??[]).map(note=>note.id));
   if ([...englishBody.matchAll(NOTE_MARKER)].some(match=>!englishIds.has(match[1]))) complete=false;
   // Translation completeness is editorial metadata, never a publication gate.
