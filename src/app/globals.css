@@ -2935,6 +2935,68 @@ video[poster*="blob.vercel-storage.com"] {
 .scrollable-text-media__body.is-capped:focus-visible {
   box-shadow: inset 0 0 0 1px rgba(165, 243, 252, 0.55);
 }
+/* Bilingual Alice diagrams use saved text and language-scoped photographs. */
+.alice-infographic {
+  --alice-ink: #f5f9ff;
+  --alice-muted: #cbd9ed;
+  --alice-panel: rgba(5, 23, 48, .72);
+  margin: .85rem 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(168, 205, 244, .45);
+  border-radius: 1rem;
+  background: linear-gradient(140deg, #123459, #12294a 62%, #183a62);
+  color: var(--alice-ink);
+  box-shadow: 0 16px 38px -27px #020b1a;
+}
+.alice-infographic, .alice-infographic * { box-sizing: border-box; }
+.alice-infographic__heading { display: grid; gap: .15rem; padding: 1rem 1.15rem; border-bottom: 1px solid rgba(214, 233, 255, .18); }
+.alice-infographic__heading strong { color: var(--alice-ink) !important; font-size: 1.08rem; line-height: 1.32; }
+.alice-infographic__eyebrow { color: #b6dbea; font-size: .64rem; font-weight: 750; letter-spacing: .14em; }
+.alice-infographic__split { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: stretch; }
+.alice-infographic__portrait { width: 100%; height: 100%; min-height: 12rem; object-fit: cover; object-position: center 26%; }
+.alice-infographic__states { display: grid; gap: .55rem; padding: .8rem; }
+.alice-infographic__state { display: flex; gap: .65rem; align-items: start; padding: .7rem; border-radius: .7rem; background: rgba(234, 187, 105, .13); }
+.alice-infographic__state--1 { background: rgba(143, 185, 225, .13); }
+.alice-infographic__state > span { color: #f2c885; font-size: 1.3rem; line-height: 1; }
+.alice-infographic__state--1 > span { color: #aacbe9; }
+.alice-infographic__state strong, .alice-infographic__profile strong, .alice-infographic__compare strong { color: var(--alice-ink) !important; }
+.alice-infographic p { margin: 0; color: var(--alice-muted) !important; font-size: .87rem; line-height: 1.52; overflow-wrap: anywhere; }
+.alice-infographic__flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; margin: 0; padding: .75rem 1rem; list-style: none; }
+.alice-infographic__flow li { position: relative; min-width: 0; padding: .55rem; border: 1px solid rgba(192, 220, 247, .27); border-radius: .55rem; background: var(--alice-panel); color: var(--alice-ink); font-size: .75rem; line-height: 1.3; overflow-wrap: anywhere; }
+.alice-infographic__flow li:not(:last-child)::after { content: "→"; position: absolute; z-index: 1; right: -.45rem; top: 50%; transform: translateY(-50%); color: #a9d8ec; }
+.alice-infographic .alice-infographic__footnote { padding: .65rem 1.1rem .85rem; color: #bfd0e3 !important; font-size: .74rem; }
+.alice-infographic .alice-infographic__photo-credit { padding: .35rem 1.1rem 0; color: #c6d9e7 !important; font-size: .68rem; }
+.alice-infographic__intro { padding: .85rem 1.1rem 0; }
+.alice-infographic__metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; padding: .9rem 1.1rem; }
+.alice-infographic__metrics > div { display: grid; align-content: start; gap: .2rem; padding: .8rem; background: var(--alice-panel); border-radius: .75rem; }
+.alice-infographic__metrics strong { color: #f7ce8a !important; font-size: 1.55rem; line-height: 1.1; }
+.alice-infographic__metrics span { color: var(--alice-muted); font-size: .78rem; line-height: 1.4; }
+.alice-infographic__bars { display: grid; gap: .75rem; padding: .35rem 1.1rem .8rem; font-size: .78rem; }
+.alice-infographic__bars > div { display: grid; gap: .3rem; }
+.alice-infographic__track { height: .7rem; border-radius: 999px; background: rgba(218, 234, 255, .2); overflow: hidden; }
+.alice-infographic__track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #85bfd9, #eac280); }
+.alice-infographic__profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; padding: 1rem; }
+.alice-infographic__profile { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .6rem; border-radius: .75rem; background: var(--alice-panel); }
+.alice-infographic__avatar { width: 3.5rem; height: 3.5rem; flex: none; border-radius: .55rem; object-fit: cover; }
+.alice-infographic__profile strong, .alice-infographic__compare strong { display: block; font-size: .79rem; line-height: 1.32; }
+.alice-infographic__comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; padding: 1rem; }
+.alice-infographic__compare { min-width: 0; padding: .85rem; border: 1px solid rgba(236, 197, 138, .3); border-radius: .8rem; background: rgba(101, 61, 58, .25); }
+.alice-infographic__compare--1 { border-color: rgba(129, 210, 196, .35); background: rgba(37, 91, 100, .3); }
+.alice-infographic__compare-head { display: flex; align-items: center; gap: .65rem; margin-bottom: .65rem; }
+.alice-infographic__time-photo { display: block; width: 100%; max-height: 16rem; object-fit: cover; }
+.alice-infographic__clock { display: flex; align-items: center; gap: .55rem; min-width: 0; padding: .75rem; border: 1px solid rgba(235, 203, 150, .35); border-radius: .7rem; background: var(--alice-panel); }
+.alice-infographic__clock span { color: #f3cb8b; font-size: 1.5rem; }
+.alice-infographic__stats { padding: .2rem 1.1rem .5rem; font-weight: 650; }
+@media (max-width: 639px) {
+  .alice-infographic__split, .alice-infographic__metrics, .alice-infographic__profiles, .alice-infographic__comparison { grid-template-columns: 1fr; }
+  .alice-infographic__portrait { height: 12rem; min-height: 0; object-position: center 20%; }
+  .alice-infographic__flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alice-infographic__flow li:nth-child(2)::after { display: none; }
+}
+@media (prefers-color-scheme: light) {
+  .alice-infographic { --alice-ink: #fff; --alice-muted: #e2ebf5; --alice-panel: rgba(10, 42, 77, .77); border-color: #698faf; background: linear-gradient(140deg, #245277, #173f68); }
+}
 .scrollable-text-media__body .text-media-card__title {
   margin: 0 0 0.38rem;
   font-size: 0.92rem !important;
