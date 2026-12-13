@@ -141,3 +141,55 @@ export function Episode10Infographic({ item }: { item: Extract<InlinePostMedia, 
     </>}
   </figure>;
 }
+
+
+const EPISODE9_ID = /^ep09-(need|responsibility|records|comparison|cycle)-(fr|en)$/;
+const EPISODE9_COUNTS: Record<string, number> = { need: 5, responsibility: 7, records: 12, comparison: 11, cycle: 6 };
+
+export function episode9InfographicData(item: InlinePostMedia) {
+  if (item.type !== "text" || item.format !== "rich") return null;
+  const match = EPISODE9_ID.exec(item.id);
+  if (!match) return null;
+  const lines = paragraphs(item.body);
+  if (lines.length !== EPISODE9_COUNTS[match[1]] || lines.some(line => !line)) return null;
+  return { kind: match[1], locale: match[2] as "fr" | "en", lines };
+}
+
+export function Episode9Infographic({ item }: { item: Extract<InlinePostMedia, { type: "text" }> }) {
+  const data = episode9InfographicData(item);
+  if (!data) return null;
+  const { kind, locale, lines } = data;
+  const fr = locale === "fr";
+  const foot = (line: string) => <p className="alice-infographic__footnote">{line}</p>;
+  return <figure className={`alice-infographic scope-episode9-infographic scope-episode9-infographic--${kind}`} aria-label={item.title}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{fr ? "REPÈRE VISUEL" : "VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+    {kind === "need" && <>
+      <div className="alice-infographic__comparison">{[0, 1].map(i => <div key={i} className={`alice-infographic__compare alice-infographic__compare--${i}`}><div className="alice-infographic__compare-head"><span className="scope-ep9-icon" aria-hidden="true">{i ? "▤" : "♡"}</span><strong>{lines[i*2]}</strong></div><p>{lines[i*2+1]}</p></div>)}</div>
+      {foot(lines[4])}
+    </>}
+    {kind === "responsibility" && <>
+      <div className="scope-ep9-org">
+        <div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">▥</span><strong>{lines[0]}</strong><p>{lines[1]}</p><p>{lines[2]}</p></div>
+        <span className="scope-ep9-arrow" aria-hidden="true">↓</span>
+        <div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">▦</span><strong>{lines[3]}</strong></div>
+        <span className="scope-ep9-arrow" aria-hidden="true">↓</span>
+        <div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">◎</span><strong>{lines[4]}</strong><p>{lines[5]}</p></div>
+      </div>{foot(lines[6])}
+    </>}
+    {kind === "records" && <>
+      <div className="alice-infographic__metrics scope-ep9-record-metric"><div><strong>{lines[0]}</strong><span>{lines[1]}</span><p>{lines[2]}</p></div></div>
+      <ol className="scope-episode10-steps scope-episode10-timeline">{[0,1,2,3].map(i => <li key={i}><span className="scope-episode10-step-number" aria-hidden="true">●</span><div><strong>{lines[3+i*2]}</strong><p>{lines[4+i*2]}</p></div></li>)}</ol>{foot(lines[11])}
+    </>}
+    {kind === "comparison" && <>
+      <div className="alice-infographic__comparison">{[0,1].map(i => <div key={i} className={`alice-infographic__compare alice-infographic__compare--${i}`}><div className="alice-infographic__compare-head"><span className="scope-ep9-icon" aria-hidden="true">{i ? "♡" : "≋"}</span><div><strong>{lines[i*5]}</strong><p>{lines[i*5+1]}</p></div></div><ul className="scope-ep9-compare-list">{lines.slice(i*5+2,i*5+5).map((line,j)=><li key={j}>{line}</li>)}</ul></div>)}</div>
+      {foot(lines[10])}
+    </>}
+    {kind === "cycle" && <>
+      <div className="scope-ep9-cycle">
+        <svg className="scope-ep9-cycle-arrows" viewBox="0 0 300 300" aria-hidden="true"><g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5">{[0,1,2,3].map(i=><g key={i} transform={`rotate(${i*90} 150 150)`} stroke={["#f2c885","#aacbe9","#c5b4ed","#95d7c8"][i]}><path d="M198 32 Q258 47 268 93"/><path d="M258 85 L269 96 L274 81"/></g>)}</g></svg>
+        <div className="scope-ep9-cycle-center">{lines[0]}</div>
+        {lines.slice(1,5).map((line,i)=><div key={i} className={`scope-ep9-cycle-node scope-ep9-cycle-node--${i}`}>{line}</div>)}
+      </div>{foot(lines[5])}
+    </>}
+  </figure>;
+}

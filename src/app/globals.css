@@ -3731,3 +3731,27 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   .scope-episode10-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .scope-episode10-metrics > div:first-child { grid-column: 1 / -1; }
 }
+
+
+/* Episode 9 native visual guides — share Alice and episode 10 surfaces. */
+.scope-episode9-infographic .alice-infographic__compare strong { font-size: .95rem; }
+.scope-ep9-icon { flex: none; color: #f2c885; font-size: 1.65rem; line-height: 1; }
+.alice-infographic__compare--1 .scope-ep9-icon { color: #aacbe9; }
+.scope-ep9-org { display: grid; justify-items: center; gap: .35rem; padding: 1rem 1.1rem; }
+.scope-ep9-node { width: min(100%, 25rem); min-width: 0; display: grid; gap: .3rem; justify-items: center; text-align: center; border: 1px solid rgba(192,220,247,.27); border-radius: .75rem; background: var(--alice-panel); padding: .8rem; overflow-wrap: anywhere; }
+.scope-ep9-node strong { color: var(--alice-ink) !important; font-size: .92rem; line-height: 1.35; }
+.scope-ep9-node:nth-of-type(3) .scope-ep9-icon { color: #95d7c8; }
+.scope-ep9-node:nth-of-type(2) .scope-ep9-icon, .scope-ep9-arrow { color: #aacbe9; }
+.scope-ep9-record-metric { grid-template-columns: minmax(0,1fr); padding-bottom: 0; }
+.scope-ep9-record-metric strong { font-size: 2rem; }
+.scope-ep9-compare-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.scope-ep9-compare-list li { border-top: 1px solid rgba(192,220,247,.22); margin: 0 !important; padding: .6rem 0 !important; font-size: .83rem; color: var(--alice-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.scope-ep9-cycle { width: min(100% - 1.5rem, 27rem); aspect-ratio: 1; margin: 1rem auto; position: relative; display: grid; grid-template: repeat(3,minmax(0,1fr)) / repeat(3,minmax(0,1fr)); align-items: center; justify-items: center; }
+.scope-ep9-cycle-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scope-ep9-cycle-center, .scope-ep9-cycle-node { position: relative; z-index: 1; display: grid; place-items: center; text-align: center; color: var(--alice-ink); line-height: 1.25; font-size: clamp(.65rem,2.4vw,.86rem); overflow-wrap: anywhere; padding: .35rem; }
+.scope-ep9-cycle-center { grid-area: 2/2; width: 94%; aspect-ratio: 1; border-radius: 50%; border: 1px solid #aacbe9; background: var(--alice-panel); }
+.scope-ep9-cycle-node { width: 100%; min-height: 56%; border: 1px solid; border-radius: .7rem; font-weight: 650; background: var(--alice-panel); }
+.scope-ep9-cycle-node--0 { grid-area: 1/2; border-color: #f2c885; }
+.scope-ep9-cycle-node--1 { grid-area: 2/3; border-color: #aacbe9; }
+.scope-ep9-cycle-node--2 { grid-area: 3/2; border-color: #c5b4ed; }
+.scope-ep9-cycle-node--3 { grid-area: 2/1; border-color: #95d7c8; }
