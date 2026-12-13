@@ -482,6 +482,9 @@ export function servantInfographicData(item:InlinePostMedia){
  if(layout==="compare"&&count!==2||layout==="branch"&&count!==4||layout==="cycle"&&count!==4||layout==="nested"&&count!==3)return null;
  return {kind,layout,locale:m[2] as "fr"|"en",lines};
 }
+// Public, credited editorial references. Browser loads the exact public image URLs; no server-side import host policy is changed.
+const SERVANT_PHOTOS:Record<string,{url:string;alt:string}>={"sean":{"url":"https://www.apple.com/tv-pr/shows-and-films/s/servant/images/cast-photos/toby-kebbell/Servant_Toby_Kebbell_sh_cc.jpg.large_2x.jpg","alt":"Toby Kebbell — Sean Turner"},"dorothy":{"url":"https://www.apple.com/tv-pr/shows-and-films/s/servant/images/cast-photos/lauren-ambrose/Servant_Lauren_Ambrose_sh_cc.jpg.large_2x.jpg","alt":"Lauren Ambrose — Dorothy Turner"},"leanne":{"url":"https://www.apple.com/tv-pr/shows-and-films/s/servant/images/cast-photos/nell-tiger-free/Servant_Nell_Tiger_Free_sh_cc.jpg.large_2x.jpg","alt":"Nell Tiger Free — Leanne Grayson"},"george":{"url":"https://wherever-i-look.com/wp-content/uploads/2023/02/Boris-McGiver-as-Uncle-George-in-Servant-Season-4-Episode-7-Myth-scaled.jpg","alt":"Boris McGiver — George"}};
+const SERVANT_PHOTO_PANELS:Record<string,(string|null)[]>={"04-1":["sean","dorothy","leanne"],"05-2":[null,"dorothy"],"06-1":["dorothy","sean"],"09-1":["george"]};
 export function ServantInfographic({item}:{item:Extract<InlinePostMedia,{type:"text"}>}){
  const d=servantInfographicData(item);if(!d)return null;
  const {kind,layout,locale,lines:l}=d;
@@ -489,7 +492,9 @@ export function ServantInfographic({item}:{item:Extract<InlinePostMedia,{type:"t
  const glyphs:Record<string,string[]>={"01-1":["♡","✦","⚖"],"02-1":["⌂","♡","◎"],"04-1":["◎","↗","☷"],"04-2":["◎","↗","☷"],"07-1":["◷","☷","♡"],"07-3":["♡","◷","♧","✚"],"08-2":["◎","?","▤"],"08-3":["⚖","♡","✦"],"09-1":["◎","✦","≋","→"]};
  const count=(l.length-1)/2;
  const icon=(i:number)=>glyphs[kind]?.[i]??["◎","↗","♧","✦","⚖","♡"][i];
- const panel=(i:number)=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i%5],minWidth:0}}><span className="scope-ep9-icon" style={{color:colors[i%5]}} aria-hidden="true">{icon(i)}</span><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div>;
+ const photoFor=(i:number)=>{const key=SERVANT_PHOTO_PANELS[kind]?.[i];return key?SERVANT_PHOTOS[key]:null;};
+ const hasPhotos=Boolean(SERVANT_PHOTO_PANELS[kind]);
+ const panel=(i:number)=>{const photo=photoFor(i);return <div key={i} className="alice-infographic__compare" style={{borderColor:colors[i%5],minWidth:0}}>{photo&&<img className="scope-servant-character-photo" src={photo.url} alt={photo.alt} decoding="async" loading="lazy" referrerPolicy="no-referrer" style={{display:"block",width:"100%",maxWidth:kind==="09-1"?"260px":undefined,aspectRatio:kind==="09-1"?"16 / 9":"4 / 3",objectFit:"cover",objectPosition:"center 32%",borderRadius:".55rem",margin:"0 auto .65rem"}} onError={event=>{event.currentTarget.style.display="none";}}/>}<span className="scope-ep9-icon" style={{color:colors[i%5]}} aria-hidden="true">{icon(i)}</span><strong>{l[2*i]}</strong><p>{l[2*i+1]}</p></div>;};
  const grid={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 145px),1fr))",gap:"12px",padding:".8rem"};
  const arrow=<span className="scope-ep9-arrow" aria-hidden="true">↓</span>;
  return <figure className={"alice-infographic scope-servant-infographic scope-servant-infographic--"+kind} aria-label={item.title}>
@@ -500,5 +505,7 @@ export function ServantInfographic({item}:{item:Extract<InlinePostMedia,{type:"t
  {layout==="cycle"&&<><svg viewBox="0 0 320 158" width="100%" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".7"><path d="M183 22Q267 22 267 59M261 50L267 59L273 50"/><path d="M267 99Q267 136 183 136M192 130L183 136L192 142"/><path d="M137 136Q53 136 53 99M47 108L53 99L59 108"/><path d="M53 59Q53 22 137 22M128 16L137 22L128 28"/></g>{[[160,22],[267,79],[160,136],[53,79]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="19" fill={colors[i]} fillOpacity=".17" stroke={colors[i]}/><text x={x} y={y+5} textAnchor="middle" fill="currentColor" fontSize="14">{i+1}</text></g>)}</svg><div style={grid}>{[0,1,2,3].map(i=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i]}}><strong>{i+1}. {l[2*i]}</strong><p>{l[2*i+1]}</p></div>)}</div></>}
  {layout==="branch"&&<><div className="scope-ep9-org">{panel(0)}<svg viewBox="0 0 300 42" width="100%" style={{maxHeight:42}} aria-hidden="true"><path d="M150 0V15H75V40M150 15H225V40" stroke="currentColor" fill="none" opacity=".65"/></svg></div><div style={grid}>{panel(1)}{panel(2)}</div><div className="scope-ep9-org"><svg viewBox="0 0 300 42" width="100%" style={{maxHeight:42}} aria-hidden="true"><path d="M75 0V15H150V40M225 0V15H150" stroke="currentColor" fill="none" opacity=".65"/></svg>{panel(3)}</div></>}
  <p className="alice-infographic__footnote">{l[l.length-1]}</p>
+ {hasPhotos&&<p className="alice-infographic__photo-credit">{locale==="fr"?"Crédit photographique : ":"Photo credit: "}{kind==="09-1"?<a href="https://wherever-i-look.com/tv-shows/servant-season-4-episode-7-myth-recap-review" target="_blank" rel="noopener noreferrer">Apple TV+ / Wherever I Look — Servant, S4E7</a>:<a href="https://www.apple.com/tv-pr/originals/servant/cast-crew/" target="_blank" rel="noopener noreferrer">Apple TV Press — Servant</a>}</p>}
+
  </figure>;
 }
