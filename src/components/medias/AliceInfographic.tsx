@@ -93,3 +93,51 @@ export function AliceInfographic({ item, media }: { item: Extract<InlinePostMedi
     </>}
   </figure>;
 }
+
+
+/** Episode 10 uses the same responsive visual-guide design as Alice.
+ * Saved copy remains the single source of truth; malformed cards use the text fallback. */
+const EPISODE10_ID = /^ep10-(timelines|housing|one-life|rebuild)-(fr|en)$/;
+const EPISODE10_COUNTS: Record<string, number> = { timelines: 3, housing: 8, "one-life": 5, rebuild: 5 };
+
+export function episode10InfographicData(item: InlinePostMedia) {
+  if (item.type !== "text" || item.format !== "rich") return null;
+  const match = EPISODE10_ID.exec(item.id);
+  if (!match) return null;
+  const lines = paragraphs(item.body);
+  if (lines.length !== EPISODE10_COUNTS[match[1]] || lines.some(line => !line)) return null;
+  return { kind: match[1], locale: match[2] as "fr" | "en", lines };
+}
+
+function dashPair(line: string): [string, string] {
+  const index = line.indexOf(" — ");
+  return index < 0 ? [line, ""] : [line.slice(0, index), line.slice(index + 3)];
+}
+
+export function Episode10Infographic({ item }: { item: Extract<InlinePostMedia, { type: "text" }> }) {
+  const data = episode10InfographicData(item);
+  if (!data) return null;
+  const { kind, locale, lines } = data;
+  return <figure className={`alice-infographic scope-episode10-infographic scope-episode10-infographic--${kind}`} aria-label={item.title}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale === "fr" ? "REPÈRE VISUEL" : "VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+    {kind === "timelines" && <>
+      <div className="alice-infographic__comparison">{lines.slice(0, 2).map((line, i) => { const [head, copy] = pair(line); return <div key={i} className={`alice-infographic__compare alice-infographic__compare--${i}`}><div className="alice-infographic__compare-head"><span className="scope-episode10-icon" aria-hidden="true">{i ? "⌂" : "◷"}</span><strong>{head}</strong></div><p>{copy}</p></div>; })}</div>
+      <p className="alice-infographic__footnote">{lines[2]}</p>
+    </>}
+    {kind === "housing" && <>
+      <ol className="scope-episode10-steps">{lines.slice(0, 4).map((line, i) => { const [head, copy] = dashPair(line); return <li key={i}><span aria-hidden="true" className="scope-episode10-step-number">{String(i + 1).padStart(2, "0")}</span><div><strong>{head}</strong><p>{copy}</p></div></li>; })}</ol>
+      <div className="alice-infographic__states"><div className="alice-infographic__state alice-infographic__state--1"><span aria-hidden="true">◷</span><div><strong>{lines[4]}</strong><p>{lines[5]}</p></div></div></div>
+      <p className="alice-infographic__footnote"><a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F18005">{lines[6]}</a></p>
+      <p className="alice-infographic__footnote">{lines[7]}</p>
+    </>}
+    {kind === "one-life" && <>
+      <div className="alice-infographic__metrics scope-episode10-metrics">{lines.slice(0, 3).map((line, i) => { const match = /^(\d+)\s+(.*)$/.exec(line); return <div key={i}>{match ? <><strong>{match[1]}</strong><span>{match[2]}</span></> : <span>{line}</span>}</div>; })}</div>
+      <p className="alice-infographic__footnote">{lines[3]}</p>
+      <p className="alice-infographic__footnote">{lines[4]}</p>
+    </>}
+    {kind === "rebuild" && <>
+      <ol className="scope-episode10-steps scope-episode10-timeline">{lines.slice(0, 4).map((line, i) => { const [head, copy] = dashPair(line); return <li key={i}><span aria-hidden="true" className="scope-episode10-step-number">●</span><div><strong>{head}</strong><p>{copy}</p></div></li>; })}</ol>
+      <p className="alice-infographic__footnote">{lines[4]}</p>
+    </>}
+  </figure>;
+}
