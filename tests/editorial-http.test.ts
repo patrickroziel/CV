@@ -14,7 +14,6 @@ import { verifyPublication, probeHostedMedia } from "../src/lib/server/editorial
 import { editorialService } from "../src/lib/server/editorial/adapter";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
 import { concealHiddenPost } from "../src/lib/post-publication";
-import { englishPost } from "../src/lib/editions/content";
 import { articleBodyId } from "../src/lib/article-parts";
 import type { PortfolioData, SocialPost } from "../src/lib/types";
 
@@ -218,20 +217,20 @@ test("cover checks fall back from a blocked HEAD to a ranged GET on the same hos
   assert.equal(result.accessible,true);assert.equal(result.status,206);
 });
 test("publication verification detects a stale rendered page and stale public content",async(t)=>{
-  const post:SocialPost={id:"d92aa3da-429e-4ac8-a7b8-75313eb53ef1",title:"Titre vérifié",description:"<p>Texte exact à vérifier.</p>",universe:"notes",category:"Essais",date:"2026-11-29",visible:true,order:0,tags:[],youtubeUrl:null,fileUrl:null,fileKind:null,fileName:null};
+  const post:SocialPost={id:"d92aa3da-429e-4ac8-a7b8-75313eb53ef1",title:{fr:"Titre vérifié",en:"Verified title"},description:{fr:"<p>Texte exact à vérifier.</p>",en:"<p>Verified body in English.</p>"},universe:"notes",category:"Essais",date:"2026-11-29",visible:true,order:0,tags:[],youtubeUrl:null,fileUrl:null,fileKind:null,fileName:null};
   t.mock.method(editorialService,"current",async()=>({etag:"1",value:{revision:1,data:{socialPosts:[post]} as PortfolioData}}));
-  let publicPost=concealHiddenPost(post);let pageVersions={fr:versionOf(publicPost),en:versionOf(englishPost(post,()=>undefined))};
+  let publicPost=concealHiddenPost(post);let pageVersions={fr:versionOf(publicPost),en:versionOf(publicPost)};
   t.mock.method(globalThis,"fetch",async(input:string|URL|Request)=>{
     const url=new URL(String(input));assert.equal(url.origin,"https://editorial-preview.example");
     if(url.pathname==="/api/portfolio")return Response.json({data:{socialPosts:[publicPost]}});
     const locale=url.pathname.startsWith("/fr/")?"fr":"en";
-    const title=locale==="fr"?"Titre vérifié":"Titre vérifié";
+    const title=locale==="fr"?"Titre vérifié":"Verified title";
     const bodyId=articleBodyId("notes",post.id);
-    return new Response(`<html><meta name="pr-editorial-version" content="${pageVersions[locale]}"><h1>${title}</h1><div id="${bodyId}"><p>Texte exact à vérifier.</p></div></html>`);
+    return new Response(`<html><meta name="pr-editorial-version" content="${pageVersions[locale]}"><h1>${title}</h1><div id="${bodyId}"><p>${locale==="fr"?"Texte exact à vérifier.":"Verified body in English."}</p></div></html>`);
   });
   const principal={subject:"307225840" as const,clientId:"test",scopes:["editorial:read"]};
   const args={id:post.id,expectedVersion:versionOf(post)};
   assert.equal((await verifyPublication(principal,args)).verified,true);
   pageVersions={fr:"0".repeat(64),en:"0".repeat(64)};const stalePage=await verifyPublication(principal,args);assert.equal(stalePage.storageVerified,true);assert.equal(stalePage.pageVerified,false);assert.equal(stalePage.verified,false);
-  pageVersions={fr:versionOf(post),en:versionOf(englishPost(post,()=>undefined))};publicPost={...post,description:"<p>Ancien texte en cache.</p>"};assert.equal((await verifyPublication(principal,args)).verified,false);
+  pageVersions={fr:versionOf(post),en:versionOf(post)};publicPost={...post,description:"<p>Ancien texte en cache.</p>"};assert.equal((await verifyPublication(principal,args)).verified,false);
 });

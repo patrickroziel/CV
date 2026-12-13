@@ -65,7 +65,7 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
       const checks=rendered&&page.ok?checkRenderedArticle(html,rendered,locale):undefined;
       const verified=post.visible===false
         ? (page.status===404||page.ok&&versions.length===0)
-        : page.ok&&versions.length===1&&Boolean(rendered&&versions[0]===versionOf(rendered))&&Boolean(checks?.verified);
+        : page.ok&&versions.length===1&&Boolean(rendered&&versions[0]===versionOf(post))&&Boolean(checks?.verified);
       renderedLocales.push({locale,url:`${base}${route}`,...(checks?{checks}:{}),verified});
     }
     pageVerified=post.visible===false?renderedLocales.every(item=>item.verified):renderedLocales.length===2&&renderedLocales.every(item=>item.verified);
