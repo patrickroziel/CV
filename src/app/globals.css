@@ -3772,3 +3772,18 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 .scope-ep67-infographic .alice-infographic__comparison .scope-ep9-node { width:100%; }
 .scope-ep67-infographic--07-belongings .alice-infographic__compare svg { display:block; width:100%; max-height:5rem; }
 .scope-ep67-infographic--07-belongings .alice-infographic__compare strong { font-size:1.25rem; color:#f7ce8a !important; }
+
+
+/* Scope 3–5: native charts, pictograms and medical duration guide. */
+.scope-ep35-effects,.scope-ep35-people,.scope-ep35-scale { padding:.65rem 1rem; color:var(--alice-ink); }
+.scope-ep35-effects svg,.scope-ep35-people svg,.scope-ep35-scale svg {display:block;width:100%;height:auto;}
+.scope-ep35-effects p {display:flex;align-items:flex-start;gap:.45rem;font-size:.78rem;line-height:1.45;margin:.45rem 0;}
+.scope-ep35-effects p i {display:inline-block;width:.65rem;height:.65rem;margin-top:.25rem;border-radius:.15rem;flex:none;}
+.scope-ep35-people svg {max-width:28rem;margin:auto;}
+.scope-ep35-scale svg {max-width:19rem;margin:auto;}
+.scope-ep35-duration {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.25rem;padding:.8rem 1rem;}
+.scope-ep35-duration span {height:1.6rem;border-radius:.2rem;}
+.scope-ep35-infographic .alice-infographic__comparison .scope-ep9-node {width:100%;}
+.scope-ep35-infographic--03-versions .alice-infographic__compare--0 {border-color:rgba(222,144,144,.45);}
+.scope-ep35-infographic--04-risks .alice-infographic__compare {border-color:rgba(242,200,133,.35);}
+.scope-ep35-infographic .alice-infographic__footnote a {color:inherit;text-decoration:underline;}
