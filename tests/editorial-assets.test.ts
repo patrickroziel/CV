@@ -44,6 +44,7 @@ test("url import publishes only an approved image and replays the same public UR
     save:async(id:string,value:{url:string;mime:string;size:number;name:string;sha256:string})=>{memory.set(id,value);},
   };
   await assert.rejects(importAuthorizedImage(owner,{url:"https://evil.example/a.png"},net),/non autorisée/);
+  await assert.rejects(importAuthorizedImage(owner,{url:"https://fake-lumiere-a.akamaihd.net/a.png"},net),/non autorisée/);
   assert.equal(lookups,0);
   await assert.rejects(importAuthorizedImage(owner,{url:"https://files.oaiusercontent.com/redirect"},net),/non autorisée/);
   await assert.rejects(importAuthorizedImage(owner,{url:"https://files.oaiusercontent.com/html"},net),/pas une image/);
@@ -53,6 +54,7 @@ test("url import publishes only an approved image and replays the same public UR
   assert.equal(first.cover.coverSource,"cloudflare");
   const second=await importAuthorizedImage(owner,{url:"https://files.oaiusercontent.com/image"},net);
   assert.equal(second.replayed,true);assert.equal(second.url,first.url);
+  assert.equal((await importAuthorizedImage(owner,{url:"https://lumiere-a.akamaihd.net/v1/images/alice.jpeg"},net)).public,true);
 });
 test("file imports enforce media scope and the download size before storage",async(t)=>{
   const input={file:{download_url:"https://files.oaiusercontent.com/fixture",file_id:"file-test"},name:"x.png",mime:"image/png"};let requests=0;t.mock.method(globalThis,"fetch",async()=>{requests++;return new Response("x",{headers:{"Content-Length":String(101*1024*1024)}});});await assert.rejects(importChatGptFile({subject:"307225840",clientId:"test",scopes:["editorial:read"]},input),/editorial:media/);assert.equal(requests,0);await assert.rejects(importChatGptFile({subject:"307225840",clientId:"test",scopes:["editorial:media"]},input),/volumineuse/);assert.equal(requests,1);
