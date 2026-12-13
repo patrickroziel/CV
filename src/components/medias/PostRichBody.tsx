@@ -8,6 +8,7 @@ import { inlineMediaForLocale } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
+import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic } from "@/components/medias/AliceInfographic";
 import { MediaCarousel } from "@/components/shared/MediaCarousel";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
@@ -55,9 +56,10 @@ function recommendationOffset(body: string, isMarkup: boolean): number {
   const paragraphs = blocks.filter(block => /^(p|div|blockquote|ul|ol|figure)$/.test(block.name)).map(block => block.offset);
   return headings.length ? nearest(headings) : paragraphs.length ? nearest(paragraphs) : body.length;
 }
-function EmbeddedItem({ item, title, locale }: { item: InlinePostMedia; title: string; locale: "fr" | "en" | "pl" | "es" }) {
+function EmbeddedItem({ item, title, locale, media }: { item: InlinePostMedia; title: string; locale: "fr" | "en" | "pl" | "es"; media: InlinePostMedia[] }) {
   const ui = useEditionCopy();
   if (item.type === "text") {
+    if (isAliceInfographic(item)) return <AliceInfographic item={item} media={media} />;
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {
@@ -99,6 +101,7 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
   const slotClass = (item: InlinePostMedia | undefined) =>
     isEditorialPreview(item, posts, locale, translate) ? "editorial-preview-slot min-w-0" : "min-w-0";
   const embeds = inlineMediaForLocale(inlineMedia, portfolio?.locale ?? "fr");
+  const consumedImageIds = new Set(embeds.filter(isAliceInfographic).flatMap(item => aliceInfographicImageIds(item.id)));
   // Existing posts without inline media remain unchanged.
   if (!embeds.length && !recommendation) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
   const isMarkup = looksLikeHtml(html);
@@ -136,8 +139,8 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
   if (!located.size && !recommendation) {
     return <div className="min-w-0 space-y-5">
       <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />
-      {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
-        <EmbeddedItem item={media} title={ui(title)} locale={locale} />
+      {unplaced.filter(media => !consumedImageIds.has(media.id)).map(media => <div key={media.id} className={slotClass(media)}>
+        <EmbeddedItem item={media} title={ui(title)} locale={locale} media={embeds} />
       </div>)}
     </div>;
   }
@@ -146,14 +149,14 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
       if ("recommendation" in segment) return <UniversesWidget key={i} current="air" />;
       if ("mediaId" in segment) {
         const item = embeds.find(media => media.id === segment.mediaId);
-        return item ? <div key={i} className={slotClass(item)}><EmbeddedItem item={item} title={ui(title)} locale={locale} /></div> : null;
+        return item && !consumedImageIds.has(item.id) ? <div key={i} className={slotClass(item)}><EmbeddedItem item={item} title={ui(title)} locale={locale} media={embeds} /></div> : null;
       }
       if (!segment.html.trim()) return null;
       const part = isMarkup ? wrapWithRichSpacing(segment.html, lineHeight) : segment.html;
       return <RichHtml key={i} html={withoutSavedColor(part)} className={inkClass(className)} lockLineHeight={1.7} />;
     })}
-    {unplaced.map(media => <div key={media.id} className={slotClass(media)}>
-      <EmbeddedItem item={media} title={ui(title)} locale={locale} />
+    {unplaced.filter(media => !consumedImageIds.has(media.id)).map(media => <div key={media.id} className={slotClass(media)}>
+      <EmbeddedItem item={media} title={ui(title)} locale={locale} media={embeds} />
     </div>)}
   </div>;
 }
