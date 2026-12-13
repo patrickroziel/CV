@@ -19,7 +19,7 @@ type Net = {
 const clean = (value: string | undefined, max: number) => value?.trim().slice(0, max) || undefined;
 function hostAllowed(host: string) {
   const name = host.toLowerCase().replace(/\.+$/, "");
-  if (name === "files.openai.com" || name === "chatgpt.com" || name === "cdn.openai.com" || name === "images.openai.com" || name.endsWith(".oaiusercontent.com")) return true;
+  if (name === "files.openai.com" || name === "chatgpt.com" || name === "cdn.openai.com" || name === "images.openai.com" || name === "lumiere-a.akamaihd.net" || name.endsWith(".oaiusercontent.com")) return true;
   if (/^oais(?:dmnt|dsor)pr[a-z0-9-]*\.blob\.core\.windows\.net$/.test(name) || /^oaidalleapi[a-z0-9]*\.blob\.core\.windows\.net$/.test(name)) return true;
   if (/^oais(?:dmnt|dsor)pr[a-z0-9-]*aws\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com$/.test(name)) return true;
   return (process.env.EDITORIAL_IMPORT_HOSTS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).some((rule) => rule.startsWith("*.") ? name.endsWith(rule.slice(1)) : name === rule);
