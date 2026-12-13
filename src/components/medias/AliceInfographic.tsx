@@ -437,3 +437,36 @@ export function Discourse34Infographic({item}:{item:Extract<InlinePostMedia,{typ
  {kind==="04-5"&&<><svg viewBox="0 0 320 128" width="100%" aria-hidden="true"><g stroke="currentColor" strokeWidth="3" strokeLinecap="round" fill="none"><path d="M160 14V112M113 116H207M48 33H272"/><circle cx="160" cy="32" r="6"/><path d="M48 34L14 86H82ZM272 34L238 86H306Z"/><path d="M14 86Q48 111 82 86M238 86Q272 111 306 86"/></g><path d="M14 86Q48 111 82 86Z" fill={colors[0]} fillOpacity=".45"/><path d="M238 86Q272 111 306 86Z" fill={colors[3]} fillOpacity=".45"/></svg><div style={grid}>{panel(0,1,"⚖",0)}{panel(2,3,"♡",3)}</div><div className="scope-ep9-org"><strong>{l[4]}</strong></div></>}
  </figure>;
 }
+
+/** Native bilingual visual guides for Discours & influence episodes 5 and 6. */
+const DISCOURSE56_COUNTS:Record<string,number>={"05-1":10,"05-2":8,"05-3":7,"05-4":7,"05-5":11,"06-1":9,"06-2":11,"06-3":11,"06-4":6,"06-5":11};
+export function discourse56InfographicData(item:InlinePostMedia){
+ if(item.type!=="text"||item.format!=="rich")return null;
+ const m=/^discours-(05|06)-(fr|en)-chart-([1-5])$/.exec(item.id);if(!m)return null;
+ const kind=m[1]+"-"+m[3],lines=paragraphs(item.body);
+ if(lines.length!==DISCOURSE56_COUNTS[kind]||lines.some(s=>!s))return null;
+ return {kind,locale:m[2] as "fr"|"en",lines};
+}
+export function Discourse56Infographic({item}:{item:Extract<InlinePostMedia,{type:"text"}>}){
+ const d=discourse56InfographicData(item);if(!d)return null;
+ const {kind,locale,lines:l}=d;
+ const colors=["#81abd0","#b69ada","#d6aa66","#75bfae","#c97878"];
+ const foot=(s:string)=><p className="alice-infographic__footnote">{s}</p>;
+ const grid={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 150px),1fr))",gap:"12px",padding:".8rem"};
+ const panel=(i:number,j:number,icon:string,c:number)=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[c],minWidth:0}}><span className="scope-ep9-icon" style={{color:colors[c]}} aria-hidden="true">{icon}</span><strong>{l[i]}</strong><p>{l[j]}</p></div>;
+ const comparison=(size:number,icons:string[],cs:number[])=><div className="alice-infographic__comparison">{[0,1].map(i=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[cs[i]]}}><div className="alice-infographic__compare-head"><span className="scope-ep9-icon" style={{color:colors[cs[i]]}} aria-hidden="true">{icons[i]}</span><strong>{l[i*size]}</strong></div><ul className="scope-ep9-compare-list">{l.slice(i*size+1,(i+1)*size).map((s,j)=><li key={j}>{s}</li>)}</ul></div>)}</div>;
+ const timeline=(n:number,icons:string[])=><ol className="scope-episode10-steps scope-episode10-timeline">{Array.from({length:n},(_,i)=><li key={i}><span className="scope-episode10-step-number" style={{color:colors[i]}} aria-hidden="true">{icons[i]}</span><div><strong>{l[i*2]}</strong><p>{l[i*2+1]}</p></div></li>)}</ol>;
+ return <figure className={"alice-infographic scope-discourse56-infographic scope-discourse56-infographic--"+kind} aria-label={item.title}>
+ <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale==="fr"?"REPÈRE VISUEL":"VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+ {kind==="05-1"&&<>{comparison(4,["▥","◎"],[0,1])}{foot(l[8])}{foot(l[9])}</>}
+ {kind==="05-2"&&<><div className="alice-infographic__comparison">{[0,1].map(i=><div key={i} className="alice-infographic__compare" style={{borderColor:colors[i?3:2],minWidth:0}}><strong>{l[i]}</strong><svg viewBox="0 0 160 154" width="100%" role="img" aria-label={l[i+2]}><g stroke={colors[i?3:2]} strokeWidth="1.5" opacity=".8">{[25,80,135].map(x=>i?<g key={x}>{[25,80,135].map(xx=><path key={xx} d={`M${x} 31L${xx} 124`}/>)}</g>:<g key={x}><path d={`M80 76L${x} 31M80 76L${x} 124`}/></g>)}</g>{[25,80,135].map(x=><g key={x}><rect x={x-13} y="14" width="26" height="22" rx="4" fill={colors[0]} fillOpacity=".3" stroke={colors[0]}/><circle cx={x} cy="128" r="11" fill={colors[3]} fillOpacity=".35" stroke={colors[3]}/></g>)}{!i&&<circle cx="80" cy="76" r="15" fill={colors[2]}/>}</svg><p>{l[i+2]}</p></div>)}</div><div style={{display:"flex",flexWrap:"wrap",gap:"12px",padding:"0 .8rem",fontSize:".8rem"}}>{[4,5,6].map((n,i)=><span key={n}><span style={{color:colors[[0,2,3][i]]}} aria-hidden="true">{i?"● ":"■ "}</span>{l[n]}</span>)}</div>{foot(l[7])}</>}
+ {kind==="05-3"&&<><div style={grid}>{l.slice(0,6).map((s,i)=><div key={i} className="alice-infographic__compare" style={{textAlign:"center",borderColor:colors[i%5]}}><span className="scope-ep9-icon" style={{color:colors[i%5]}} aria-hidden="true">{["€","◷","▤","▥","☷","↗"][i]}</span><strong>{s}</strong></div>)}</div>{foot(l[6])}</>}
+ {kind==="05-4"&&<><div className="scope-ep9-org"><div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">✓</span><strong>{l[0]}</strong><p>{l[1]}</p></div><svg viewBox="0 0 300 45" width="100%" aria-hidden="true" style={{maxHeight:45}}><path d="M150 0V15H75V42M150 15H225V42" stroke="currentColor" opacity=".65" fill="none" strokeWidth="1.5"/></svg></div><div style={grid}>{panel(2,3,"✓",0)}{panel(4,5,"⚠",2)}</div>{foot(l[6])}</>}
+ {kind==="05-5"&&<>{comparison(5,["▣","✓"],[4,3])}{foot(l[10])}</>}
+ {kind==="06-1"&&<>{comparison(4,["◎","▣"],[0,3])}{foot(l[8])}</>}
+ {kind==="06-2"&&<>{timeline(5,["☷","▣","◉","▤","▶"])}{foot(l[10])}</>}
+ {kind==="06-3"&&<>{comparison(5,["✓","◷"],[3,2])}{foot(l[10])}</>}
+ {kind==="06-4"&&<><div className="alice-infographic__states">{l.slice(0,3).map((s,i)=><div key={i} className="alice-infographic__state" style={{borderColor:colors[[0,2,4][i]]}}><span className="scope-ep9-icon" style={{color:colors[[0,2,4][i]]}} aria-hidden="true">{["☷","◎","⚖"][i]}</span><strong>{s}</strong></div>)}</div><div className="scope-ep9-org"><span className="scope-ep9-arrow" aria-hidden="true">↓</span><div className="scope-ep9-node"><span className="scope-ep9-icon" aria-hidden="true">⚖</span><strong>{l[3]}</strong></div></div>{foot(l[4])}{foot(l[5])}</>}
+ {kind==="06-5"&&<>{comparison(5,["◎","◉"],[3,2])}{foot(l[10])}</>}
+ </figure>;
+}
