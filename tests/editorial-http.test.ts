@@ -168,17 +168,17 @@ test("MCP rejects foreign origins, batches, invalid JSON, oversized bodies and f
   assert.equal((await POST(request({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"editorial_get",arguments:{id:"74d207ec-f487-4c2d-bf27-cc198597a316"}}},{Authorization:"Bearer forged"}))).status,401);
   assert.equal(mcpGet().status,405);
 });
-test("Editorial V2 is a separate address with the same twenty tools", async () => {
+test("Editorial V2 is a separate address with the native Lights publishing tool", async () => {
   const response = await v2Post(request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "v2", version: "1" } } }));
   const init = await response.json();
   assert.equal(init.result.serverInfo.name, "Editorial V2");
-  assert.equal(init.result.serverInfo.version, "2.4.0");
+  assert.equal(init.result.serverInfo.version, "2.5.0");
   const listed = await v2Post(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
   const data = await listed.json();
   const names = data.result.tools.map((tool: { name: string }) => tool.name);
-  assert.equal(names.length, 20);
+  assert.equal(names.length, 21);
   assert.equal(data.result.nextCursor, undefined);
-  for (const name of ["editorial_set_cover_video", "editorial_link_preview", "editorial_import_file", "editorial_prepare", "editorial_commit"]) assert.ok(names.includes(name));
+  for (const name of ["editorial_publish_light", "editorial_set_cover_video", "editorial_link_preview", "editorial_import_file", "editorial_prepare", "editorial_commit"]) assert.ok(names.includes(name));
   const imported = data.result.tools.find((tool: { name: string }) => tool.name === "editorial_import_file");
   assert.equal(imported.inputSchema.properties.file.type, "object");
   assert.equal(imported.inputSchema.properties.file.$ref, undefined);

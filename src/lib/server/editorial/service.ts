@@ -7,6 +7,8 @@ import { EditorialError, requireScope, type Principal } from "./config";
 import { sha256 } from "./crypto";
 import { buildPost, contentHash, pathOf, prepareSchema, stableJson, statusOf, versionOf, type PrepareInput } from "./model";
 
+import { buildLightPublication, type LightPublicationInput } from "./light-publication";
+
 export type Versioned<T> = { value: T; etag: string };
 export interface EditorialStore {
   read<T>(key: string): Promise<Versioned<T> | null>;
@@ -127,6 +129,27 @@ export class EditorialService {
     const expected = next.find((item) => item.id === raw.id);
     const verified = Boolean(stored && expected && stored.kind === "quote" && stored.text === expected.text && (stored.author ?? "") === (expected.author ?? "") && (stored.source ?? "") === (expected.source ?? "") && (stored.sourceUrl ?? "") === (expected.sourceUrl ?? "") && stored.visible === expected.visible);
     return { id: raw.id, kind: "quote" as const, quote: stored?.text ?? "", author: stored?.author ?? "", source: stored?.source ?? "", sourceUrl: stored?.sourceUrl ?? "", status: stored?.visible ? "published" as const : "draft" as const, verified, replayed: false, duplicatePrevented: false, backupId };
+  }
+  async publishLight(principal: Principal, input: LightPublicationInput) {
+    requireScope(principal, "editorial:write");
+    this.canWrite();
+    const current = await this.current();
+    const notes = current.value.data.lightNotes ?? [];
+    const before = notes.find(note => note.id === input.id);
+    const after = buildLightPublication(input, before);
+    if (before?.visible || after.visible) requireScope(principal, "editorial:publish");
+    if (before && stableJson(before) === stableJson(after)) return { ...before, verified: true, replayed: true };
+    if (before && input.operation === "create") throw new EditorialError("already_exists", "Identifiant Lights déjà utilisé.", 409);
+    if (after.kind === "quote" && notes.some(n => n.id !== after.id && n.kind === "quote" && n.text.toLowerCase() === after.text.toLowerCase()))
+      throw new EditorialError("duplicate", "Cette citation existe déjà.", 409);
+    const backupId = randomUUID();
+    await this.store.write(`editorial-backup-${backupId}`, { id: backupId, postId: after.id, before: before ?? null, snapshot: current.value, createdAt: new Date().toISOString() }, null);
+    const lightNotes = before ? notes.map(note => note.id === after.id ? after : note) : [after, ...notes];
+    await this.store.write("portfolio", { ...current.value, revision: current.value.revision + 1, savedAt: Date.now(),
+      writeSeq: (current.value.writeSeq ?? 0) + 1, data: { ...current.value.data, lightNotes } }, current.etag);
+    this.invalidate();
+    const stored = (await this.current()).value.data.lightNotes?.find(note => note.id === after.id);
+    return { ...after, backupId, replayed: false, verified: !!stored && stableJson(stored) === stableJson(after) };
   }
   async setVideoPoster(principal: Principal, raw: { id: string; mediaId: string; posterUrl: string }) {
     requireScope(principal, "editorial:write"); this.canWrite();

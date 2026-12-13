@@ -50,6 +50,7 @@ export function normalizeLightNotes(raw: unknown): LightNote[] {
     const source = kind === "quote" && typeof row.source === "string" ? row.source.replace(/\s+/g, " ").trim().slice(0, 240) : "";
     const sourceUrl = kind === "quote" && typeof row.sourceUrl === "string" && row.sourceUrl.trim().startsWith("https://") ? row.sourceUrl.trim().slice(0, 400) : "";
     notes.push({
+      ...(typeof row.textEn === "string" && row.textEn ? { textEn: row.textEn.trim().slice(0, 500) } : {}),
       id, kind, text, url, date, visible: row.visible !== false, ratio: ratioOf(row.ratio),
       ...(postedAt ? { postedAt } : {}),
       ...(thumb ? { thumb } : {}),
@@ -314,7 +315,9 @@ export function collectLightCards(input: {
   for (let index = 0; index < notes.length; index += 1) {
     const note = notes[index];
     if (!input.includeHidden && note.visible === false) continue;
-    push(fromNote(note, notes.length - index));
+    const card = fromNote(note, notes.length - index);
+    if (note.textEn) card.text = input.titleOf({ fr: note.text, en: note.textEn }, note.text);
+    push(card);
   }
   for (const post of input.posts) {
     if (!input.includeHidden && post.visible === false) continue;

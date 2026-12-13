@@ -70,7 +70,7 @@ export function UniversesWidget({ current = "notes" }: { current?: Current }) {
       });
     }
     if (current !== "lights") {
-      for (const note of lights) items.push(lightFeature(note));
+      for (const note of lights) items.push(lightFeature({ ...note, text: l({ fr: note.text, en: note.textEn }) }));
     }
     const withImage = items.filter(item => item.image);
     return withImage.length ? withImage : items;

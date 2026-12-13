@@ -43,3 +43,15 @@ test("a hosted video keeps its poster and an old citation stays intact", () => {
   assert.equal(inline[0] && "posterUrl" in inline[0] ? inline[0].posterUrl : "", poster);
   assert.equal(normalizeFeaturedEmbed({ type: "video", url: video, posterUrl: poster })?.posterUrl, poster);
 });
+
+test("native video survives normalization and selects the requested caption for the embedded player", async () => {
+  const { collectLightCards } = await import("../src/lib/lights");
+  const { getL } = await import("../src/lib/i18n-content");
+  const notes = normalizeLightNotes([{id:"video", kind:"video", url:"https://youtu.be/yuvjde4LCZE", text:"En Crète", textEn:"In Crete"}, older]);
+  for (const lang of ["fr", "en"] as const) {
+    const cards = collectLightCards({notes, posts:[], projects:[], titleOf: v => getL(v, lang)});
+    assert.equal(cards.find(n => n.id === "video")?.text, lang === "en" ? "In Crete" : "En Crète");
+    assert.match(cards.find(n => n.id === "video")?.embed ?? "", /\/embed\/yuvjde4LCZE/);
+    assert.equal(cards.find(n => n.id === older.id)?.text, older.text);
+  }
+});
