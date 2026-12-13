@@ -8,7 +8,7 @@ import { inlineMediaForLocale } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
-import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic } from "@/components/medias/AliceInfographic";
+import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic, Episode10Infographic, episode10InfographicData } from "@/components/medias/AliceInfographic";
 import { MediaCarousel } from "@/components/shared/MediaCarousel";
 import { RichHtml } from "@/components/shared/RichHtml";
 import { useOptionalPortfolio } from "@/components/providers/PortfolioProvider";
@@ -60,6 +60,7 @@ function EmbeddedItem({ item, title, locale, media }: { item: InlinePostMedia; t
   const ui = useEditionCopy();
   if (item.type === "text") {
     if (isAliceInfographic(item)) return <AliceInfographic item={item} media={media} />;
+    if (episode10InfographicData(item)) return <Episode10Infographic item={item} />;
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {
