@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { aliceInfographicData, aliceInfographicImageIds, isAliceInfographic } from "../src/components/medias/AliceInfographic";
+import type { InlinePostMedia } from "../src/lib/types";
+
+const copy = [
+  ["<p><strong>Avant :</strong> joie.</p><p><strong>Après :</strong> fatigue.</p><p>Souffrance → Isolement → Écoute → Espoir.</p><p>Schéma interprétatif.</p>", 4],
+  ["<p>Asch, 1955.</p><p><strong>36,8 %</strong> — conformité.</p><p><strong>÷ 4</strong> — présence d’un allié.</p><p>Majorité : 100 — ████████████</p><p>Allié : 25 — ███</p><p>Indice relatif.</p>", 6],
+  ["<p>Chapelier — SUBIR : attente.</p><p>Alice — COMPRENDRE : enquêter.</p><p>Reine — CONTRÔLER : réécrire.</p><p>Temps — LIMITES : apprendre.</p>", 4],
+  ["<p>💬 Vouloir agir : pression possible.</p><p>♡ Chercher à comprendre : écouter.</p>", 2],
+  ["<p>◷ 60 minutes brèves.</p><p>◷ 60 minutes longues.</p><p>16 études · 433 patients · 485 témoins.</p><p>Écoulement subjectif plus lent.</p>", 4],
+] as const;
+
+test("the five bilingual Alice cards render every saved line as a responsive visual without prose edits", () => {
+  for (const locale of ["fr", "en"] as const) for (let index = 0; index < copy.length; index++) {
+    const number = String(index + 1).padStart(2, "0");
+    const id = `alice-${locale}-chart-${number}`;
+    const item: InlinePostMedia = { id, type: "text", title: `Carte ${number}`, body: copy[index][0], format: "rich" };
+    const imageIds = aliceInfographicImageIds(id);
+    assert.equal(isAliceInfographic(item), true);
+    const data = aliceInfographicData(item)!;
+    assert.equal(data.locale, locale);
+    assert.equal(data.number, String(index + 1));
+    assert.equal(data.lines.length, copy[index][1]);
+    assert.deepEqual(data.imageIds, imageIds);
+    if (index === 0) for (const word of ["joie", "fatigue", "Isolement", "interprétatif"]) assert.ok(data.lines.join(" ").includes(word));
+    if (index === 1) for (const word of ["36,8", "100", "25", "Indice relatif"]) assert.ok(data.lines.join(" ").includes(word));
+    if (index === 4) for (const word of ["433", "485", "subjectif"]) assert.ok(data.lines.join(" ").includes(word));
+  }
+});
+
+test("unrecognized or incomplete cards keep the ordinary text renderer and cannot consume images", () => {
+  const bad: InlinePostMedia = { id: "alice-fr-chart-05", type: "text", title: "Incomplete", body: "<p>one line</p>", format: "rich" };
+  assert.equal(isAliceInfographic(bad), false);
+  assert.deepEqual(aliceInfographicImageIds("unrelated-chart-05"), []);
+  assert.equal(aliceInfographicData(bad), null);
+});
