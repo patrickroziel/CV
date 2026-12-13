@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aliceInfographicData, aliceInfographicImageIds, isAliceInfographic, episode10InfographicData, episode9InfographicData, episode8InfographicData, episode67InfographicData, episode35InfographicData } from "../src/components/medias/AliceInfographic";
+import { aliceInfographicData, aliceInfographicImageIds, isAliceInfographic, episode10InfographicData, episode9InfographicData, episode8InfographicData, episode67InfographicData, episode35InfographicData, episode12InfographicData } from "../src/components/medias/AliceInfographic";
 import type { InlinePostMedia } from "../src/lib/types";
 
 const copy = [
@@ -95,6 +95,17 @@ test("Scope episodes three to five recognise all thirty bilingual cards",()=>{
   assert.deepEqual(episode35InfographicData(item),{kind,locale,lines});
   assert.equal(episode35InfographicData({...item,body:"<p>Incomplete</p>"}),null);
   assert.equal(episode67InfographicData(item),null);
+  assert.equal(isAliceInfographic(item),false);
+ }
+});
+
+test("Scope episodes one and two recognise all twenty bilingual native guides",()=>{
+ for(const locale of ["fr","en"] as const)for(const [kind,count] of Object.entries({"01-budget":10,"01-contradiction":10,"01-dignity":12,"01-contract":8,"01-rebuild":18,"02-roles":10,"02-hours":9,"02-recognition":9,"02-pressure":11,"02-timeline":13})){
+  const lines=Array.from({length:count},(_,i)=>`Line ${i+1} ${locale}`);
+  const item:InlinePostMedia={id:`ep${kind}-${locale}`,type:"text",title:kind,body:lines.map(l=>`<p>${l}</p>`).join(""),format:"rich"};
+  assert.deepEqual(episode12InfographicData(item),{kind,locale,lines});
+  assert.equal(episode12InfographicData({...item,body:"<p>Incomplete</p>"}),null);
+  assert.equal(episode35InfographicData(item),null);
   assert.equal(isAliceInfographic(item),false);
  }
 });
