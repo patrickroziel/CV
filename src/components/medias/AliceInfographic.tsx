@@ -235,3 +235,41 @@ export function Episode8Infographic({ item }: { item: Extract<InlinePostMedia, {
     {kind === "repair" && <>{compare(["⚒","◎"])}<div className="alice-infographic__states"><div className="alice-infographic__state alice-infographic__state--1"><div><strong>{lines[8]}</strong><p>{lines[9]}</p></div></div></div></>}
   </figure>;
 }
+
+
+const EP67_COUNTS: Record<string, number> = {"07-housing":11,"07-mobility":9,"07-dalo":10,"07-delay":9,"07-belongings":7,"06-employers":7,"06-pay":7,"06-workflow":11,"06-investment":9,"06-distinction":12};
+export function episode67InfographicData(item: InlinePostMedia) {
+  if(item.type !== "text" || item.format !== "rich") return null;
+  const m = /^ep(0[67]-[a-z]+)-(fr|en)$/.exec(item.id);
+  if(!m) return null;
+  const lines = paragraphs(item.body);
+  if(lines.length !== EP67_COUNTS[m[1]] || lines.some(l=>!l)) return null;
+  return {kind:m[1],locale:m[2] as "fr"|"en",lines};
+}
+export function Episode67Infographic({item}:{item:Extract<InlinePostMedia,{type:"text"}>}) {
+  const d=episode67InfographicData(item); if(!d)return null;
+  const {kind,locale,lines:l}=d;
+  const foot=(s:string)=><p className="alice-infographic__footnote">{s}</p>;
+  const metric=(i:number,j:number)=><div><strong>{l[i]}</strong><span>{l[j]}</span></div>;
+  const node=(i:number,j?:number,icon?:string)=><div className="scope-ep9-node">{icon&&<span className="scope-ep9-icon" aria-hidden="true">{icon}</span>}<strong>{l[i]}</strong>{j!==undefined&&<p>{l[j]}</p>}</div>;
+  const arrow=<span className="scope-ep9-arrow" aria-hidden="true">↓</span>;
+  const compare=(size:number,icons:string[])=><div className="alice-infographic__comparison">{[0,1].map(i=><div key={i} className={`alice-infographic__compare alice-infographic__compare--${i}`}><div className="alice-infographic__compare-head"><span className="scope-ep9-icon" aria-hidden="true">{icons[i]}</span><strong>{l[i*size]}</strong></div><ul className="scope-ep9-compare-list">{l.slice(i*size+1,(i+1)*size).map((s,j)=><li key={j}>{s}</li>)}</ul></div>)}</div>;
+  return <figure className={`alice-infographic scope-ep67-infographic scope-ep67-infographic--${kind}`} aria-label={item.title}>
+    <figcaption className="alice-infographic__heading"><span className="alice-infographic__eyebrow">{locale==="fr"?"REPÈRE VISUEL":"VISUAL GUIDE"}</span><strong>{item.title}</strong></figcaption>
+    {kind==="07-housing"&&<><ol className="scope-episode10-steps scope-episode10-timeline">{[0,1,2,3,4].map(i=><li key={i}><span className="scope-episode10-step-number" aria-hidden="true">{["⌂","✉","↗","▣","⚿"][i]}</span><div><strong>{l[i*2]}</strong><p>{l[i*2+1]}</p></div></li>)}</ol>{foot(l[10])}</>}
+    {kind==="07-mobility"&&<>{compare(4,["✧","▣"])}{foot(l[8])}</>}
+    {kind==="07-dalo"&&<>
+      <div className="alice-infographic__metrics scope-ep9-record-metric">{metric(0,1)}</div>
+      <div className="scope-ep67-donut"><svg viewBox="0 0 124 124" role="img" aria-label={l[2]+" — "+l[3]}><circle cx="62" cy="62" r="48" stroke="#81abd0" strokeOpacity=".35" strokeWidth="15" fill="none"/><circle cx="62" cy="62" r="48" stroke="#f7ce8a" strokeWidth="15" fill="none" pathLength="100" strokeDasharray="23.4 100" transform="rotate(-90 62 62)"/><text x="62" y="67" textAnchor="middle" fill="currentColor" fontSize="18" fontWeight="bold">{l[2]}</text></svg><div><p>{l[3]}</p><p>{l[4]}</p></div></div>
+      <div className="scope-ep9-org"><strong>{l[5]}</strong>{node(6)}{arrow}{node(7)}{arrow}{node(8)}</div>
+      <p className="alice-infographic__footnote"><a href="https://www.ccomptes.fr/fr/publications/le-droit-au-logement-opposable-dalo" target="_blank" rel="noopener noreferrer">{l[9]}</a></p>
+    </>}
+    {kind==="07-delay"&&<><div className="scope-ep67-clock"><svg viewBox="0 0 320 112" role="img" aria-label={l.slice(0,4).join(" — ")}><path d="M22 49 H298" stroke="#81abd0" strokeOpacity=".5" strokeWidth="4"/><path d="M32.3 49 H298" stroke="#f7ce8a" strokeWidth="4"/><circle cx="22" cy="49" r="4" fill="#aacbe9"/><circle cx="32.3" cy="49" r="4" fill="#aacbe9"/><circle cx="298" cy="49" r="5" fill="#f7ce8a"/><g fill="currentColor" fontSize="12"><text x="22" y="25">{l[0]}</text><text x="32" y="73">{l[1]}</text><text x="298" y="25" textAnchor="end">{l[2]}</text><text x="165" y="97" textAnchor="middle" fontWeight="bold">{l[3]}</text></g></svg></div><div className="alice-infographic__metrics">{metric(4,5)}{metric(6,7)}</div>{foot(l[8])}</>}
+    {kind==="07-belongings"&&<><div className="alice-infographic__comparison">{[0,1].map(i=><div key={i} className="alice-infographic__compare"><svg viewBox="0 0 144 80" aria-hidden="true">{[0,1,2,3].map(n=>i===0?<g key={n} transform={`translate(${8+n*33} ${n%2*6})`} stroke="#aacbe9" fill="#aacbe9" fillOpacity=".15"><rect x="0" y="23" width="26" height="46" rx="4"/><rect x="7" y="16" width="12" height="7" rx="2"/><path d="M8 32v28 M18 32v28"/></g>:<g key={n} transform={`translate(${14+n%2*58} ${8+Math.floor(n/2)*35})`} stroke="#f7ce8a" fill="#f7ce8a" fillOpacity=".25"><rect width="52" height="28" rx="2"/>{[3,15,27,39].map(x=><rect key={x} x={x} y="2" width="9" height="24" rx="1"/>)}</g>)}</svg><strong>{l[i*2]}</strong><p>{l[i*2+1]}</p></div>)}</div><div className="scope-ep9-org">{node(4,5,"♨")}</div>{foot(l[6])}</>}
+    {kind==="06-employers"&&<><div className="alice-infographic__states">{[0,1,2].map(i=><div key={i} className={`alice-infographic__state alice-infographic__state--${i%2}`}><span aria-hidden="true">{["🇧🇪","🇷🇺","🇦🇷"][i]}</span><div><strong>{l[i*2]}</strong><p>{l[i*2+1]}</p></div></div>)}</div>{foot(l[6])}</>}
+    {kind==="06-pay"&&<><div className="alice-infographic__states">{[0,1].map(i=><div key={i} className={`alice-infographic__state alice-infographic__state--${i}`}><div style={{width:"100%"}}><strong>{l[i*3]}</strong><div className="scope-ep67-inline-flow"><span>{l[i*3+1]}</span><b aria-hidden="true">→</b><span>{l[i*3+2]}</span></div></div></div>)}</div>{foot(l[6])}</>}
+    {kind==="06-workflow"&&<><div className="alice-infographic__comparison">{node(0,1,"▣")}{node(2,3,"♪")}</div><div className="scope-ep9-org">{arrow}{node(4,5,"▤")}</div><div className="alice-infographic__comparison">{l.slice(6,10).map((s,i)=><div key={i} className="alice-infographic__compare"><strong>✓ {s}</strong></div>)}</div>{foot(l[10])}</>}
+    {kind==="06-investment"&&<><div className="alice-infographic__metrics">{metric(0,1)}{metric(2,3)}</div><div className="alice-infographic__metrics scope-ep9-record-metric">{metric(4,5)}</div><div className="scope-ep9-org">{arrow}</div><div className="alice-infographic__comparison">{node(6,undefined,"▣")}{node(7,undefined,"✧")}</div>{foot(l[8])}</>}
+    {kind==="06-distinction"&&<>{compare(5,["♡","⚖"])}<div className="alice-infographic__states"><div className="alice-infographic__state alice-infographic__state--1"><div><strong>{l[10]}</strong><p>{l[11]}</p></div></div></div></>}
+  </figure>;
+}

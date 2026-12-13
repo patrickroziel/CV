@@ -3755,3 +3755,20 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 .scope-ep9-cycle-node--1 { grid-area: 2/3; border-color: #aacbe9; }
 .scope-ep9-cycle-node--2 { grid-area: 3/2; border-color: #c5b4ed; }
 .scope-ep9-cycle-node--3 { grid-area: 2/1; border-color: #95d7c8; }
+
+
+/* Native Scope guides for episodes 6 and 7: shared responsive Alice surfaces. */
+.scope-ep67-donut { display:flex; align-items:center; gap:1rem; padding: .8rem 1rem; }
+.scope-ep67-donut svg { width: min(42%, 9rem); flex: 0 0 auto; color:var(--alice-ink); }
+.scope-ep67-donut > div { min-width:0; flex:1; font-size:.8rem; color:var(--alice-muted); }
+.scope-ep67-donut p { margin:.3rem 0; line-height:1.4; overflow-wrap:anywhere; }
+.scope-ep67-donut p:first-child::before, .scope-ep67-donut p:nth-child(2)::before { content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:.15rem; margin-right:.35rem; background:#f7ce8a; }
+.scope-ep67-donut p:nth-child(2)::before { background:#81abd0; opacity:.5; }
+.scope-ep67-clock { padding:.8rem 1rem 0; }
+.scope-ep67-clock svg { display:block; width:100%; color:var(--alice-ink); }
+.scope-ep67-inline-flow { display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.4rem; margin-top:.65rem; }
+.scope-ep67-inline-flow span { border:1px solid rgba(192,220,247,.25); border-radius:.55rem; background:var(--alice-panel); padding:.5rem; font-size:.78rem; line-height:1.4; text-align:center; overflow-wrap:anywhere; }
+.scope-ep67-inline-flow b { color:#aacbe9; }
+.scope-ep67-infographic .alice-infographic__comparison .scope-ep9-node { width:100%; }
+.scope-ep67-infographic--07-belongings .alice-infographic__compare svg { display:block; width:100%; max-height:5rem; }
+.scope-ep67-infographic--07-belongings .alice-infographic__compare strong { font-size:1.25rem; color:#f7ce8a !important; }
