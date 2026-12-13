@@ -145,3 +145,16 @@ test("discours episodes three and four recognise all 22 bilingual guides",()=>{
   assert.equal(discourse34InfographicData({...item,id:"ordinary-text-card"}),null);
  }
 });
+
+import { discourse56InfographicData } from "../src/components/medias/AliceInfographic";
+test("discours episodes five and six recognise all twenty bilingual guides",()=>{
+ for(const locale of ["fr","en"] as const)for(const [kind,count] of Object.entries({"05-1":10,"05-2":8,"05-3":7,"05-4":7,"05-5":11,"06-1":9,"06-2":11,"06-3":11,"06-4":6,"06-5":11})){
+  const [ep,num]=kind.split("-");
+  const lines=Array.from({length:count},(_,i)=>`Line ${i+1} ${locale}`);
+  const item:InlinePostMedia={id:`discours-${ep}-${locale}-chart-${num}`,type:"text",title:kind,body:lines.map(l=>`<p>${l}</p>`).join(""),format:"rich"};
+  assert.deepEqual(discourse56InfographicData(item),{kind,locale,lines});
+  assert.equal(discourse56InfographicData({...item,body:"<p>Incomplete</p>"}),null);
+  assert.equal(discourse56InfographicData({...item,id:"ordinary-text-card"}),null);
+  assert.equal(discourse34InfographicData(item),null);
+ }
+});
