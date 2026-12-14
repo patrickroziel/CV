@@ -19,9 +19,7 @@ import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { CoverMotion } from "@/components/media/CoverMotion";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
-import { AirSeriesLine } from "@/components/air/AirArticle";
 import { collectPostTags } from "@/lib/post-taxonomy";
-import { getL } from "@/lib/i18n-content";
 import type { SocialPost } from "@/lib/types";
 
 export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; view?:ScopeView }) {
@@ -112,11 +110,6 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             ) : <span className="flex h-full items-center justify-center text-7xl font-light text-white/15">{ui("Scope.")}</span>}
             <Link href={`/air/${post.id}`} className="absolute inset-0 z-[1]" aria-label={ui(title)} />
             <div className="pointer-events-none">
-              {seriesLabel ? (
-                <div className="air-cover-series">
-                  <AirSeriesLine label={ui(seriesLabel)} />
-                </div>
-              ) : null}
               <div className="entry-cover-copy">
                 <p className="text-[10px] uppercase tracking-[.2em] text-white/70">{ui(post.date)}</p>
                 <h3 className="entry-title entry-title--card mt-1 line-clamp-3">{ui(title)}</h3>
@@ -132,9 +125,9 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
           </div>
           <div className="scope-card-footer border-t border-white/15 px-5 py-4">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} sharePath="/air" commentLink={`/air/${post.id}#commenter`} />
-            {(rubric || collection) && <nav aria-label={lang === "fr" ? "Classement de l’article" : "Article classification"} className="scope-card-classification">
+            {(rubric || seriesLabel) && <nav aria-label={lang === "fr" ? "Classement de l’article" : "Article classification"} className="scope-card-classification">
               {rubric && <Link href={scopeViewPath({rubric})}>{copy[rubric]}</Link>}
-              {collection && <Link href={scopeViewPath({collection: collection.id})}>{getL(collection.title, lang)}</Link>}
+              {collection && seriesLabel ? <Link href={scopeViewPath({collection: collection.id})}>{seriesLabel}</Link> : seriesLabel ? <span>{seriesLabel}</span> : null}
             </nav>}
           </div>
           {editMode && <div className="flex gap-2 border-t border-white/10 px-5 py-3">
