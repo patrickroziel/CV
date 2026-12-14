@@ -358,8 +358,8 @@ export function PostActions({ postId, title, summary = "", visible = true, share
 
   if (shareOnly) return share;
   if (card) {
-    return <div className="flex flex-col gap-2">
-      <div className="inline-flex items-center gap-3">
+    return <div className="post-actions flex flex-col gap-2">
+      <div className="post-actions-row inline-flex items-center gap-3">
         {ui(share)}
         <button type="button" onClick={() => void react()} disabled={!enabled || busy}
           aria-pressed={liked} aria-label={ui(liked ? "Retirer mon like" : "J'aime")}
