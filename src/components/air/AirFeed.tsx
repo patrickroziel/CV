@@ -126,8 +126,8 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
           <div className="scope-card-footer border-t border-white/15 px-5 py-4">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} sharePath="/air" commentLink={`/air/${post.id}#commenter`} />
             {(rubric || seriesLabel) && <nav aria-label={lang === "fr" ? "Classement de l’article" : "Article classification"} className="scope-card-classification">
-              {rubric && <Link href={scopeViewPath({rubric})}>{copy[rubric]}</Link>}
-              {collection && seriesLabel ? <Link href={scopeViewPath({collection: collection.id})}>{seriesLabel}</Link> : seriesLabel ? <span>{seriesLabel}</span> : null}
+              {rubric && <Link className="scope-card-category" href={scopeViewPath({rubric})}>{copy[rubric]}</Link>}
+              {collection && seriesLabel ? <Link className="scope-card-series" href={scopeViewPath({collection: collection.id})}>{seriesLabel}</Link> : seriesLabel ? <span className="scope-card-series">{seriesLabel}</span> : null}
             </nav>}
           </div>
           {editMode && <div className="flex gap-2 border-t border-white/10 px-5 py-3">
