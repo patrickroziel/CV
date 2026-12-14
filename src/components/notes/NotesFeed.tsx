@@ -24,7 +24,7 @@ import { visibleCoverUrl } from "@/lib/post-publication";
 import { NOTES_CATEGORIES, coercePostCategory, collectPostTags, type NotesCategory } from "@/lib/post-taxonomy";
 import { compareBookChapters } from "@/lib/book-order";
 
-type Scope = "Tout" | NotesCategory;
+type Scope = NotesCategory;
 
 const FILTERS: Array<{ id: NotesCategory; icon: typeof BookOpen }> = [
   { id: "Réflexion humaine", icon: UserRound },
@@ -41,7 +41,7 @@ function categoryOf(post: SocialPost): NotesCategory {
   return NOTES_CATEGORIES.includes(category as NotesCategory) ? category as NotesCategory : "Essais";
 }
 
-export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
+export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humaine" }: { seedPosts?: SocialPost[]; initialCategory?: NotesCategory }) {
   const ui = useEditionCopy();
   const language = useEditionLanguage();
   const {
@@ -53,7 +53,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
     isHydrated,
   } = usePortfolio();
 
-  const [scope, setScope] = useState<Scope>("Tout");
+  const [scope, setScope] = useState<Scope>(initialCategory);
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   }, [data.socialPosts, editMode, isHydrated, seedPosts]);
 
   const scopedPosts = useMemo(() => {
-    const list = scope === "Tout" ? posts : posts.filter((post) => categoryOf(post) === scope);
+    const list = posts.filter((post) => categoryOf(post) === scope);
     return scope === "Livre" ? [...list].sort(compareBookChapters) : list;
   }, [posts, scope]);
   const tags = useMemo(() => collectPostTags(scopedPosts), [scopedPosts]);
@@ -94,15 +94,12 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
     })).sort((a, b) => collator.compare(a.title, b.title));
   }, [scopedPosts, language, l, ui]);
 
-  const count = (filter: Scope) =>
-    filter === "Tout"
-      ? posts.length
-      : posts.filter((post) => categoryOf(post) === filter).length;
+  const count = (filter: Scope) => posts.filter((post) => categoryOf(post) === filter).length;
 
   const handleCreate = (values: SocialPostFormValues) => {
     addSocialPost({ ...values, order: 0 });
     setCreateOpen(false);
-    setScope("Tout");
+    setScope(categoryOf({ ...values, id: "", order: 0 }));
   };
 
   const handleUpdate = (values: SocialPostFormValues) => {
@@ -114,15 +111,10 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   return (
     <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
       <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0">
-        <button type="button" onClick={() => { setScope("Tout"); setActiveTag(null); }}
-          aria-pressed={scope === "Tout"}
-          className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors ${scope === "Tout" ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
-          {ui("Tout")}
-        </button>
         {FILTERS.map(({ id, icon: Icon }) => {
           const active = id === scope;
           return <button key={id} type="button" aria-pressed={active}
-            onClick={() => { setScope(active ? "Tout" : id); setActiveTag(null); }}
+            onClick={() => { setScope(id); setActiveTag(null); }}
             className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors ${active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
             <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
             <span>{ui(id)}</span>
@@ -132,7 +124,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
       </nav>
 
       <section className="mx-auto w-full min-w-0 max-w-[760px]">
-        {scope !== "Tout" && articleIndex.length > 0 ? (
+        {articleIndex.length > 0 ? (
           <details key={scope} className="card-section-index mb-3" data-section-tone="notes">
             <summary><span><List size={14} aria-hidden /></span>{language === "en-US" ? "Article list" : "Liste des articles"} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
             <nav aria-label={language === "en-US" ? "Article list" : "Liste des articles"} className="max-h-64 overflow-y-auto overscroll-contain">
@@ -174,7 +166,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
           <div>
             <p className="text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui(" Publications ")}</p>
             <h2 className="mt-1 break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {ui(activeTag ? `#${activeTag}` : scope === "Tout" ? "Notes" : scope)}
+              {ui(activeTag ? `#${activeTag}` : scope)}
             </h2>
             {activeTag ? (
               <button
@@ -265,7 +257,7 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
               key={item.id}
               type="button"
               onClick={() => {
-                setScope(active ? "Tout" : item.id);
+                setScope(item.id);
                 setActiveTag(null);
               }}
               className={`dock-pill${active ? " is-on" : ""}`}
