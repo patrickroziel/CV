@@ -2,8 +2,8 @@
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo, useState, Fragment } from "react";
-import Link from "@/components/i18n/EditionLink";
-import { BookOpen, Eye, Library, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
+import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
+import { BookOpen, ChevronDown, Eye, Library, List, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
 import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -27,10 +27,10 @@ import { compareBookChapters } from "@/lib/book-order";
 type Scope = "Tout" | NotesCategory;
 
 const FILTERS: Array<{ id: NotesCategory; icon: typeof BookOpen }> = [
+  { id: "Réflexion humaine", icon: UserRound },
   { id: "Livre", icon: BookOpen },
   { id: "Musique", icon: Music },
   { id: "Essais", icon: PenLine },
-  { id: "Réflexion humaine", icon: UserRound },
   { id: "Spiritualité", icon: Sparkles },
   { id: "Symbolisme", icon: Eye },
   { id: "Fictions", icon: Library },
@@ -43,6 +43,7 @@ function categoryOf(post: SocialPost): NotesCategory {
 
 export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   const ui = useEditionCopy();
+  const language = useEditionLanguage();
   const {
     data,
     editMode,
@@ -56,7 +57,6 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [bookMenuOpen, setBookMenuOpen] = useState(false);
 
   const posts = useMemo(() => {
     const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
@@ -86,10 +86,13 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
       .slice(0, 6);
   }, [visiblePosts]);
 
-  const bookChapters = useMemo(
-    () => posts.filter((post) => categoryOf(post) === "Livre").sort(compareBookChapters),
-    [posts]
-  );
+  const articleIndex = useMemo(() => {
+    const collator = new Intl.Collator(language === "en-US" ? "en" : "fr", { sensitivity: "base", numeric: true });
+    return scopedPosts.filter((post) => post.visible !== false).map((post) => ({
+      id: post.id,
+      title: ui(l(post.title).trim() || "Sans titre"),
+    })).sort((a, b) => collator.compare(a.title, b.title));
+  }, [scopedPosts, language, l, ui]);
 
   const count = (filter: Scope) =>
     filter === "Tout"
@@ -109,111 +112,34 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
   };
 
   return (
-    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
-      <aside className="min-w-0">
-        <div className="universe-rail hidden md:block">
-          <nav aria-label={ui("Catégories")} className="space-y-0.5">
-            {FILTERS.map((item) => {
-              const active = item.id === scope;
-              const Icon = item.icon;
-              const button = (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setScope(active ? "Tout" : item.id);
-                    setActiveTag(null);
-                  }}
-                  className={[
-                    "flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors",
-                    active ? "bg-white/[0.12] text-white" : "text-white/70 hover:bg-white/[0.08] hover:text-white",
-                  ].join(" ")}
-                >
-                  <span className="inline-flex min-w-0 items-center gap-2">
-                    <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                    <span className="break-words">{ui(item.id)}</span>
-                  </span>
-                  <span className="text-[11px] tabular-nums text-white/40">{count(item.id)}</span>
-                </button>
-              );
-              if (item.id !== "Livre") return <div key={item.id}>{ui(button)}</div>;
-              return (
-                <div
-                  key={item.id}
-                  onMouseEnter={() => setBookMenuOpen(true)}
-                  onMouseLeave={() => setBookMenuOpen(false)}
-                  onFocus={() => setBookMenuOpen(true)}
-                  onBlur={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setBookMenuOpen(false);
-                  }}
-                >
-                  {ui(button)}
-                  {bookChapters.length > 0 ? (
-                    <div className={`overflow-hidden pl-2 transition-all duration-200 ${bookMenuOpen ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"}`}>
-                      <div className="ml-2 border-l border-cyan-100/10 py-1 pl-2">
-                        {bookChapters.map((chapter) => {
-                          const chapterTitle = l(chapter.title).trim() || "Brouillon sans titre";
-                          return (
-                            <Link key={chapter.id} href={`/notes/${chapter.id}`} className="block min-w-0 rounded-lg px-2 py-1.5 text-[0.68rem] leading-snug text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-100">
-                              <span className="block break-words">{ui(chapterTitle)}</span>
-                              {editMode && !chapter.visible ? <span className="mt-0.5 block text-[9px] uppercase tracking-wide text-amber-200/70">{ui("Brouillon")}</span> : null}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
-          </nav>
-        </div>
-        <div className="mt-3 md:hidden" onMouseLeave={() => setBookMenuOpen(false)}>
-          <nav aria-label={ui("Catégories")} className="section-menu-bar">
-            {FILTERS.map((item) => {
-              const active = item.id === scope;
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setScope(active ? "Tout" : item.id);
-                    setActiveTag(null);
-                  }}
-                  onMouseEnter={() => setBookMenuOpen(item.id === "Livre")}
-                  onFocus={() => setBookMenuOpen(item.id === "Livre")}
-                  className={[
-                    "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors",
-                    active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
-                  ].join(" ")}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                  <span>{ui(item.id)}</span>
-                  <span className="text-[11px] tabular-nums text-white/40">{count(item.id)}</span>
-                </button>
-              );
-            })}
-          </nav>
-          {bookMenuOpen && bookChapters.length > 0 ? (
-            <div className="mt-2 flex gap-1 overflow-x-auto px-1">
-              {bookChapters.map((chapter) => {
-                const chapterTitle = l(chapter.title).trim() || "Brouillon sans titre";
-                return (
-                  <Link
-                    key={chapter.id}
-                    href={`/notes/${chapter.id}`}
-                    className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/75 hover:text-white"
-                  >
-                    {ui(chapterTitle)}
-                  </Link>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      </aside>
+    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+      <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0">
+        <button type="button" onClick={() => { setScope("Tout"); setActiveTag(null); }}
+          aria-pressed={scope === "Tout"}
+          className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors ${scope === "Tout" ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
+          {ui("Tout")}
+        </button>
+        {FILTERS.map(({ id, icon: Icon }) => {
+          const active = id === scope;
+          return <button key={id} type="button" aria-pressed={active}
+            onClick={() => { setScope(active ? "Tout" : id); setActiveTag(null); }}
+            className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors ${active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
+            <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
+            <span>{ui(id)}</span>
+            <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
+          </button>;
+        })}
+      </nav>
 
-      <section className="min-w-0">
+      <section className="mx-auto w-full min-w-0 max-w-[760px]">
+        {scope !== "Tout" && articleIndex.length > 0 ? (
+          <details key={scope} className="card-section-index mb-3" data-section-tone="notes">
+            <summary><span><List size={14} aria-hidden /></span>{language === "en-US" ? "Article list" : "Liste des articles"} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
+            <nav aria-label={language === "en-US" ? "Article list" : "Liste des articles"} className="max-h-64 overflow-y-auto overscroll-contain">
+              {articleIndex.map(({ id, title }) => <Link key={id} href={`/notes/${id}`} className="block rounded-md px-2 py-1.5 text-sm leading-snug text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">{title}</Link>)}
+            </nav>
+          </details>
+        ) : null}
         {pinnedPosts.length > 0 ? (
           <div className="mb-7">
             <p className="mb-3 text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui("Posts épinglés")}</p>
