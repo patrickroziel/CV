@@ -332,7 +332,7 @@ export function PostActions({ postId, title, summary = "", visible = true, share
         aria-pressed={liked} aria-label={ui(liked ? "Retirer mon like" : "J'aime")}
         className={`inline-flex items-center gap-1.5 text-[13px] font-medium transition disabled:opacity-40 ${reactionClass}`}>
         <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} aria-hidden />
-        <span>{ui("J'aime")}</span>
+        <span className="post-like-label">{ui("J'aime")}</span>
         {count > 0 ? <span className="tabular-nums">{count.toLocaleString("fr-FR")}</span> : null}
       </button>
       {comments && !commentLink && (
@@ -375,7 +375,7 @@ export function PostActions({ postId, title, summary = "", visible = true, share
     </div>;
   }
   if (dock) return thread;
-  if (!floating) return <div className="flex min-w-0 flex-col gap-2"><div className="flex items-center gap-3">{ui(share)}{ui(reactions)}</div>{ui(thread)}{ui(likeError)}</div>;
+  if (!floating) return <div className="post-actions flex min-w-0 flex-col gap-2"><div className="post-actions-row flex items-center gap-3">{ui(share)}{ui(reactions)}</div>{ui(thread)}{ui(likeError)}</div>;
   return <>
     {ui(mounted ? createPortal(reactions, document.body) : null)}
     {ui(thread)}

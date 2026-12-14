@@ -1,6 +1,6 @@
 "use client";
 import { ScopeHeader, ScopeNavigation } from "./ScopeNavigation";
-import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel } from "@/lib/scope";
+import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel, scopeRubricOf, scopeViewPath } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
 import { useMemo, useState, Fragment } from "react";
@@ -19,7 +19,6 @@ import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { CoverMotion } from "@/components/media/CoverMotion";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
-import { AirSeriesLine } from "@/components/air/AirArticle";
 import { collectPostTags } from "@/lib/post-taxonomy";
 import type { SocialPost } from "@/lib/types";
 
@@ -96,6 +95,8 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
       {visiblePosts.map((post, index) => { const photo=post.coverSource === "wip" ? null : getNoteSharePhoto(post);const title=l(post.title)||"Sans titre";
         const teaser = isTeaserPost(post);
         const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, lang);
+        const rubric = scopeRubricOf(post);
+        const collection = catalog.collections.find(item => item.id === scopeCollectionOf(post));
         const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
         return <Fragment key={post.id}>
         <article className="air-surface overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors">
@@ -109,11 +110,6 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             ) : <span className="flex h-full items-center justify-center text-7xl font-light text-white/15">{ui("Scope.")}</span>}
             <Link href={`/air/${post.id}`} className="absolute inset-0 z-[1]" aria-label={ui(title)} />
             <div className="pointer-events-none">
-              {seriesLabel ? (
-                <div className="air-cover-series">
-                  <AirSeriesLine label={ui(seriesLabel)} />
-                </div>
-              ) : null}
               <div className="entry-cover-copy">
                 <p className="text-[10px] uppercase tracking-[.2em] text-white/70">{ui(post.date)}</p>
                 <h3 className="entry-title entry-title--card mt-1 line-clamp-3">{ui(title)}</h3>
@@ -127,8 +123,12 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
               <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-sky-200">{ui("Lire l’article ")}<ArrowUpRight className="h-4 w-4"/></span>
             </Link> : <PublicationCardBody section="air" post={post} html={l(post.description)} title={title} />}
           </div>
-          <div className="border-t border-white/15 px-5 py-4">
+          <div className="scope-card-footer border-t border-white/15 px-5 py-4">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} sharePath="/air" commentLink={`/air/${post.id}#commenter`} />
+            {(rubric || seriesLabel) && <nav aria-label={lang === "fr" ? "Classement de l’article" : "Article classification"} className="scope-card-classification">
+              {rubric && <Link className="scope-card-category" href={scopeViewPath({rubric})}>{copy[rubric]}</Link>}
+              {collection && seriesLabel ? <Link className="scope-card-series" href={scopeViewPath({collection: collection.id})}>{seriesLabel}</Link> : seriesLabel ? <span className="scope-card-series">{seriesLabel}</span> : null}
+            </nav>}
           </div>
           {editMode && <div className="flex gap-2 border-t border-white/10 px-5 py-3">
             <button className="inline-flex items-center gap-1 text-xs text-white/70" onClick={() => {
