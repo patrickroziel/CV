@@ -203,6 +203,11 @@ export function NotesFeed({ seedPosts = [] }: { seedPosts?: SocialPost[] }) {
                   post={post}
                   index={index}
                   onEdit={setEditing}
+                  onCategoryClick={() => {
+                    setScope(categoryOf(post));
+                    setActiveTag(null);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
                   onTagClick={(tag) => {
                     setActiveTag(tag);
                     window.scrollTo({ top: 0, behavior: "smooth" });

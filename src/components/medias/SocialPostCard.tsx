@@ -22,11 +22,12 @@ function formatDate(iso: string, language:string) {
   const value = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
   return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
-export function SocialPostCard({ post, index, onEdit, onTagClick }: {
+export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClick }: {
   post: SocialPost;
   index: number;
   onEdit: (post: SocialPost) => void;
   onTagClick?: (tag: string) => void;
+  onCategoryClick?: () => void;
 }) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
@@ -51,9 +52,9 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
           <header className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-100/15 bg-cyan-100/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-100/75">
+                {!onCategoryClick && <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-100/15 bg-cyan-100/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-100/75">
                   {isBook && <BookOpen className="h-3 w-3" />} {ui(category)}
-                </span>
+                </span>}
                 <time dateTime={post.date} className="text-[11px] font-medium text-zinc-500">{ui(formatDate(post.date,language))}</time>
                 {editMode && !post.visible && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-100">
@@ -120,12 +121,19 @@ export function SocialPostCard({ post, index, onEdit, onTagClick }: {
             className="inline-flex w-fit items-center gap-2 text-xs text-white/55 hover:text-white">
             <FileDown className="h-3.5 w-3.5" />{ui(" Télécharger le chapitre ")}</a>}
 
-          <div className="flex flex-col gap-3 border-t border-white/10 pt-3">
+          {onCategoryClick ? <div className="scope-card-footer notes-card-footer border-t border-white/10 pt-3">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
-            <Link href={`/notes/${post.id}`} className="self-end text-[13px] font-medium text-white/80 hover:text-white">
+            <nav aria-label={language === "en-US" ? "Article classification" : "Classement de l’article"} className="scope-card-classification">
+              <button type="button" className="scope-card-category" onClick={onCategoryClick}>{ui(category)}</button>
+              {isBook && title && <button type="button" className="scope-card-series" onClick={onCategoryClick}>{ui(title)}</button>}
+            </nav>
+            <Link href={`/notes/${post.id}`} className="notes-card-open text-[13px] font-medium text-white/80 hover:text-white">
               {ui(isBook ? "Lire le chapitre" : "Ouvrir")}
             </Link>
-          </div>
+          </div> : <div className="flex flex-col gap-3 border-t border-white/10 pt-3">
+            <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
+            <Link href={`/notes/${post.id}`} className="self-end text-[13px] font-medium text-white/80 hover:text-white">{ui(isBook ? "Lire le chapitre" : "Ouvrir")}</Link>
+          </div>}
         </div>
       </GlassCard>
     </motion.article>
