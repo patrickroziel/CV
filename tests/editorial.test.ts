@@ -41,6 +41,8 @@ test("Editorial pin replacement persists atomically and reports quotas",async()=
   assert.equal(replacement.quota,2);
   const pins=await service.listPins(owner);
   assert.equal(pins.groups.find(g=>g.category==="notes:Livre")?.count,2);
+  assert.equal(pins.groups.find(g=>g.category==="notes:Fictions")?.count,0);
+  assert.equal(pins.groups.find(g=>g.category==="scope:music-videos")?.available,2);
   assert.equal((await service.current()).value.data.socialPosts.find(p=>p.id===first.id)?.pinned,false);
 });
 const chapter:SocialPost={id:chapterId,universe:"notes",title:{fr:"Chapitre 1",en:"Chapter 1"},subtitle:{fr:"Avec quoi commence-t-on dans la vie ?"},description:{fr:`<h2 class="air-part-title">Introduction</h2><div data-rich-lh="1.25" class="rich-lh" style="line-height: 1.25"><p>Texte de test.</p><p>[[MEDIA:${videoId}]]</p></div>`,en:"<p>Existing translation.</p>"},date:"2026-11-26",category:"Livre",chapterOrder:4,visible:true,tags:[],order:-23,fileUrl:null,fileKind:null,fileName:null,youtubeUrl:null,bookCoverUrl:"https://media.patrickroziel.com/cover.jpg",coverSource:"cloudflare",inlineMedia:[{id:videoId,type:"youtube",url:"https://www.youtube.com/watch?v=gh-RkAtwFjA"}]};

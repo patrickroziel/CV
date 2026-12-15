@@ -1,5 +1,7 @@
 import { normalizeScopePlacement, ScopeValidationError } from "@/lib/server/scope-validation";
 import { pinGroup, pinnedInGroup, PIN_LIMIT, PinQuotaError, replacePin, validatePinChanges } from "@/lib/pinning";
+import { NOTES_CATEGORIES } from "@/lib/post-taxonomy";
+import { scopeRubrics } from "@/lib/scope";
 import { randomUUID } from "node:crypto";
 import type { LightNote, SocialPost } from "@/lib/types";
 import type { StoredContent } from "@/lib/server/portfolio-db";
@@ -110,7 +112,10 @@ export class EditorialService {
   async listPins(principal: Principal) {
     requireScope(principal, "editorial:read");
     const current = await this.current();
-    const groups = new Map<string, SocialPost[]>();
+    const groups = new Map<string, SocialPost[]>([
+      ...NOTES_CATEGORIES.map(category => [`notes:${category}`, [] as SocialPost[]] as const),
+      ...scopeRubrics.map(rubric => [`scope:${rubric}`, [] as SocialPost[]] as const),
+    ]);
     for (const post of current.value.data.socialPosts) {
       const key = pinGroup(post);
       if (!groups.has(key)) groups.set(key, []);
