@@ -42,7 +42,7 @@ export function ExplanatoryNotesField({ notes, description, onNotes, onDescripti
     setMessage("Les appels ont été réorganisés dans le texte.");
   }
   return <section className="grid gap-3 rounded-2xl border border-cyan-200/20 bg-cyan-200/[0.035] p-4" aria-label="Notes explicatives">
-    <div><h3 className="text-sm font-semibold text-cyan-50">Notes explicatives</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Propres à chaque langue. L’appel est inséré dans le texte au dernier emplacement du curseur ; le numéro suit l’ordre des appels. Les chapitres du livre restent exclus.</p></div>
+    <div><h3 className="text-sm font-semibold text-cyan-50">Notes explicatives</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Propres à chaque langue. L’appel est inséré dans le texte au dernier emplacement du curseur ; le numéro suit l’ordre des appels.</p></div>
     <label className="grid max-w-48 gap-1 text-xs text-zinc-300">Langue de la note
       <select value={locale} onChange={e=>{setLocale(e.target.value as NoteLocale);setMessage("");}} className="h-9 rounded-lg border border-white/15 bg-slate-950 px-2 text-sm text-white">
         {locales.map(code=><option key={code} value={code}>{code.toUpperCase()}</option>)}
