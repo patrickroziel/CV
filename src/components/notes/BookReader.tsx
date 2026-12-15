@@ -9,12 +9,14 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
 import { PostRichBody } from "@/components/medias/PostRichBody";
+import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
 import { NotesBottomNav } from "@/components/notes/PostPager";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { compareBookChapters } from "@/lib/book-order";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
+import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
 import { shareExcerpt } from "@/lib/post-excerpt";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -72,7 +74,8 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
   const body = l(post.description);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
-  const article = prepareArticleParts(teaser ? "" : body, bodyId);
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(body, post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
+  const hasNotes = !teaser && orderedNotes(body, post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotice = post.noticesHidden !== true;
 
   return (
@@ -82,7 +85,8 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
         <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.45} className="mt-6 editorial-notice text-[11px] italic leading-4 text-white/55" />
       ) : null}
 
-      <article data-section-tone="notes" className={`${showNotice ? "mt-4" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>
+      <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
+      <article data-section-tone="notes" className={`${hasNotes ? "mt-0" : showNotice ? "mt-4" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>
         <div className="overflow-hidden rounded-t-[1.7rem] sm:rounded-t-[1.95rem]">
           <PostCover post={post} className="border-b border-white/10" />
         </div>
@@ -160,6 +164,8 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
           </div>
         </div>
       </article>
+      {!teaser && <ExplanatoryNotes post={post} body={body} />}
+      </div>
       <NotesBottomNav post={post} seedPosts={seedPosts} />
     </div>
   );
