@@ -31,6 +31,17 @@ test("notes remain locale-specific, numbered in reading order and linked back",(
   assert.deepEqual(concealHiddenPost({...post,contentHidden:true}).explanatoryNotes,{});
 });
 
+test("published book chapters accept bilingual native notes and require matching calls",()=>{
+  const chapter=buildPost(original,{operation:"create",id,section:"notes",status:"published",changes:{
+    title:{fr:"Chapitre 3",en:"Chapter 3"},category:"Livre",chapterOrder:7,
+    description:{fr:`<p>Des pierogi ruskie[[NOTE:${noteFr.id}]].</p>`,en:`<p>Some pierogi ruskie[[NOTE:${noteEn.id}]].</p>`},
+    explanatoryNotes:{fr:[noteFr],en:[noteEn]},
+  }}).after;
+  assert.equal(orderedNotes(getL(chapter.description,"fr"),chapter.explanatoryNotes!.fr!).length,1);
+  assert.match(publicRichText(withNoteCalls(getL(chapter.description,"en"),chapter.explanatoryNotes!.en!,id)),/class="explanatory-note-call"/);
+  assert.throws(()=>validateExplanatoryNotes({...chapter,description:{...chapter.description as Record<string,string>,en:"<p>No call.</p>"}}),/correspondre/);
+});
+
 test("the reference article moves only its exact English note and keeps the original French text",()=>{
   const suffix="\n<h3>Explanatory note</h3>\n<p>¹ <em>Rupture conventionnelle</em> — A French procedure allowing an employer and an employee on an open-ended employment contract to agree to end that contract, subject to statutory safeguards and official approval or authorization, as applicable.</p>";
   const legacy={id:"a3d8d406-d256-4ad0-88d5-74e37a3f51a1",universe:"notes",category:"Réflexion humaine",description:{fr:"<p>Texte français inchangé.</p>",en:"<p>Agreement (rupture conventionnelle)¹. Next sentence.</p>"+suffix}} as SocialPost;
