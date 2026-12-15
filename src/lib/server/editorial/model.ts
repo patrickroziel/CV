@@ -299,5 +299,11 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
   const replace = mediaIdSet(changeReplace, replacements.map((item) => item.id));
   applyInlineEdits(after, before, remove, replacements);
   validateNewMedia(after, before, { remove, replace });
-  return { before, after:trackEnglishReviews(before,after) };
+  // Only an explicitly provided nonempty English value confirms this field.
+  // French-only updates and unrelated edits must not validate stale translations.
+  const explicitEnglish = (["title", "subtitle", "articleSubtitle", "description", "noticeIntro", "noticeReply"] as const).filter((field) => {
+    const patch = input.changes[field];
+    return typeof patch === "object" && !!patch.en?.trim();
+  });
+  return { before, after:trackEnglishReviews(before,after,explicitEnglish) };
 }

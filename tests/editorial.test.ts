@@ -271,3 +271,23 @@ test("native Lights create, replay and partial updates preserve unrelated portfo
   await assert.rejects(service.publishLight(owner, {operation:"create", id:randomUUID(), kind:"words", textFr:"Brouillon"}), /backup/);
   assert.deepEqual((await service.current()).value.data, state);
 });
+
+test("explicit identical English editions refresh only supplied fingerprints without changing content or media",async()=>{
+  const {data}=await fixture();
+  const post=data.socialPosts[0];
+  const emptyStamp=sha256("").slice(0,32);
+  post.englishSources={title:emptyStamp,description:emptyStamp};
+  const title=post.title as {fr:string;en:string};
+  const description=post.description as {fr:string;en:string};
+  const base={operation:"update" as const,id:post.id,expectedVersion:versionOf(post)};
+  const confirmed=buildPost(data,{...base,changes:{title:{en:title.en},description:{en:description.en}}}).after;
+  assert.deepEqual(confirmed,{...post,englishSources:{title:sha256(title.fr).slice(0,32),description:sha256(description.fr).slice(0,32)}});
+  const frenchOnly=buildPost(data,{...base,changes:{title:{fr:title.fr+" !"}}}).after;
+  assert.equal(frenchOnly.englishSources?.title,emptyStamp);
+  assert.equal(frenchOnly.englishSources?.description,emptyStamp);
+  const titleOnly=buildPost(data,{...base,changes:{title:{en:title.en}}}).after;
+  assert.equal(titleOnly.englishSources?.title,sha256(title.fr).slice(0,32));
+  assert.equal(titleOnly.englishSources?.description,emptyStamp);
+  const unrelated=buildPost(data,{...base,changes:{tags:["test"]}}).after;
+  assert.deepEqual(unrelated.englishSources,post.englishSources);
+});
