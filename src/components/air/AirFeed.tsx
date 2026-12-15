@@ -21,6 +21,9 @@ import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
 import { collectPostTags } from "@/lib/post-taxonomy";
 import type { SocialPost } from "@/lib/types";
+import { choosePinToReplace } from "@/components/medias/pin-choice";
+import { PIN_LIMIT } from "@/lib/pinning";
+import { scopeRubrics } from "@/lib/scope";
 
 export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; view?:ScopeView }) {
   const ui = useEditionCopy();
@@ -49,12 +52,11 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     return [...visiblePosts]
       .filter((post) => post.pinned)
       .sort((a, b) => (b.pinnedAt || "").localeCompare(a.pinnedAt || ""))
-      .slice(0, 6);
   }, [visiblePosts]);
   const defaultScope=view && ("rubric" in view?{rubricId:view.rubric}:"work" in view?{workId:view.work,rubricId:catalog.works.find(w=>w.id===view.work)?.rubricId}:{collectionId:view.collection,rubricId:catalog.collections.find(c=>c.id===view.collection)?.rubricId});
-  const publish = (values: SocialPostFormValues) => {
-    if (editing) updateSocialPost(editing.id,{...values,universe:"air"});
-    else addSocialPost({...values,universe:"air",order:0});
+  const publish = (values: SocialPostFormValues, replacePinnedId?: string) => {
+    if (editing) updateSocialPost(editing.id,{...values,universe:"air"},replacePinnedId);
+    else addSocialPost({...values,universe:"air",order:0},replacePinnedId);
     setCreateOpen(false); setEditing(null);
   };
   return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
@@ -64,6 +66,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     </aside>
     <section aria-label="Scope" className="min-w-0">
     {view&&<ScopeHeader catalog={catalog} locale={lang} view={view}/>}
+    {editMode && <p className="mb-2 text-xs text-white/60">{view && "rubric" in view ? `${(data.socialPosts ?? []).filter(post => post.pinned && post.universe === "air" && scopeRubricOf(post) === view.rubric).length}/${PIN_LIMIT} ${lang === "en" ? "pinned in this category" : "épinglés dans cette catégorie"}` : scopeRubrics.map(rubric => `${copy[rubric]} ${(data.socialPosts ?? []).filter(post => post.pinned && post.universe === "air" && scopeRubricOf(post) === rubric).length}/${PIN_LIMIT}`).join(" · ")}</p>}
     {pinnedPosts.length > 0 ? (
       <div className="mb-4">
         <p className="mb-2 text-[10px] uppercase tracking-[0.24em] text-white/50">{ui("Articles épinglés")}</p>
@@ -72,7 +75,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             const title = l(post.title).trim() || "Sans titre";
             const photo = post.coverSource === "wip" ? null : getNoteSharePhoto(post);
             return (
-              <Link key={post.id} href={`/air/${post.id}`} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.06] p-2">
+              <Link key={post.id} href={`/air/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.06] p-2">
                 <span className="relative h-20 overflow-hidden rounded-xl bg-black/30 sm:h-24">
                   {photo && !isHeldMediaUrl(photo) ? <img src={displayImageUrl(photo, 320)} alt="" className="h-full w-full object-cover" /> : null}
                 </span>
@@ -92,7 +95,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
       {editMode && <button onClick={()=>setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-sm text-white backdrop-blur-md"><FilePlus2 className="h-4 w-4"/>{ui("Nouvel article")}</button>}
     </div>
     {visiblePosts.length ? <div className="space-y-6">
-      {visiblePosts.map((post, index) => { const photo=post.coverSource === "wip" ? null : getNoteSharePhoto(post);const title=l(post.title)||"Sans titre";
+      {visiblePosts.filter(post=>!post.pinned).map((post, index) => { const photo=post.coverSource === "wip" ? null : getNoteSharePhoto(post);const title=l(post.title)||"Sans titre";
         const teaser = isTeaserPost(post);
         const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, lang);
         const rubric = scopeRubricOf(post);
@@ -136,12 +139,9 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
                 updateSocialPost(post.id, { pinned: false, pinnedAt: null });
                 return;
               }
-              const pinnedCount = (data.socialPosts ?? []).filter((item) => item.universe === "air" && item.pinned && item.id !== post.id).length;
-              if (pinnedCount >= 6) {
-                window.alert("Six articles Scope sont déjà épinglés.");
-                return;
-              }
-              updateSocialPost(post.id, { pinned: true, pinnedAt: new Date().toISOString() });
+              const replaceId = choosePinToReplace(data.socialPosts ?? [], post);
+              if (replaceId === null) return;
+              updateSocialPost(post.id, { pinned: true, pinnedAt: new Date().toISOString() }, replaceId);
             }}><Pin className={`h-3.5 w-3.5 ${post.pinned ? "text-sky-200" : ""}`} /> {ui(post.pinned ? "Retirer l’épingle" : "Épingler")}</button>
             <button className="inline-flex items-center gap-1 text-xs text-white/70" onClick={()=>setEditing(post)}><Pencil className="h-3.5 w-3.5"/>{ui(" Modifier")}</button>
             <button className="inline-flex items-center gap-1 text-xs text-red-300" onClick={()=>{if(window.confirm("Supprimer cet article AIR ?"))removeSocialPost(post.id)}}><Trash2 className="h-3.5 w-3.5"/>{ui(" Supprimer")}</button>

@@ -26,6 +26,23 @@ class MemoryStore implements EditorialStore {
 const chapterId="bd82da90-a940-4a0b-ae6e-9203b124b6fd";
 const videoId="media_56da7c4b9730468f98aea2803bc76bff";
 const owner:Principal={subject:"307225840",clientId:"test-owner",scopes:["editorial:read","editorial:write","editorial:publish","editorial:media","editorial:restore","offline_access"]};
+test("Editorial pin replacement persists atomically and reports quotas",async()=>{
+  const {service}=await fixture();
+  const first=(await service.current()).value.data.socialPosts[0];
+  const second=(await service.current()).value.data.socialPosts[1];
+  await service.setPin(owner,{id:first.id,expectedVersion:versionOf(first),pinned:true});
+  await service.setPin(owner,{id:second.id,expectedVersion:versionOf(second),pinned:true});
+  const third={...first,id:randomUUID(),title:{fr:"Troisième"},pinned:false};
+  const current=await service.current();
+  await (service as unknown as {store:EditorialStore}).store.write("portfolio",{...current.value,revision:current.value.revision+1,data:{...current.value.data,socialPosts:[...current.value.data.socialPosts,third]}},current.etag);
+  await assert.rejects(service.setPin(owner,{id:third.id,expectedVersion:versionOf(third),pinned:true}),/Deux publications/);
+  const replacement=await service.setPin(owner,{id:third.id,expectedVersion:versionOf(third),pinned:true,replaceId:first.id});
+  assert.equal(replacement.storageVerified,true);
+  assert.equal(replacement.quota,2);
+  const pins=await service.listPins(owner);
+  assert.equal(pins.groups.find(g=>g.category==="notes:Livre")?.count,2);
+  assert.equal((await service.current()).value.data.socialPosts.find(p=>p.id===first.id)?.pinned,false);
+});
 const chapter:SocialPost={id:chapterId,universe:"notes",title:{fr:"Chapitre 1",en:"Chapter 1"},subtitle:{fr:"Avec quoi commence-t-on dans la vie ?"},description:{fr:`<h2 class="air-part-title">Introduction</h2><div data-rich-lh="1.25" class="rich-lh" style="line-height: 1.25"><p>Texte de test.</p><p>[[MEDIA:${videoId}]]</p></div>`,en:"<p>Existing translation.</p>"},date:"2026-11-26",category:"Livre",chapterOrder:4,visible:true,tags:[],order:-23,fileUrl:null,fileKind:null,fileName:null,youtubeUrl:null,bookCoverUrl:"https://media.patrickroziel.com/cover.jpg",coverSource:"cloudflare",inlineMedia:[{id:videoId,type:"youtube",url:"https://www.youtube.com/watch?v=gh-RkAtwFjA"}]};
 const updated=`<h2 class="air-part-title">Introduction</h2><p>Texte validé, mot pour mot : « Été — être ». <strong>Gras</strong> et <em>italique</em>.</p><p>Deuxième paragraphe.</p><p>[[MEDIA:${videoId}]]</p>`;
 async function fixture(){

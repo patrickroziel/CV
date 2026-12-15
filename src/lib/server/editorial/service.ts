@@ -1,4 +1,5 @@
 import { normalizeScopePlacement, ScopeValidationError } from "@/lib/server/scope-validation";
+import { pinGroup, pinnedInGroup, PIN_LIMIT, PinQuotaError, replacePin, validatePinChanges } from "@/lib/pinning";
 import { randomUUID } from "node:crypto";
 import type { LightNote, SocialPost } from "@/lib/types";
 import type { StoredContent } from "@/lib/server/portfolio-db";
@@ -38,6 +39,7 @@ export class EditorialService {
     const input = prepareSchema.parse(raw);
     const current = await this.current();
     const { before, after } = buildPost(current.value.data, input);
+    validatePinChanges(current.value.data.socialPosts, before ? current.value.data.socialPosts.map(p => p.id === after.id ? after : p) : [...current.value.data.socialPosts, after]);
     if (after.visible || before?.visible) requireScope(principal, "editorial:publish");
     const id = randomUUID();
     const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now() + 60*60*1000, input, beforeVersion: before ? versionOf(before) : null, after, contentSha256: contentHash(after) };
@@ -66,6 +68,7 @@ export class EditorialService {
       after = plan.after;
     } else ({ before, after } = buildPost(current.value.data, plan.input));
     if (versionOf(after) !== versionOf(plan.after)) throw new EditorialError("plan_conflict", "Le résultat a changé depuis la préparation.", 409);
+    validatePinChanges(current.value.data.socialPosts, before ? current.value.data.socialPosts.map(p => p.id === after.id ? after : p) : [...current.value.data.socialPosts, after]);
     if (after.visible || before?.visible) requireScope(principal, "editorial:publish");
     const backupId = randomUUID();
     const backup: Backup = { id: backupId, postId: after.id, before, afterVersion: versionOf(after), createdAt: new Date().toISOString(), snapshot: current.value };
@@ -98,10 +101,52 @@ export class EditorialService {
       throw error;
     }
     if (post.visible || restored.visible) requireScope(principal, "editorial:publish");
+    validatePinChanges(current.value.data.socialPosts,current.value.data.socialPosts.map(p=>p.id===restored.id?restored:p));
     const id = randomUUID();
     const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now()+60*60*1000, input: { operation:"update", id:post.id, expectedVersion: args.expectedVersion, changes:{} }, beforeVersion: args.expectedVersion, after: restored, contentSha256: contentHash(restored), restoreBackupId: backup.id };
     await this.store.write(`editorial-plan-${id}`, plan, null);
     return { planId:id, contentSha256:plan.contentSha256, id:post.id, path:pathOf(post), restoredVersion:versionOf(restored), changedFields:args.fields?.length?args.fields:"Publication ciblée uniquement ; interactions et autres contenus conservés." };
+  }
+  async listPins(principal: Principal) {
+    requireScope(principal, "editorial:read");
+    const current = await this.current();
+    const groups = new Map<string, SocialPost[]>();
+    for (const post of current.value.data.socialPosts) {
+      const key = pinGroup(post);
+      if (!groups.has(key)) groups.set(key, []);
+      if (post.pinned) groups.get(key)!.push(post);
+    }
+    return { revision: current.value.revision, groups: [...groups].map(([category, pins]) => ({
+      category, count: pins.length, limit: PIN_LIMIT, available: Math.max(0, PIN_LIMIT - pins.length),
+      publications: pins.map(post => ({ id: post.id, title: post.title, pinnedAt: post.pinnedAt, version: versionOf(post) })),
+    })) };
+  }
+  async setPin(principal: Principal, args: { id: string; expectedVersion: string; pinned: boolean; replaceId?: string }) {
+    requireScope(principal, "editorial:write"); this.canWrite();
+    const current = await this.current();
+    const posts = current.value.data.socialPosts;
+    const before = posts.find(post => post.id === args.id);
+    if (!before) throw new EditorialError("not_found", "Publication introuvable.", 404);
+    if (versionOf(before) !== args.expectedVersion) throw new EditorialError("version_conflict", "Relire la publication avant de changer son épinglage.", 409);
+    if (before.visible !== false) requireScope(principal, "editorial:publish");
+    if (args.replaceId && (!args.pinned || before.pinned)) throw new EditorialError("pin_replacement", "Le remplacement exige une nouvelle épingle explicite.", 409);
+    const after: SocialPost = { ...before, pinned: args.pinned, pinnedAt: args.pinned ? (before.pinnedAt || new Date().toISOString()) : null };
+    if (before.pinned === args.pinned && !args.replaceId) return { id: before.id, pinned: args.pinned, version: versionOf(before), replayed: true, storageVerified: true };
+    let replaced: SocialPost[];
+    try { replaced = replacePin(posts, after, args.replaceId); }
+    catch(error) { if (error instanceof PinQuotaError) throw new EditorialError("pin_quota", error.message, 409); throw error; }
+    const nextPosts = replaced.map(post => post.id === after.id ? after : post);
+    const backupId = randomUUID();
+    await this.store.write(`editorial-backup-${backupId}`, { id: backupId, postId: args.id, before, createdAt: new Date().toISOString(), snapshot: current.value }, null);
+    await this.store.write("portfolio", { ...current.value, revision: current.value.revision + 1, savedAt: Date.now(), writeSeq: (current.value.writeSeq ?? 0) + 1, data: { ...current.value.data, socialPosts: nextPosts } }, current.etag);
+    this.invalidate();
+    const stored = await this.current();
+    const actual = stored.value.data.socialPosts.find(post => post.id === after.id);
+    const removed = args.replaceId && stored.value.data.socialPosts.find(post => post.id === args.replaceId);
+    return { id: after.id, category: pinGroup(after), pinned: after.pinned, replacedId: args.replaceId ?? null,
+      version: versionOf(after), revision: stored.value.revision, backupId,
+      storageVerified: Boolean(actual && versionOf(actual) === versionOf(after) && (!args.replaceId || (removed && removed.pinned === false))),
+      quota: pinnedInGroup(stored.value.data.socialPosts, after).length, limit: PIN_LIMIT };
   }
   async publishLightQuote(principal: Principal, raw: LightQuoteInput) {
     requireScope(principal, "editorial:write"); this.canWrite();

@@ -1,4 +1,5 @@
 "use client";
+import { PinQuotaError, replacePin, validatePinChanges } from "@/lib/pinning";
 
 import React, {
   createContext,
@@ -118,8 +119,8 @@ type PortfolioContextValue = {
   updateLanguage: (id: string, partial: Partial<Language>) => void;
   removeLanguage: (id: string) => void;
   updateSocial: (partial: Partial<SocialConfig>) => void;
-  addSocialPost: (post: Omit<SocialPost, "id">) => void;
-  updateSocialPost: (id: string, partial: Partial<SocialPost>) => void;
+  addSocialPost: (post: Omit<SocialPost, "id">, replacePinnedId?: string) => void;
+  updateSocialPost: (id: string, partial: Partial<SocialPost>, replacePinnedId?: string) => void;
   renameAirSeries: (from: string, to: string) => void;
   removeSocialPost: (id: string) => void;
   reorderSocialPosts: (orderedIds: string[]) => void;
@@ -846,7 +847,7 @@ function withSharedBookNotice(
 }
 
   const addSocialPost = useCallback(
-    (post: Omit<SocialPost, "id">) => {
+    (post: Omit<SocialPost, "id">, replacePinnedId?: string) => {
       persist((prev) => {
         const current = prev.socialPosts ?? [];
         const minOrder = current.reduce(
@@ -854,13 +855,16 @@ function withSharedBookNotice(
           0
         );
         const created: SocialPost = { ...post, id: createId(), order: minOrder - 1 };
+        try { replacePin(current, created, replacePinnedId); }
+        catch (error) { if (error instanceof PinQuotaError) { showToast(error.message); return prev; } throw error; }
+        const replaced = current.map(item => item.id === replacePinnedId ? { ...item, pinned: false, pinnedAt: null } : item);
         const isAir = (created.universe ?? "notes") === "air";
         const isBook = isLivrePost(created);
         const sample = current.find((item) => (item.universe ?? "notes") === "air");
         const bookSample = current.find((item) => isLivrePost(item));
         const posts = withSharedBookNotice(
           withSharedAirNotices(
-            [created, ...current],
+            [created, ...replaced],
             created.noticeIntro,
             created.noticeReply,
             isAir && noticeMarkup(created.noticeIntro) !== noticeMarkup(sample?.noticeIntro),
@@ -872,22 +876,26 @@ function withSharedBookNotice(
         return { ...prev, socialPosts: posts };
       }, "Post ajouté");
     },
-    [persist]
+    [persist, showToast]
   );
 
   const updateSocialPost = useCallback(
-    (id: string, partial: Partial<SocialPost>) => {
+    (id: string, partial: Partial<SocialPost>, replacePinnedId?: string) => {
       persist((prev) => {
         const posts = prev.socialPosts ?? [];
         const current = posts.find((post) => post.id === id);
-        const isAir = (partial.universe ?? current?.universe ?? "notes") === "air";
         let nextPartial = partial;
         if (nextPartial.pinned === true && current?.pinned !== true) {
-          const pinnedCount = posts.filter((post) => (isAir ? post.universe === "air" : post.universe !== "air") && post.pinned && post.id !== id).length;
-          if (pinnedCount >= 6) nextPartial = { ...nextPartial, pinned: false, pinnedAt: null };
-          else if (!nextPartial.pinnedAt) nextPartial = { ...nextPartial, pinnedAt: new Date().toISOString() };
+          if (!nextPartial.pinnedAt) nextPartial = { ...nextPartial, pinnedAt: new Date().toISOString() };
         }
         if (nextPartial.pinned === false) nextPartial = { ...nextPartial, pinnedAt: null };
+        const mergedPin = { ...current, ...nextPartial } as SocialPost;
+        let replaced: SocialPost[];
+        try {
+          replaced = replacePin(posts, mergedPin, replacePinnedId);
+          validatePinChanges(posts, replaced.map(item => item.id === id ? mergedPin : item));
+        } catch (error) { if (error instanceof PinQuotaError) { showToast(error.message); return prev; } throw error; }
+        const isAir = mergedPin.universe === "air";
         const introChanged = isAir && nextPartial.noticeIntro !== undefined && noticeMarkup(nextPartial.noticeIntro) !== noticeMarkup(current?.noticeIntro);
         const replyChanged = isAir && nextPartial.noticeReply !== undefined && noticeMarkup(nextPartial.noticeReply) !== noticeMarkup(current?.noticeReply);
         const merged = { ...current, ...nextPartial, universe: nextPartial.universe ?? current?.universe } as SocialPost;
@@ -896,7 +904,7 @@ function withSharedBookNotice(
           ...prev,
           socialPosts: withSharedBookNotice(
             withSharedAirNotices(
-              posts.map((post) => (post.id === id ? { ...post, ...nextPartial } : post)),
+              replaced.map((post) => (post.id === id ? { ...post, ...nextPartial } : post)),
               nextPartial.noticeIntro,
               nextPartial.noticeReply,
               introChanged,
@@ -908,7 +916,7 @@ function withSharedBookNotice(
         };
       }, "Enregistré");
     },
-    [persist]
+    [persist, showToast]
   );
 
   const renameAirSeries = useCallback((from: string, to: string) => {

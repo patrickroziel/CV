@@ -1,0 +1,67 @@
+{
+  "capturedAt": "2026-12-15T21:59:55.261Z",
+  "source": "https://patrickroziel.com/api/portfolio",
+  "totalPosts": 95,
+  "pins": [
+    {
+      "id": "bd82da90-a940-4a0b-ae6e-9203b124b6fd",
+      "section": "notes",
+      "category": "Livre",
+      "title": {
+        "fr": "Chapitre 1",
+        "en": "Chapter 1"
+      },
+      "pinnedAt": "2026-12-15T15:41:55.495Z"
+    },
+    {
+      "id": "92e54d6a-048a-4b40-ae7d-f9213b012a23",
+      "section": "notes",
+      "category": "Essais",
+      "title": {
+        "fr": "L’hypertrophie du moi",
+        "en": "An Inflated Sense of Self"
+      },
+      "pinnedAt": "2026-11-25T16:06:51.253Z"
+    },
+    {
+      "id": "876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c",
+      "section": "notes",
+      "category": "Livre",
+      "title": {
+        "fr": "Chapitre 2",
+        "en": "Chapter 2"
+      },
+      "pinnedAt": "2026-12-02T18:42:05.071Z"
+    },
+    {
+      "id": "e8ab85b1-169d-48e5-9ed1-f078a475a4c9",
+      "section": "notes",
+      "category": "Réflexion humaine",
+      "title": {
+        "fr": "Un ange parmi les vivants",
+        "en": "An Angel Among the Living"
+      },
+      "pinnedAt": "2026-12-02T18:40:31.107Z"
+    },
+    {
+      "id": "a4c26d00-73ba-4a63-8cfe-202612030016",
+      "section": "notes",
+      "category": "Réflexion humaine",
+      "title": {
+        "fr": "Des fleurs au fond du trou",
+        "en": "Flowers at the Bottom of the Pit"
+      },
+      "pinnedAt": "2026-12-13T07:06:29.558Z"
+    },
+    {
+      "id": "a4c26d00-73ba-4a63-8cfe-202612030018",
+      "section": "notes",
+      "category": "Essais",
+      "title": {
+        "fr": "Depuis combien de temps nous connaissons-nous ?",
+        "en": "How long have we known each other?"
+      },
+      "pinnedAt": "2026-12-13T07:06:07.723Z"
+    }
+  ]
+}

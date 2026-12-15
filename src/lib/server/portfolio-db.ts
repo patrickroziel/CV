@@ -11,6 +11,7 @@ import { BlobConflictError, readJsonBlob, readJsonBlobVersioned, writeJsonBlob }
 import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
 import { mergeMissingLocales, type MaybeLocalized } from "@/lib/i18n-content";
 import type { PortfolioData, SocialPost } from "@/lib/types";
+import { validatePinChanges } from "@/lib/pinning";
 
 type Snapshot = { data: PortfolioData | null; revision: number; savedAt: number; writeSeq: number };
 export type StoredContent = { revision: number; savedAt?: number; writeSeq?: number; data: PortfolioData; editorialReceipts?: Record<string, { requestHash: string; postId: string; version: string; backupId: string; revision: number }> };
@@ -120,6 +121,7 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
     // explicit null/empty values remain the only way to clear a supported field.
     const retained=before?Object.fromEntries([
       ...Object.keys(scopePlacementFields),
+      "pinned","pinnedAt",
       "description","title","subtitle","articleSubtitle","noticeIntro","noticeReply",
       "inlineMedia","featuredEmbed","youtubeUrl","bookCoverUrl","bookCoverName","coverSource",
       "coverVideoUrl","coverVideoName","fileUrl","fileKind","fileName","bookPdfUrl","bookPdfName",
@@ -142,6 +144,7 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
     allocated[index] = placement;
     return trackEnglishReviews(before,placement);
   });
+  validatePinChanges(current?.value.data.socialPosts ?? [], updated);
   data={...data,...(scopeCatalog ? {scopeCatalog:catalog} : {}),socialPosts:updated};
   if(current)await writeJsonBlob("editorial-backup-manual-"+current.value.revision,current.value);
   await writeJsonBlob(CONTENT_KEY, { ...current?.value, revision: nextRevision, savedAt, writeSeq: nextSeq, data } satisfies StoredContent, { etag: current?.etag ?? null });

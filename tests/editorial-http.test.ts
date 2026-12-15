@@ -25,7 +25,7 @@ test("MCP initializes anonymously without reading private R2 data",async()=>{
 });
 test("MCP tool discovery includes OAuth metadata and accurate write annotations",async()=>{
   const response=await POST(request({jsonrpc:"2.0",id:2,method:"tools/list",params:{}}));assert.equal(response.status,200);const data=await response.json();
-  const tools=data.result.tools;assert.equal(tools.length,20);
+  const tools=data.result.tools;assert.equal(tools.length,22);
   const prepare=tools.find((t:{name:string;inputSchema:{additionalProperties?:boolean;required:string[];properties:Record<string,{type?:string;format?:string;anyOf?:unknown}>}})=>t.name==="editorial_prepare");
   assert.equal(prepare.inputSchema.required.includes("removeInlineMedia"),false);
   assert.equal(prepare.inputSchema.required.includes("replaceInlineMedia"),false);
@@ -176,7 +176,7 @@ test("Editorial V2 is a separate address with the native Lights publishing tool"
   const listed = await v2Post(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
   const data = await listed.json();
   const names = data.result.tools.map((tool: { name: string }) => tool.name);
-  assert.equal(names.length, 21);
+  assert.equal(names.length, 23);
   assert.equal(data.result.nextCursor, undefined);
   for (const name of ["editorial_publish_light", "editorial_set_cover_video", "editorial_link_preview", "editorial_import_file", "editorial_prepare", "editorial_commit"]) assert.ok(names.includes(name));
   const imported = data.result.tools.find((tool: { name: string }) => tool.name === "editorial_import_file");

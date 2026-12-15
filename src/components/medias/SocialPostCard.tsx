@@ -17,6 +17,7 @@ import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
 import { cn } from "@/lib/utils";
+import { choosePinToReplace } from "./pin-choice";
 
 function formatDate(iso: string, language:string) {
   const value = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
@@ -77,12 +78,9 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
                   updateSocialPost(post.id, { pinned: false, pinnedAt: null });
                   return;
                 }
-                const pinnedCount = (data.socialPosts ?? []).filter((item) => item.universe !== "air" && item.pinned && item.id !== post.id).length;
-                if (pinnedCount >= 6) {
-                  window.alert("Six posts sont déjà épinglés.");
-                  return;
-                }
-                updateSocialPost(post.id, { pinned: true, pinnedAt: new Date().toISOString() });
+                const replaceId = choosePinToReplace(data.socialPosts ?? [], post);
+                if (replaceId === null) return;
+                updateSocialPost(post.id, { pinned: true, pinnedAt: new Date().toISOString() }, replaceId);
               }}>
                 <Pin className="h-4 w-4" />
               </Button>

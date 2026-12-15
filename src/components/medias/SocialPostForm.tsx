@@ -1,6 +1,8 @@
 "use client";
 
 import { ScopePostFields } from "./ScopePostFields";
+import { choosePinToReplace } from "./pin-choice";
+import { pinGroup, pinnedInGroup, PIN_LIMIT } from "@/lib/pinning";
 import { ExplanatoryNotesField } from "./ExplanatoryNotesField";
 import { validateExplanatoryNotes, type ExplanatoryNotes } from "@/lib/explanatory-notes";
 import { getScopeCatalog, scopeCollectionOf, scopeRubricOf, type ScopePlacement } from "@/lib/scope";
@@ -36,7 +38,7 @@ type SocialPostFormProps = {
   defaultScope?:ScopePlacement;
   initial?: Partial<SocialPost>;
   universe?: "notes" | "air";
-  onSubmit: (values: SocialPostFormValues) => void;
+  onSubmit: (values: SocialPostFormValues, replacePinnedId?: string) => void;
   onCancel: () => void;
   submitLabel?: string;
 };
@@ -700,10 +702,8 @@ export function SocialPostForm({
     bookPdfName,
     coverSource: cover.coverSource,
     contentHidden,
-    ...(universe === "air" ? {} : {
-      pinned,
-      pinnedAt: pinned ? (initial?.pinnedAt || new Date().toISOString()) : null,
-    }),
+    pinned,
+    pinnedAt: pinned ? (initial?.pinnedAt || new Date().toISOString()) : null,
     noticesHidden: universe === "air" || isBook ? noticesHidden : undefined,
     noticeIntro: universe === "air" ? noticeIntro : isBook ? bookNotice : undefined,
     noticeReply: universe === "air" ? noticeReply : undefined,
@@ -719,6 +719,16 @@ export function SocialPostForm({
     return values;
   };
 
+  const submitValues = (values: SocialPostFormValues) => {
+    const target = { ...initial, ...values, id: initial?.id ?? "new", order: initial?.order ?? 0 } as SocialPost;
+    const moved = initial?.pinned && pinGroup(initial as SocialPost) !== pinGroup(target);
+    if (values.pinned && (!initial?.pinned || moved)) {
+      const replaceId = choosePinToReplace(portfolioData.socialPosts ?? [], target);
+      if (replaceId === null) return;
+      onSubmit(values, replaceId);
+    } else onSubmit(values);
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (e.target !== e.currentTarget) return;
@@ -729,7 +739,7 @@ export function SocialPostForm({
     if (!contentHidden && inlineMedia.some(media => media.type === "text" && !stripHtml(media.body).trim())) return setError("Un bloc de texte est vide. Complète-le avant de publier.");
     if (!contentHidden && inlineMedia.some(media => media.type === "text" && media.body.length > MAX_TEXT_BLOCK_LENGTH)) return setError("Un bloc de texte dépasse 40 000 caractères.");
     const values = buildValues(true);
-    if (values) onSubmit(values);
+    if (values) submitValues(values);
   };
 
   const handleSaveDraft = () => {
@@ -754,7 +764,7 @@ export function SocialPostForm({
       return;
     }
     const values = buildValues(false);
-    if (values) onSubmit(values);
+    if (values) submitValues(values);
   };
 
   return (
@@ -891,13 +901,6 @@ export function SocialPostForm({
       <button
         type="button"
         onClick={() => {
-          if (!pinned) {
-            const count = (portfolioData.socialPosts ?? []).filter((post) => (universe === "air" ? post.universe === "air" : post.universe !== "air") && post.pinned && post.id !== initial?.id).length;
-            if (count >= 6) {
-              setError(universe === "air" ? "Six articles Scope sont déjà épinglés." : "Six posts sont déjà épinglés.");
-              return;
-            }
-          }
           setError(null);
           setPinned((value) => !value);
         }}
@@ -909,7 +912,7 @@ export function SocialPostForm({
         )}
       >
         <span className="block font-medium">{pinned ? (universe === "air" ? "Épinglé dans Scope" : "Épinglé sur l’accueil") : (universe === "air" ? "Épingler dans Scope" : "Épingler sur l’accueil")}</span>
-        <span className="mt-0.5 block text-xs font-normal text-zinc-400">Jusqu’à 6, avec leur visuel et leur titre.</span>
+        <span className="mt-0.5 block text-xs font-normal text-zinc-400">{pinnedInGroup(portfolioData.socialPosts ?? [], { ...initial, universe, category, rubricId: placement.rubricId, id: initial?.id ?? "new", order: 0 } as SocialPost).length}/{PIN_LIMIT} dans cette catégorie, avec leur visuel et leur titre.</span>
       </button>
 
 
