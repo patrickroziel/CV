@@ -32,7 +32,6 @@ export function orderedNotes(body: string, notes: readonly ExplanatoryNote[]) {
 export function validateExplanatoryNotes(post: SocialPost, published = post.visible && !post.contentHidden) {
   if (!post.explanatoryNotes && !Object.values(typeof post.description === "string" ? {fr:post.description} : post.description).some(body=>typeof body==="string" && NOTE_MARKER.test(body))) return;
   NOTE_MARKER.lastIndex=0;
-  if (post.universe !== "air" && post.category === "Livre") throw new Error("Les notes du livre ne sont pas encore disponibles.");
   for (const locale of ["fr","en","pl","es"] as const) {
     const notes=post.explanatoryNotes?.[locale]??[];
     if (!["fr", "en", "pl", "es"].includes(locale) || !Array.isArray(notes) || notes.length > 100) throw new Error("Langue ou nombre de notes invalide.");
