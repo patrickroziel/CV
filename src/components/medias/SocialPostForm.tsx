@@ -1012,7 +1012,7 @@ export function SocialPostForm({
         insertBlockToken={mediaInsertion}
         insertInlineToken={noteInsertion}
       />
-      {!isBook&&<ExplanatoryNotesField notes={explanatoryNotes} description={description} onNotes={setExplanatoryNotes} onDescription={setDescription} onInsertFrench={setNoteInsertion} onInsertEnglish={setEnglishNoteInsertion}/>}
+      <ExplanatoryNotesField notes={explanatoryNotes} description={description} onNotes={setExplanatoryNotes} onDescription={setDescription} onInsertFrench={setNoteInsertion} onInsertEnglish={setEnglishNoteInsertion}/>
 
       <div className="grid gap-2">
         <Label htmlFor="notes-tags">Tags</Label>
