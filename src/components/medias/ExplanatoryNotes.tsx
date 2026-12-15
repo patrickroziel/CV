@@ -15,7 +15,7 @@ const labels = {
 
 export function ExplanatoryNotes({post, body}: {post:SocialPost;body:string}) {
   const {locale} = usePortfolio();
-  if (post.contentHidden || post.category === "Livre") return null;
+  if (post.contentHidden) return null;
   const notes = orderedNotes(body, post.explanatoryNotes?.[locale] ?? []);
   if (!notes.length) return null;
   const [title, back, source] = labels[locale];
