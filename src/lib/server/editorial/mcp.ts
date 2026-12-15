@@ -1,5 +1,6 @@
 import { AIR_NOTICE_INTRO, AIR_NOTICE_REPLY, BOOK_NOTICE, noticeDefaults } from "@/lib/air-notices";
 import { getScopeCatalog, scopeCollectionOf, scopeRubricOf, scopeRubrics } from "@/lib/scope";
+import { PinQuotaError } from "@/lib/pinning";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -56,7 +57,7 @@ export const editorialV2Instructions=`Connecteur Editorial V2 de Patrick Roziel.
 export function createEditorialMcp(principal:Principal|null, identity?:{name:string;version:string;instructions?:string}){
   const server=new McpServer({name:identity?.name??"patrick-roziel-editorial",version:identity?.version??editorialServerVersion},{instructions:identity?.instructions??safetyInstructions});
   function tool<T extends z.ZodRawShape>(name:string,title:string,description:string,input:T,scopes:string[],readOnly:boolean,run:(p:Principal,args:z.infer<z.ZodObject<T>>)=>Promise<Json>){
-    const requestedScopes=["editorial_prepare","editorial_commit","editorial_prepare_restore","editorial_update_media","editorial_remove_inline_media","editorial_light_quote","editorial_publish_light","editorial_set_video_poster","editorial_set_cover_video","editorial_link_preview"].includes(name)?[...scopes,"editorial:publish"]:scopes;
+    const requestedScopes=["editorial_prepare","editorial_commit","editorial_prepare_restore","editorial_update_media","editorial_remove_inline_media","editorial_light_quote","editorial_publish_light","editorial_set_video_poster","editorial_set_cover_video","editorial_link_preview","editorial_set_pin"].includes(name)?[...scopes,"editorial:publish"]:scopes;
     const destructive=!readOnly && name!=="editorial_light_quote" && name!=="editorial_import_file" && name!=="editorial_import_url" && name!=="editorial_link_preview" && name!=="editorial_set_cover_video";
     const advertised=z.object(input).strict();
     const inputSchema=advertised as unknown as z.ZodRawShape;
@@ -67,8 +68,8 @@ export function createEditorialMcp(principal:Principal|null, identity?:{name:str
         const result=await run(principal,args as z.infer<z.ZodObject<T>>);
         return {content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result};
       }catch(error){
-        const known=error instanceof EditorialError;
-        return {isError:true,content:[{type:"text",text:JSON.stringify({error:known?error.code:"operation_failed",message:known?error.message:"Opération interrompue. Relire le contenu et la révision ; aucune relance avec une création automatique."})}]};
+        const known=error instanceof EditorialError || error instanceof PinQuotaError;
+        return {isError:true,content:[{type:"text",text:JSON.stringify({error:error instanceof PinQuotaError?"pin_quota":known?(error as EditorialError).code:"operation_failed",message:known?error.message:"Opération interrompue. Relire le contenu et la révision ; aucune relance avec une création automatique."})}]};
       }
     });
   }
@@ -96,6 +97,8 @@ export function createEditorialMcp(principal:Principal|null, identity?:{name:str
     const current=await editorialService.current();
     return {revision:current.value.revision,rubrics:[{id:"experiences",fr:"Expériences",en:"Experiences"},{id:"power-influence",fr:"Pouvoir & influence",en:"Power & Influence"},{id:"films",fr:"Films",en:"Films"},{id:"series",fr:"Séries",en:"TV Series"},{id:"music-videos",fr:"Clips musicaux",en:"Music Videos"}],...getScopeCatalog(current.value.data.scopeCatalog)};
   });
+  tool("editorial_pins","Consulter les épingles et quotas","Liste toutes les publications épinglées et le quota 0/2, 1/2 ou 2/2 par catégorie de Notes et rubrique de Scope. All regroupe toutes les catégories.",{},["editorial:read"],true,async(p)=>editorialService.listPins(p));
+  tool("editorial_set_pin","Épingler, désépingler ou remplacer","Lire la publication avec editorial_get et le quota avec editorial_pins. Pour épingler une troisième publication, fournir replaceId correspondant à l'une des deux épingles de la même catégorie. Aucun désépinglage implicite. Vérifie la version et la persistance R2.",{id:z.string().uuid(),expectedVersion:z.string().regex(/^[a-f0-9]{64}$/),pinned:z.boolean(),replaceId:z.string().uuid().optional()},["editorial:read","editorial:write"],false,async(p,args)=>editorialService.setPin(p,args));
   tool("editorial_get","Lire une publication","Lire le texte intégral et les médias par UUID avant mise à jour. Fournit la version requise pour éviter les conflits.",{id:z.string().uuid()},["editorial:read"],true,async(_p,{id})=>{
     const current=await editorialService.current();const post=current.value.data.socialPosts.find((p)=>p.id===id);if(!post)throw new EditorialError("not_found","Publication introuvable.",404);
     const backups=Object.values(current.value.editorialReceipts??{}).filter((r)=>r.postId===id).sort((a,b)=>b.revision-a.revision).slice(0,50).map((r)=>({backupId:r.backupId,revisionAfterChange:r.revision,versionAfterChange:r.version}));

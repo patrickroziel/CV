@@ -23,6 +23,7 @@ import { displayImageUrl } from "@/lib/display-image";
 import { visibleCoverUrl } from "@/lib/post-publication";
 import { NOTES_CATEGORIES, coercePostCategory, collectPostTags, type NotesCategory } from "@/lib/post-taxonomy";
 import { compareBookChapters } from "@/lib/book-order";
+import { PIN_LIMIT } from "@/lib/pinning";
 
 type Scope = NotesCategory;
 
@@ -83,7 +84,6 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
     return [...visiblePosts]
       .filter((post) => post.pinned)
       .sort((a, b) => (b.pinnedAt || "").localeCompare(a.pinnedAt || ""))
-      .slice(0, 6);
   }, [visiblePosts]);
 
   const articleIndex = useMemo(() => {
@@ -96,15 +96,15 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
 
   const count = (filter: Scope) => posts.filter((post) => categoryOf(post) === filter).length;
 
-  const handleCreate = (values: SocialPostFormValues) => {
-    addSocialPost({ ...values, order: 0 });
+  const handleCreate = (values: SocialPostFormValues, replacePinnedId?: string) => {
+    addSocialPost({ ...values, order: 0 }, replacePinnedId);
     setCreateOpen(false);
     setScope(categoryOf({ ...values, id: "", order: 0 }));
   };
 
-  const handleUpdate = (values: SocialPostFormValues) => {
+  const handleUpdate = (values: SocialPostFormValues, replacePinnedId?: string) => {
     if (!editing) return;
-    updateSocialPost(editing.id, values);
+    updateSocialPost(editing.id, values, replacePinnedId);
     setEditing(null);
   };
 
@@ -119,6 +119,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
             <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
             <span>{ui(id)}</span>
             <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
+            {editMode && <span className="text-[11px] tabular-nums text-cyan-100/70">{posts.filter(post => post.pinned && categoryOf(post) === id).length}/{PIN_LIMIT}</span>}
           </button>;
         })}
       </nav>
@@ -143,7 +144,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
                   || (post.featuredEmbed?.type === "image" ? post.featuredEmbed.url : null)
                   || (post.fileKind === "image" ? post.fileUrl : null);
                 return (
-                  <Link key={post.id} href={`/notes/${post.id}`} className="flex aspect-square min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-white/10 bg-[rgba(3,16,20,0.72)] p-2 shadow-xl backdrop-blur-xl transition hover:border-cyan-100/25 sm:aspect-auto sm:flex-row sm:items-center sm:gap-3">
+                  <Link key={post.id} href={`/notes/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex aspect-square min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-white/10 bg-[rgba(3,16,20,0.72)] p-2 shadow-xl backdrop-blur-xl transition hover:border-cyan-100/25 sm:aspect-auto sm:flex-row sm:items-center sm:gap-3">
                     <span className="relative h-16 w-full shrink-0 overflow-hidden rounded-xl bg-black/40 sm:h-14 sm:w-24">
                       {visual ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -160,7 +161,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
             </div>
           </div>
         ) : editMode ? (
-          <p className="mb-7 text-xs text-zinc-500">{ui("Aucun post épinglé. Tu peux en épingler jusqu’à 6.")}</p>
+          <p className="mb-7 text-xs text-zinc-500">{language === "en-US" ? "No pinned posts in this category." : "Aucune publication épinglée dans cette catégorie."}</p>
         ) : null}
         <header className="mb-7 flex min-w-0 flex-col gap-4 border-b border-white/[0.07] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -189,7 +190,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
 
         {visiblePosts.length > 0 ? (
           <div className="space-y-5">
-            {visiblePosts.map((post, index) => (
+            {visiblePosts.filter(post => !post.pinned).map((post, index) => (
               <Fragment key={post.id}>
                 <SocialPostCard
                   post={post}
