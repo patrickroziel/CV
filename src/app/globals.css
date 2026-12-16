@@ -3638,7 +3638,7 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 .explanatory-note-text :is(p,div) { margin: 0; }
 .explanatory-notes :is(.explanatory-note-source,.explanatory-note-back) { color: #a4efff; text-decoration: none; }
 .explanatory-notes :is(.explanatory-note-source,.explanatory-note-back):hover { text-decoration: underline; text-underline-offset: .18em; }
-.explanatory-note-call { scroll-margin-top: calc(var(--chrome-top) + 2.5rem); font-size: .82em; text-decoration: underline; text-underline-offset: .18em; }
+.explanatory-note-call { scroll-margin-top: calc(var(--chrome-top) + 2.5rem); font-size: .72em; font-weight: 600; color: #67e8f9; text-decoration: underline; text-underline-offset: .18em; }
 .explanatory-note-call:target { background: rgba(80, 207, 240, .3); border-radius: .2em; }
 
 
