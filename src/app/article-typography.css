@@ -193,6 +193,7 @@
   color: #8bd6e5 !important;
   text-decoration: none !important;
   border-bottom: 1px solid currentColor;
+  margin-inline-start: 0.3em;
   word-break: normal !important;
   overflow-wrap: normal !important;
 }
