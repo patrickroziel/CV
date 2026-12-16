@@ -179,3 +179,24 @@
   direction: rtl;
   text-align: start;
 }
+
+/* Note calls are small superscripts, even inside the global 12pt article reset. */
+:is(.article-ink, .notes-force-white, .air-article-body, .book-reading-text, .rich-html) sup:has(> .explanatory-note-call) {
+  position: relative;
+  top: -0.3em;
+  vertical-align: baseline;
+  line-height: 0 !important;
+}
+:is(.article-ink, .notes-force-white, .air-article-body, .book-reading-text, .rich-html) sup > a.explanatory-note-call {
+  font-size: 0.62em !important;
+  line-height: 1 !important;
+  color: #8bd6e5 !important;
+  text-decoration: none !important;
+  border-bottom: 1px solid currentColor;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+:is(.article-ink, .notes-force-white, .air-article-body, .book-reading-text, .rich-html) sup > a.explanatory-note-call:is(:hover, :focus-visible, :target) {
+  color: #d3f8ff !important;
+  border-bottom-width: 2px;
+}
