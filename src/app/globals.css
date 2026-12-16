@@ -2080,7 +2080,8 @@ h1[id^="air-body-"][id$="-title"] {
 .article-part-nav {
   scrollbar-width: none;
 }
-.article-section-nav + div:has(> .rich-html h2.air-part-title) { margin-top: 2rem; }\n.article-part-nav::-webkit-scrollbar { display: none; }
+.article-section-nav + div:has(> .rich-html h2.air-part-title) { margin-top: 2rem; }
+.article-part-nav::-webkit-scrollbar { display: none; }
 .article-part-nav a {
   display: inline-flex;
   flex: none;
