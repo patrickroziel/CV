@@ -53,7 +53,7 @@ utilise également les paramètres Google Cloud et un jeton OIDC Vercel.
 
 | Surface | Observation et action requise |
 | --- | --- |
-| Next.js | OpenNext est déjà déclaré et transforme le build existant. Le bundle local se construit. vinext est recommandé par Cloudflare pour les nouveaux projets ; il reconstitue toutefois les API Next.js via Vite et réclame une validation complète des comportements de cette application. Pour cette branche, OpenNext limite les changements. |
+| Next.js | OpenNext est déjà déclaré et transforme le build existant. Le bundle local se construit. `vinext check` annonce 94 % de compatibilité théorique (23 points pris en charge, une prise en charge partielle et un signalement dans un script d'import). Son traitement des images demande un optimiseur explicite et son initialisation change l'outillage de compilation. Pour cette branche, OpenNext limite les changements ; le test distant révèle cependant une limite CPU à résoudre. |
 | Proxy | OpenNext considère le middleware Node (`proxy.ts` Next 16) expérimental. Vérifier les redirections, les langues et les aperçus sociaux à distance. |
 | Cache | `unstable_cache`, `revalidateTag`, `revalidatePath` et les réponses ISR sont utilisés. La configuration `open-next.config.ts` de `main` ne déclare aucun backend persistant de cache ni de cache de tags. La branche ancienne de staging possède R2, D1 et une queue DO, mais n'est pas transposable telle quelle sur `main`. Un résultat portfolio de 2 196 603 octets dépasse aussi la limite de cache Next.js de 2 Mo pendant le build. Avant la bascule, fournir des caches isolés, configurer la revalidation et vérifier la visibilité immédiate d'une publication. |
 | Médias | `sharp` est importé dans deux routes d'images, avec traitement natif. Le build OpenNext réussit, mais cela ne démontre pas que les conversions fonctionnent dans Workers. Préparer une adaptation ou des dérivés statiques seulement après comparaison visuelle. `next/image` et les URL R2 doivent être testés. |
@@ -69,6 +69,7 @@ utilise également les paramètres Google Cloud et un jeton OIDC Vercel.
 - L'ancienne route d'upload, qui accepte des clés arbitraires `patrick-roziel/*`, renvoie 403 dans ce Worker.
 - `scripts/assert-cloudflare-migration.mjs` vérifie la configuration avant toute compilation distante et refuse les variables privées inattendues au build.
 - `tests/cloudflare-migration.test.ts` vérifie le refus du bucket de production et du prefix de production.
+- Journaux d'invocation activés sur le seul Worker de migration pour mesurer les échecs. Les builds automatiques excluent ensuite `docs/**` et `*.md` ; les commits de code sur la branche continuent à déclencher la CI.
 
 ## Vérifications faites
 
@@ -80,16 +81,19 @@ utilise également les paramètres Google Cloud et un jeton OIDC Vercel.
 | `wrangler deploy --dry-run --config=wrangler.migration.jsonc` | Réussi après correction des chemins : 119 assets, bundle 25 937 KiB non compressé, aucune liaison au bucket de production. |
 | Suite Editorial | 104 tests réussis. |
 | Vérification de l'isolation | Réussie ; le test dédié passe. |
+| `npx vinext@latest check` | 94 % compatibles selon son analyse statique ; images partiellement prises en charge, `__dirname` signalé dans `scripts/import-snapshot-to-defaults.mjs`. Ce contrôle ne valide pas le rendu et ne justifie pas une bascule d'outillage immédiate. |
 | Prévisualisation locale Workers | Bloquée par `uv_interface_addresses returned Unknown system error 1` dans cet environnement. |
-| Déploiement distant | Workers Builds a compilé et déployé le commit `8e0f6c955afc5f15fad4319cd8e00350a8ba0203` sur `patrickroziel-migration.patrickroziel.workers.dev`. Les liaisons vérifiées n'incluent aucun bucket R2 ni secret de production ; seulement assets, variables de sandbox et service lié à lui-même. |
-| Test HTTP distant | `GET /file.svg` et un CSS Next.js : 200. `HEAD /` : 200, mais `GET /`, `/fr`, `/notes`, `/air`, `/lights`, `/g`, `/work`, `/robots.txt` et `/sitemap.xml` : 503 avec `error code: 1102`. `GET /api/portfolio` et `/api/editorial/readiness` : 500. La préproduction n'est pas fonctionnelle. |
+| Déploiement distant | Workers Builds a compilé et déployé le commit initial `8e0f6c955afc5f15fad4319cd8e00350a8ba0203`, puis `eab3f00ca749ed313729ca37d2449433d15bae81` avec les journaux, sur `patrickroziel-migration.patrickroziel.workers.dev`. Les liaisons vérifiées n'incluent aucun bucket R2 ni secret de production ; seulement assets, variables de sandbox et service lié à lui-même. |
+| Test HTTP distant | `GET /file.svg` et un CSS Next.js : 200. Après le dernier déploiement, `/api/editorial/readiness` : 200 ; `/` a répondu 200 sur deux appels, puis 503. Des appels répétés à `/fr`, `/notes`, `/air`, `/lights`, `/g`, `/robots.txt`, `/sitemap.xml` et `/api/portfolio` : 503 avec `error code: 1102`. La préproduction n'est pas fonctionnelle. |
 
-Le code 1102 indique une limite de CPU ou de mémoire Workers. Le compte ne
-donne pas accès à la lecture des abonnements Cloudflare et les journaux
-d'invocation n'étaient pas disponibles dans la requête d'observabilité ; le
-facteur exact reste à établir. La préproduction ne doit pas servir de base à
-une migration du domaine. Le Worker a une URL publique, y compris les URL de
-version activées par défaut ; aucune donnée privée n'y est liée.
+Les journaux d'invocation du Worker de migration confirment `exceededCpu` et
+« Worker exceeded CPU time limit » pour `/notes` (184 ms CPU mesurées) et
+`/api/portfolio` (10 ms). Deux invocations de `/` ont réussi avec environ
+1 534 et 1 790 ms CPU, ce qui montre une variabilité d'exécution ou de limite
+et ne permet pas de déduire le plan du compte. Le compte ne donne pas accès à
+la lecture des abonnements Cloudflare. La préproduction ne doit pas servir de
+base à une migration du domaine. Le Worker a une URL publique, y compris les
+URL de version activées par défaut ; aucune donnée privée n'y est liée.
 
 ## Finances et dimensionnement
 
