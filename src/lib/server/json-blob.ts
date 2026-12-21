@@ -10,6 +10,11 @@ export function r2Config() {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim() ?? "";
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim() ?? "";
   const bucket = process.env.R2_BUCKET_NAME?.trim() ?? "";
+  // The migration Worker must never be given access to the production store,
+  // even if production credentials are accidentally copied into its settings.
+  if (process.env.CLOUDFLARE_MIGRATION === "1" &&
+      (bucket !== "patrickroziel-staging-content" ||
+       !/^patrick-roziel\/sandbox\/[a-zA-Z0-9_-]+$/.test(process.env.R2_STORE_PREFIX ?? ""))) return null;
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
   return { accountId, accessKeyId, secretAccessKey, bucket };
 }

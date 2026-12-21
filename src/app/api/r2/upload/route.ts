@@ -22,6 +22,9 @@ function getR2Client() {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  // The legacy uploader accepts arbitrary patrick-roziel/* keys. It cannot be
+  // used safely while this deployment is isolated from production storage.
+  if (process.env.CLOUDFLARE_MIGRATION === "1") return NextResponse.json({error:"Import désactivé en préproduction."},{status:403,headers:{"Cache-Control":"no-store"}});
   if(process.env.VERCEL_ENV==="production"&&process.env.EDITORIAL_CRYPTO_KEY)return NextResponse.json({error:"Pour garder un fichier inédit privé, importe-le depuis la conversation reliée à l’édition du site."},{status:403,headers:{"Cache-Control":"no-store"}});
   const bucket = process.env.R2_BUCKET_NAME?.trim();
   const publicUrl = process.env.R2_PUBLIC_URL?.trim()?.replace(/\/$/, "");
