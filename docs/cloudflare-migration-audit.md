@@ -16,9 +16,15 @@ build local ne vaut pas validation d'un déploiement distant.
 | Dépôt | `patrickroziel/CV`, branche de production `main`, public. |
 | Framework | Next.js 16.4.5, React 19.2, OpenNext Cloudflare 1.20.16 et Wrangler 4.157.0 dans le lockfile ; Node 24.x dans le projet Vercel. |
 | Vercel | Projet `patrick.roziel`, déploiement de production READY, domaine `patrickroziel.com`, protection SSO des préproductions, Web Analytics actif. |
-| Cloudflare | Zone du domaine active en plan de site Free ; sous-domaine Workers `patrickroziel`. Workers existants : `patrickroziel-preview`, `patrickroziel-staging`, `patrickroziel-staging-check`. |
+| Cloudflare | Zone du domaine active en plan de site Free ; sous-domaine Workers `patrickroziel`. Workers précédents : `patrickroziel-preview`, `patrickroziel-staging`, `patrickroziel-staging-check`. Le nouveau Worker `patrickroziel-migration` est distinct. |
 | R2 | Buckets `patrickroziel-media` (production), `patrickroziel-staging-content` et `patrickroziel-staging-cache`. Les données de production n'ont pas été manipulées. |
-| CI existante | La branche ancienne `cloudflare/staging-2026-12-02` est liée à Workers Builds pour le Worker `patrickroziel-staging` ; elle diverge de `main` de 89 commits. L'actuelle branche de migration n'y est pas reliée. |
+| CI existante | La branche ancienne `cloudflare/staging-2026-12-02` est liée à Workers Builds pour le Worker `patrickroziel-staging` ; elle diverge de `main` de 89 commits. |
+
+Les enregistrements A de l'apex et de `www` ne sont pas proxifiés par
+Cloudflare ; le CNAME de `media.patrickroziel.com` vers R2 est proxifié. Aucun
+enregistrement DNS n'a été changé. Depuis l'audit initial, le nouveau Worker
+`patrickroziel-migration` est relié exclusivement à la branche de migration
+par une configuration Workers Builds distincte.
 
 ### Application et dépendances
 
@@ -75,7 +81,15 @@ utilise également les paramètres Google Cloud et un jeton OIDC Vercel.
 | Suite Editorial | 104 tests réussis. |
 | Vérification de l'isolation | Réussie ; le test dédié passe. |
 | Prévisualisation locale Workers | Bloquée par `uv_interface_addresses returned Unknown system error 1` dans cet environnement. |
-| Déploiement distant | En attente : CLI Wrangler local non authentifié ; aucun lien de préproduction validé à ce stade. |
+| Déploiement distant | Workers Builds a compilé et déployé le commit `8e0f6c955afc5f15fad4319cd8e00350a8ba0203` sur `patrickroziel-migration.patrickroziel.workers.dev`. Les liaisons vérifiées n'incluent aucun bucket R2 ni secret de production ; seulement assets, variables de sandbox et service lié à lui-même. |
+| Test HTTP distant | `GET /file.svg` et un CSS Next.js : 200. `HEAD /` : 200, mais `GET /`, `/fr`, `/notes`, `/air`, `/lights`, `/g`, `/work`, `/robots.txt` et `/sitemap.xml` : 503 avec `error code: 1102`. `GET /api/portfolio` et `/api/editorial/readiness` : 500. La préproduction n'est pas fonctionnelle. |
+
+Le code 1102 indique une limite de CPU ou de mémoire Workers. Le compte ne
+donne pas accès à la lecture des abonnements Cloudflare et les journaux
+d'invocation n'étaient pas disponibles dans la requête d'observabilité ; le
+facteur exact reste à établir. La préproduction ne doit pas servir de base à
+une migration du domaine. Le Worker a une URL publique, y compris les URL de
+version activées par défaut ; aucune donnée privée n'y est liée.
 
 ## Finances et dimensionnement
 
@@ -96,13 +110,16 @@ Le tarif R2 de stockage hors franchise passe de 0,015 à 0,0185 USD/Go-mois
 en 2027 selon l'annonce Cloudflare. Sans accès à la facturation Cloudflare ni
 mesure de CPU, budget prévisionnel conditionnel : 0 USD additionnel si la
 version complète tient dans Workers Free et les franchises R2, ou à partir de
-5 USD/mois si Workers Paid devient nécessaire. Aucune souscription effectuée.
+5 USD/mois si Workers Paid devient nécessaire. Le code 1102 observé rend le
+scénario gratuit non démontré. Aucune souscription effectuée.
 
 ## Conditions de bascule et retour arrière
 
-1. Rendre la préproduction distante disponible avec ressources de test et
-   secret de chiffrement distincts, sans OAuth de production. Mesurer CPU,
-   temps de réponse et erreurs.
+1. Diagnostiquer les erreurs 1102 et 500 sur le Worker isolé avec les métriques
+   CPU/mémoire et les journaux d'invocation. Confirmer le plan actuel avant
+   toute conclusion financière ou demande de changement de plan. Rendre la
+   préproduction fonctionnelle avec ressources de test et secret de chiffrement
+   distincts, sans OAuth de production.
 2. Mettre en place les caches R2 et de tags isolés ; démontrer création,
    publication, revalidation, restauration et écriture concurrente sur données
    de test seulement. Vérifier toutes les pages et les URL FR/EN, le thème,
