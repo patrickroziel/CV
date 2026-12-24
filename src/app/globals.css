@@ -3098,6 +3098,10 @@ html[data-universe="portfolio"] .universe-rail {
 }
 .section-menu-bar {
   display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
   flex-wrap: nowrap;
   align-items: center;
   gap: 0.25rem;
@@ -3128,7 +3132,7 @@ html[data-universe="portfolio"] .universe-rail {
   gap: 0.15rem;
 }
 @media (min-width: 768px) {
-  .scope-menu { overflow: visible; scroll-snap-type: none; border-radius: 1.25rem; }
+  .scope-menu { width: auto; margin-inline: 0; overflow: visible; scroll-snap-type: none; border-radius: 1.25rem; }
 }
 @media (min-width: 768px) {
   .universe-rail {
