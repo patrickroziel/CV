@@ -38,6 +38,14 @@ export function proxy(request: NextRequest) {
   }
 
   const current = request.nextUrl;
+  if (current.pathname.startsWith("/pl/notes/")) {
+    const headers = new Headers(request.headers);
+    headers.set("x-pr-path", current.pathname);
+    headers.set("x-pr-language","fr");
+    const result = NextResponse.next({request:{headers}});
+    result.headers.set("Content-Language","pl");
+    return result;
+  }
   const path = unprefix(current.pathname);
   if (!publicPage.test(path)) return NextResponse.next();
   const query = canonicalSiteLanguage(current.searchParams.get("lang"));
@@ -67,5 +75,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
-  matcher: ["/", "/fr/:path*", "/en/:path*", "/work/:path*", "/notes/:path*", "/air/:path*", "/lights/:path*", "/projets/:path*", "/g/:path*", "/medias/:path*", "/devis/:path*", "/portfolio", "/plan-du-site", "/api/translate"],
+  matcher: ["/pl/notes/:id", "/", "/fr/:path*", "/en/:path*", "/work/:path*", "/notes/:path*", "/air/:path*", "/lights/:path*", "/projets/:path*", "/g/:path*", "/medias/:path*", "/devis/:path*", "/portfolio", "/plan-du-site", "/api/translate"],
 };

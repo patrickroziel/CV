@@ -27,7 +27,7 @@ function formatDate(iso: string, language:string) {
   });
 }
 
-export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+export function EntryReader({ polishAvailable = false, id, initialPost = null, seedPosts = [] }: { polishAvailable?: boolean; id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { data, editMode, l, isHydrated, locale } = usePortfolio();
@@ -39,7 +39,7 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
     <Link href="/notes" className="text-sm text-cyan-100">{ui("← Retour à Notes")}</Link>
     <p className="mt-6 text-sm text-zinc-400">{ui("Cette publication n’est pas disponible.")}</p>
   </div>;
-  if (post.category === "Livre" || coercePostCategory(post) === "Livre") return <BookReader id={id} initialPost={post} seedPosts={seedPosts} />;
+  if (post.category === "Livre" || coercePostCategory(post) === "Livre") return <BookReader polishAvailable={polishAvailable} id={id} initialPost={post} seedPosts={seedPosts} />;
 
   const title = l(post.title).trim() || (editMode ? "Brouillon" : "");
   const category = coercePostCategory(post);

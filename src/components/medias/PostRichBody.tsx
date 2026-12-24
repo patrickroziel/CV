@@ -102,17 +102,17 @@ function isEditorialPreview(item: InlinePostMedia | undefined, posts: Parameters
 
 const MEDIA_BLOCK = /<p>\s*\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]\s*<\/p>|\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]/g;
 
-export function PostRichBody({ html, inlineMedia, title, className, recommendation = false }: {
-  html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string; recommendation?: boolean;
+export function PostRichBody({ polish=false, html, inlineMedia, title, className, recommendation = false }: {
+  polish?: boolean; html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string; recommendation?: boolean;
 }) {
   const ui = useEditionCopy();
   const portfolio = useOptionalPortfolio();
   const posts = portfolio?.data.socialPosts ?? [];
-  const locale = portfolio?.locale ?? "fr";
+  const locale = polish ? "pl" : portfolio?.locale ?? "fr";
   const translate = portfolio?.l;
   const slotClass = (item: InlinePostMedia | undefined) =>
     isEditorialPreview(item, posts, locale, translate) ? "editorial-preview-slot min-w-0" : "min-w-0";
-  const embeds = inlineMediaForLocale(inlineMedia, portfolio?.locale ?? "fr");
+  const embeds = inlineMediaForLocale(inlineMedia, locale);
   const consumedImageIds = new Set(embeds.filter(isAliceInfographic).flatMap(item => aliceInfographicImageIds(item.id)));
   // Existing posts without inline media remain unchanged.
   if (!embeds.length && !recommendation) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
