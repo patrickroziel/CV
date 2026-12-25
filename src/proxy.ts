@@ -49,6 +49,12 @@ export function proxy(request: NextRequest) {
   const path = unprefix(current.pathname);
   if (!publicPage.test(path)) return NextResponse.next();
   const query = canonicalSiteLanguage(current.searchParams.get("lang"));
+  if (query === "pl" && path === "/notes/e40e042f-fcf5-4ff4-948f-5d1949891e8d") {
+    const next = current.clone();
+    next.pathname = "/pl" + path;
+    next.searchParams.delete("lang");
+    return NextResponse.redirect(next);
+  }
   const language = languageOfUrl(current.pathname, query);
   if (query === "fr" || query === "en-US" || /^\/en(?:\/|$)/.test(current.pathname)) {
     const next = new URL(languageUrl(path + current.search, language), current.origin);
