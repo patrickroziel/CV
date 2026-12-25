@@ -3,7 +3,7 @@ import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { displayImageUrl } from "@/lib/display-image";
+import { displayImageUrl, coverCandidates } from "@/lib/display-image";
 import { acquireCoverSlot, browserCanPlayCover, subscribeCoverSlots } from "@/lib/cover-motion";
 
 type Phase = "still" | "playing" | "paused" | "blocked";
@@ -25,8 +25,10 @@ export function CoverMotion({
   alt = "",
   mediaClassName = "",
   intent = "stage",
+  priority = true,
 }: {
   videoUrl: string;
+  priority?: boolean;
   posterUrl?: string | null;
   alt?: string;
   mediaClassName?: string;
@@ -157,7 +159,7 @@ export function CoverMotion({
     <div ref={rootRef} className="absolute inset-0" data-cover-motion={still ? "still" : phase}>
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt={ui(alt)} className={`absolute inset-0 h-full w-full object-cover object-center ${mediaClassName}`} />
+        <img src={poster} {...coverCandidates(posterUrl!, "100vw")} decoding="async" loading={priority ? "eager" : "lazy"} alt={ui(alt)} className={`absolute inset-0 h-full w-full object-cover object-center ${mediaClassName}`} />
       ) : null}
       {showVideo ? (
         <video

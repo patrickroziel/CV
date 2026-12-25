@@ -1,3 +1,4 @@
+import { feedPreview } from "@/lib/server/feed-preview";
 import {editionData} from "@/lib/server/english-data";
 import {editionRequest} from "@/lib/server/edition-request";
 import { NotesFeed } from "@/components/notes/NotesFeed";
@@ -16,7 +17,7 @@ export default async function NotesPage({ searchParams }: { searchParams?: Promi
   const posts=(await editionData(locale)).socialPosts.filter(p=>(p.universe==="air")===false);
   return (
     <main className="no-print relative z-10 min-h-screen pb-20 pt-24 sm:pt-28">
-      <NotesFeed key={initialCategory} seedPosts={posts} initialCategory={initialCategory} />
+      <NotesFeed key={initialCategory} seedPosts={posts.map(post => feedPreview(post, locale))} initialCategory={initialCategory} />
     </main>
   );
 }

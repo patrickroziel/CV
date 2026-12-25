@@ -1,5 +1,6 @@
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields, validateScopeCatalog } from "@/lib/server/scope-validation";
 import "server-only";
+import { cache } from "react";
 import {trackEnglishReviews} from "./english-review";
 import { validateExplanatoryNotes } from "@/lib/explanatory-notes";
 
@@ -78,9 +79,7 @@ const readCachedPublicSnapshot = unstable_cache(
 );
 
 /** Public pages share one cached snapshot. A save invalidates the tag immediately. */
-export async function readPublicPortfolio(): Promise<Snapshot> {
-  return readCachedPublicSnapshot();
-}
+export const readPublicPortfolio = cache(async (): Promise<Snapshot> => readCachedPublicSnapshot());
 
 /** The site content lives on Cloudflare R2. */
 export async function loadPortfolio(): Promise<LoadedPortfolio> {

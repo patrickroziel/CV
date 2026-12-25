@@ -86,11 +86,6 @@ export function Wallpaper() {
   const [alphaVisible, setAlphaVisible] = useState(false);
 
   useEffect(() => {
-    const image = new Image();
-    image.src = NOTES_BACKGROUND.url;
-  }, []);
-
-  useEffect(() => {
     if (!isHydrated) return;
     const list = normalizeBackgroundImages(
       data.backgroundImages,
@@ -171,7 +166,7 @@ export function Wallpaper() {
           src={displayImageUrl(img.url, 1920)}
           alt=""
           loading={opts.visible ? "eager" : "lazy"}
-          fetchPriority={opts.visible ? "high" : "low"}
+          fetchPriority="low"
           decoding="async"
           className={`${isAir ? "air-wallpaper-breathe" : "wallpaper-kenburns"} absolute inset-0 h-full w-full object-cover`}
           style={{ opacity: op, objectPosition: isAir ? "center 30%" : undefined }}

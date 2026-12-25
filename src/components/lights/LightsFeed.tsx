@@ -64,12 +64,23 @@ function FileStill({ src }: { src: string }) {
       try { video.currentTime = mark; } catch { /* the first frame stays */ }
     };
     video.addEventListener("loadeddata", seek, { once: true });
-    return () => video.removeEventListener("loadeddata", seek);
+    const load = () => { video.src = src; };
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer?.disconnect();
+        load();
+      }
+    }, { rootMargin: "400px" });
+    if (observer) observer.observe(video);
+    else load();
+    return () => {
+      observer?.disconnect();
+      video.removeEventListener("loadeddata", seek);
+    };
   }, [src]);
   return (
     <video
       ref={ref}
-      src={src}
       muted
       playsInline
       preload="auto"
@@ -148,11 +159,11 @@ function formatDate(iso: string, language:string) {
   return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onOpen: () => void }) {
+function MediaFace({ item, open, onOpen, priority }: { priority: boolean; item: LightCard; open: boolean; onOpen: () => void }) {
   const ui = useEditionCopy();
   if (item.kind === "words" || item.kind === "quote" || item.kind === "x") return null;
   if (item.kind === "instagram" && item.embed) {
-    return <iframe src={item.embed} title={ui(item.text || "Instagram")} className="absolute inset-0 h-full w-full bg-white" allow="encrypted-media" />;
+    return <iframe loading="lazy" src={item.embed} title={ui(item.text || "Instagram")} className="absolute inset-0 h-full w-full bg-white" allow="encrypted-media" />;
   }
   if (open && item.embed) {
     return (
@@ -173,6 +184,7 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={item.mediaUrl}
+        loading={priority ? "eager" : "lazy"} decoding="async"
         alt=""
         className={item.ratio === "original" ? "block h-auto w-full" : "absolute inset-0 h-full w-full object-contain"}
       />
@@ -183,7 +195,7 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
       <button type="button" onClick={onOpen} className="absolute inset-0" aria-label={ui("Lire la vidéo")}>
         {item.thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.thumb} alt="" className="h-full w-full object-contain" />
+          <img loading="lazy" decoding="async" src={item.thumb} alt="" className="h-full w-full object-contain" />
         ) : item.file && item.mediaUrl ? (
           <FileStill src={item.mediaUrl} />
         ) : (
@@ -523,7 +535,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
                   <XEmbed url={item.mediaUrl} className="rounded-none border-0" />
                 ) : face && (
                   <div className={`bg-black ${frameClass(item.kind, item.ratio)}`}>
-                    <MediaFace item={item} open={openId === item.id} onOpen={() => setOpenId(item.id)} />
+                    <MediaFace priority={index < 2} item={item} open={openId === item.id} onOpen={() => setOpenId(item.id)} />
                   </div>
                 )}
                 <div className="px-3.5 py-3">

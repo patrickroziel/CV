@@ -5,7 +5,6 @@ export default function NotesLayout({
 }) {
   return (
     <>
-      <link rel="preload" as="image" href="/notes-water-bg.png" fetchPriority="high" />
       {children}
     </>
   );

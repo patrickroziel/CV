@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import Link from "@/components/i18n/EditionLink";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { WallpaperEditor } from "@/components/background/WallpaperEditor";
+import dynamic from "next/dynamic";
+const WallpaperEditor = dynamic(() => import("@/components/background/WallpaperEditor").then(m => m.WallpaperEditor));
 import { UniverseSwitch, useUniverse } from "@/components/layout/UniverseSwitch";
 import { downloadPortfolioSnapshot } from "@/lib/storage";
 import { SiteTranslator } from "@/components/translation/SiteTranslator";
@@ -85,7 +86,7 @@ export function Header() {
         </div>
       </div>
 
-      <WallpaperEditor open={wallpaperOpen} onOpenChange={setWallpaperOpen} />
+      {editMode && <WallpaperEditor open={wallpaperOpen} onOpenChange={setWallpaperOpen} />}
     </header>
   );
 }

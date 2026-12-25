@@ -46,7 +46,7 @@ function ArticleCover({ sources, videoUrl }: { sources: string[]; videoUrl?: str
           <img
             src={displayImageUrl(src, 1200)}
             alt=""
-            loading="lazy"
+            loading="eager" fetchPriority="high"
             decoding="async"
             className="block h-full w-full object-cover object-center"
             onError={() => setIndex((current) => current + 1)}

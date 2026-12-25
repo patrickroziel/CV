@@ -3,17 +3,20 @@ import { ScopeHeader, ScopeNavigation } from "./ScopeNavigation";
 import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel, scopeRubricOf, scopeViewPath } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
+import { useFeedWindow } from "@/components/medias/useFeedWindow";
 import { useMemo, useState, Fragment } from "react";
 import { ArrowUpRight, FilePlus2, Pencil, Pin, Trash2 } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { SocialPostForm, type SocialPostFormValues } from "@/components/medias/SocialPostForm";
+import dynamic from "next/dynamic";
+import type { SocialPostFormValues } from "@/components/medias/SocialPostForm";
+const SocialPostForm = dynamic(() => import("@/components/medias/SocialPostForm").then(m => m.SocialPostForm));
 import { PostActions } from "@/components/medias/PostActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PublicationCardBody } from "@/components/medias/PublicationCardBody";
 import { getNoteSharePhoto } from "@/lib/notes-preview-image";
 import { coverMotionUrl } from "@/lib/cover-motion";
 import { isTeaserPost, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
-import { displayImageUrl } from "@/lib/display-image";
+import { displayImageUrl, coverCandidates } from "@/lib/display-image";
 import { isHeldMediaUrl } from "@/lib/blob-upload";
 import { WorkInProgress } from "@/components/media/WorkInProgress";
 import { CoverMotion } from "@/components/media/CoverMotion";
@@ -48,6 +51,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     return filtered.filter((post) => (post.tags ?? []).some((tag) => tag.trim().toLocaleLowerCase("fr") === key));
   }, [posts, activeTag, independentOnly]);
   const tags = useMemo(() => collectPostTags(posts), [posts]);
+  const feed = useFeedWindow(visiblePosts.length, editMode, JSON.stringify([independentOnly, activeTag, lang, view]));
   const pinnedPosts = useMemo(() => {
     return [...visiblePosts]
       .filter((post) => post.pinned)
@@ -59,7 +63,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
     else addSocialPost({...values,universe:"air",order:0},replacePinnedId);
     setCreateOpen(false); setEditing(null);
   };
-  return <div className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
+  return <div onClickCapture={feed.remember} className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
     <aside className="min-w-0 md:sticky md:top-[calc(var(--chrome-top)+0.75rem)] md:self-start">
       {!view&&<h1 className="sr-only">Scope</h1>}
       <ScopeNavigation catalog={catalog} locale={lang}/>
@@ -95,7 +99,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
       {editMode && <button onClick={()=>setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-sm text-white backdrop-blur-md"><FilePlus2 className="h-4 w-4"/>{ui("Nouvel article")}</button>}
     </div>
     {visiblePosts.length ? <div className="space-y-6">
-      {visiblePosts.map((post, index) => { const photo=post.coverSource === "wip" ? null : getNoteSharePhoto(post);const title=l(post.title)||"Sans titre";
+      {visiblePosts.slice(0, feed.size).map((post, index) => { const photo=post.coverSource === "wip" ? null : getNoteSharePhoto(post);const title=l(post.title)||"Sans titre";
         const teaser = isTeaserPost(post);
         const seriesLabel = scopeSeriesLabel(post, data.scopeCatalog, lang);
         const rubric = scopeRubricOf(post);
@@ -107,9 +111,9 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             {post.coverSource === "wip" ? (
               <WorkInProgress className="blob-wip--fill" />
             ) : coverMotionUrl(post) ? (
-              <CoverMotion videoUrl={coverMotionUrl(post)!} posterUrl={photo && !isHeldMediaUrl(photo) ? photo : null} mediaClassName="transition-transform duration-700 group-hover:scale-105" />
+              <CoverMotion priority={index === 0} videoUrl={coverMotionUrl(post)!} posterUrl={photo && !isHeldMediaUrl(photo) ? photo : null} mediaClassName="transition-transform duration-700 group-hover:scale-105" />
             ) : photo ? (
-              isHeldMediaUrl(photo) ? <WorkInProgress className="absolute inset-0" /> : <img src={displayImageUrl(photo, 1200)} alt={ui(title)} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              isHeldMediaUrl(photo) ? <WorkInProgress className="absolute inset-0" /> : <img src={displayImageUrl(photo, 1200)} alt={ui(title)} {...coverCandidates(photo, "(min-width: 1100px) 760px, (min-width: 768px) calc(100vw - 308px), 100vw")} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
             ) : <span className="flex h-full items-center justify-center text-7xl font-light text-white/15">{ui("Scope.")}</span>}
             <Link href={`/air/${post.id}`} className="absolute inset-0 z-[1]" aria-label={ui(title)} />
             <div className="pointer-events-none">
@@ -151,7 +155,8 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
         {!editMode && visiblePosts.length === 2 && index === 0 && <UniversesWidget current="air" />}
         </Fragment>;
       })}
-    </div> : <div className="air-surface rounded-2xl border p-10 text-center backdrop-blur-xl">
+    {feed.size < visiblePosts.length && <div ref={feed.end} className="relative !mt-0 h-0" />}
+          </div> : <div className="air-surface rounded-2xl border p-10 text-center backdrop-blur-xl">
       <p className="text-[10px] uppercase tracking-[.2em] text-white/50">{ui(activeTag ? "Sélection" : "À suivre")}</p>
       <h3 className="mt-3 text-xl text-white">{view && posts.length===0 ? copy.empty : ui(activeTag || independentOnly ? "Aucun article dans cette sélection." : "Les premiers articles prennent forme.")}</h3>
       {!view && !activeTag ? <p className="mt-3 text-sm text-white/70">{ui("Ici paraîtront mes décryptages, expériences et observations.")}</p> : null}

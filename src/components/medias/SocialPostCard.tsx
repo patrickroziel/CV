@@ -4,7 +4,7 @@ import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
-import { motion } from "framer-motion";
+
 import { BookOpen, EyeOff, FileDown, Pencil, Pin, Trash2 } from "lucide-react";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { Button } from "@/components/ui/button";
@@ -42,14 +42,9 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ?? (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.2) }}
-      className="min-w-0"
-    >
+    <article className="min-w-0">
       <GlassCard glow className={cn("min-w-0 overflow-hidden p-0 ring-1 ring-cyan-300/10", !post.visible && "opacity-70")}>
-        <PostCover post={post} />
+        <PostCover post={post} priority={index === 0} feed />
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
           <header className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -102,7 +97,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
 
           {teaser ? (
             <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p>
-          ) : description ? (
+          ) : description || isBook ? (
             <PublicationCardBody section="notes" post={post} html={description} title={title} indexOnly={isBook} />
           ) : null}
 
@@ -135,6 +130,6 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
           </div>}
         </div>
       </GlassCard>
-    </motion.article>
+    </article>
   );
 }

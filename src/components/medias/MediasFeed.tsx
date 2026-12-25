@@ -17,10 +17,9 @@ import {
 } from "@/components/ui/dialog";
 import { SocialPostCard } from "@/components/medias/SocialPostCard";
 import { MediasSearchBar } from "@/components/medias/MediasSearchBar";
-import {
-  SocialPostForm,
-  type SocialPostFormValues,
-} from "@/components/medias/SocialPostForm";
+import dynamic from "next/dynamic";
+import type { SocialPostFormValues } from "@/components/medias/SocialPostForm";
+const SocialPostForm = dynamic(() => import("@/components/medias/SocialPostForm").then(m => m.SocialPostForm));
 import {
   postMatchesKind,
   postMatchesQuery,

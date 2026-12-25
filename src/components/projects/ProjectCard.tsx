@@ -35,7 +35,7 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-30px" }}
       transition={{ duration: 0.4, delay: index * 0.06 }}

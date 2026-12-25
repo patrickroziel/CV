@@ -2,6 +2,7 @@
 import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
+import { useFeedWindow } from "@/components/medias/useFeedWindow";
 import { useMemo, useState, Fragment } from "react";
 import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
 import { BookOpen, ChevronDown, Eye, Library, List, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
@@ -9,10 +10,9 @@ import { AirTagTicker } from "@/components/air/AirTagTicker";
 import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SocialPostCard } from "@/components/medias/SocialPostCard";
-import {
-  SocialPostForm,
-  type SocialPostFormValues,
-} from "@/components/medias/SocialPostForm";
+import dynamic from "next/dynamic";
+import type { SocialPostFormValues } from "@/components/medias/SocialPostForm";
+const SocialPostForm = dynamic(() => import("@/components/medias/SocialPostForm").then(m => m.SocialPostForm));
 import {
   Dialog,
   DialogContent,
@@ -81,6 +81,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
     );
   }, [scopedPosts, activeTag]);
 
+  const feed = useFeedWindow(visiblePosts.length, editMode, JSON.stringify([scope, activeTag, language]));
   const pinnedPosts = useMemo(() => {
     return [...visiblePosts]
       .filter((post) => post.pinned)
@@ -112,7 +113,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
   };
 
   return (
-    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+    <div onClickCapture={feed.remember} className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
       <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
         {FILTERS.map(({ id, icon: Icon }) => {
           const active = id === scope;
@@ -193,7 +194,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
 
         {visiblePosts.length > 0 ? (
           <div className="space-y-5">
-            {visiblePosts.map((post, index) => (
+            {visiblePosts.slice(0, feed.size).map((post, index) => (
               <Fragment key={post.id}>
                 <SocialPostCard
                   post={post}
@@ -211,6 +212,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
                 />
               </Fragment>
             ))}
+          {feed.size < visiblePosts.length && <div ref={feed.end} className="relative !mt-0 h-0" />}
           </div>
         ) : (
           <div className="rounded-[1.6rem] border border-white/[0.08] bg-white/[0.025] p-8 text-center backdrop-blur-xl sm:p-12">

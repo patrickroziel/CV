@@ -225,7 +225,7 @@ export function HeroSection({
             <div className="relative z-10">
               {/* —— Photo (gauche) —— */}
               <motion.div
-                initial={{ opacity: 0, scale: 0.94 }}
+                initial={false}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="hidden"
@@ -258,7 +258,7 @@ export function HeroSection({
 
               {/* —— Infos (droite) —— */}
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: 0.55,
