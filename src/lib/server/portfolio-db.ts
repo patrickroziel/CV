@@ -14,7 +14,7 @@ import { BlobConflictError, readJsonBlob, readJsonBlobVersioned, writeJsonBlob }
 import { DEFAULT_PORTFOLIO } from "@/lib/defaults";
 import { mergeMissingLocales, type MaybeLocalized } from "@/lib/i18n-content";
 import type { PortfolioData, SocialPost } from "@/lib/types";
-import { validatePinChanges } from "@/lib/pinning";
+import { setPostPin, validatePinChanges } from "@/lib/pinning";
 
 type Snapshot = { data: PortfolioData | null; revision: number; savedAt: number; writeSeq: number };
 export type StoredContent = { revision: number; savedAt?: number; writeSeq?: number; data: PortfolioData; editorialReceipts?: Record<string, { requestHash: string; postId: string; version: string; backupId: string; revision: number }> };
@@ -163,6 +163,26 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
   await writeJsonBlob(CONTENT_KEY, { ...current?.value, revision: nextRevision, savedAt, writeSeq: nextSeq, data } satisfies StoredContent, { etag: current?.etag ?? null });
   invalidatePublicPortfolio();
   return { revision: nextRevision, writeSeq: nextSeq, stale: false };
+}
+
+/** A pin-only save does not transfer or normalize the entire document in the browser. */
+export async function savePortfolioPin(id: string, pinned: boolean, expectedPinned: boolean, replaceId?: string) {
+  if (process.env.VERCEL_ENV === "preview" && !process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/")) throw new ScopeValidationError("L’écriture en préproduction exige un espace de stockage isolé.");
+  const current = await readJsonBlobVersioned<StoredContent>(CONTENT_KEY);
+  if (!current?.value.data) throw new Error("Contenu indisponible.");
+  const before = current.value;
+  const posts = before.data.socialPosts;
+  const target = posts.find(post => post.id === id);
+  if (!target) throw new ScopeValidationError("Publication introuvable.");
+  if (Boolean(target.pinned) !== expectedPinned) throw new BlobConflictError();
+  const updated = setPostPin(posts, id, pinned, new Date().toISOString(), replaceId);
+  if (updated === posts) return { revision: before.revision, writeSeq: before.writeSeq ?? 0, stale: false };
+  const revision = safeRevision(before.revision) + 1;
+  const writeSeq = (before.writeSeq ?? 0) + 1;
+  await writeJsonBlob("editorial-backup-manual-" + before.revision, before);
+  await writeJsonBlob(CONTENT_KEY, { ...before, data: { ...before.data, socialPosts: updated }, revision, writeSeq, savedAt: Date.now() } satisfies StoredContent, { etag: current.etag });
+  invalidatePublicPortfolio();
+  return { revision, writeSeq, stale: false };
 }
 
 export function publicPortfolio(data: PortfolioData): PortfolioData {
