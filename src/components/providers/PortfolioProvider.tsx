@@ -177,6 +177,7 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
           if (cancelled) return;
           const normalized = {
             ...result.data,
+            version: DATA_VERSION,
             ghostPages: normalizeGhostPages(result.data.ghostPages),
             lightNotes: normalizeLightNotes(result.data.lightNotes),
           };
@@ -367,11 +368,15 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
       setData((prev) => {
         const resolved = typeof next === "function" ? next(prev) : next;
         const withVersion = { ...resolved, version: DATA_VERSION };
-        try {
-          savePortfolio(withVersion);
-          if (toastMsg && !cloudModeRef.current) showToast(toastMsg);
-        } catch {
-          showToast("Quota de stockage dépassé — image trop lourde ?");
+        // Cloud edits are persisted by the revision-checked server queue.
+        // Do not duplicate the entire private portfolio in limited localStorage.
+        if (!cloudModeRef.current) {
+          try {
+            savePortfolio(withVersion);
+            if (toastMsg) showToast(toastMsg);
+          } catch {
+            showToast("Quota de stockage dépassé — image trop lourde ?");
+          }
         }
         return withVersion;
       });
