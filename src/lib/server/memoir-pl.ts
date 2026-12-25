@@ -67,8 +67,8 @@ export async function approvedPolish(post?: SocialPost) {
     const a=media.find(m=>m.id===fr[i]), b=media.find(m=>m.id===id);
     if (!a || !b || a.type!==b.type) return true;
     if (a.type === "image" && b.type === "image") {
-      // A shared image can carry its translated caption in the chapter body.
-      if (id === fr[i] && !b.locale && !b.caption) return false;
+      // Shared images may have a localized caption or a caption in the body.
+      if (id === fr[i] && !b.locale && (!b.caption || field(b.caption))) return false;
       return a.url !== b.url || b.locale !== "pl" || (!!a.caption && !b.caption);
     }
     return id!==fr[i];
