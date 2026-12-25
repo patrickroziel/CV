@@ -13,8 +13,9 @@ const labels = {
   es: ["Notas explicativas", "Volver al texto", "Fuente oficial"],
 } as const;
 
-export function ExplanatoryNotes({post, body}: {post:SocialPost;body:string}) {
-  const {locale} = usePortfolio();
+export function ExplanatoryNotes({polish=false,post, body}: {polish?:boolean;post:SocialPost;body:string}) {
+  const {locale: siteLocale} = usePortfolio();
+  const locale = polish ? "pl" : siteLocale;
   if (post.contentHidden) return null;
   const notes = orderedNotes(body, post.explanatoryNotes?.[locale] ?? []);
   if (!notes.length) return null;
