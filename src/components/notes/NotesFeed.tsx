@@ -110,7 +110,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
 
   return (
     <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
-      <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0">
+      <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
         {FILTERS.map(({ id, icon: Icon }) => {
           const active = id === scope;
           return <button key={id} type="button" aria-pressed={active}
