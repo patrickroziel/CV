@@ -40,10 +40,11 @@ function formatDate(iso: string, language:string) {
   });
 }
 
-export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+export function BookReader({ polish = false, polishAvailable = false, id, initialPost = null, seedPosts = [] }: { polish?: boolean; polishAvailable?: boolean; id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
-  const { data, editMode, l, isHydrated, locale } = usePortfolio();
+  const { data, editMode, l, isHydrated, locale: siteLocale } = usePortfolio();
+  const locale = polish ? "pl" : siteLocale;
 
   const books = useMemo(
     () => sortBookPosts(data.socialPosts ?? []).filter((post) => editMode || post.visible !== false),
@@ -51,7 +52,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
   );
   const index = books.findIndex((post) => post.id === id);
   const stored = index >= 0 ? books[index] : null;
-  const post = editMode ? stored : (initialPost ?? stored);
+  const post = polish ? initialPost : editMode ? stored : (initialPost ?? stored);
 
   if (!post && !isHydrated && !initialPost) {
     return <div className="mx-auto h-40 max-w-3xl animate-pulse rounded-3xl border border-white/5 bg-white/[0.025]" />;
@@ -69,9 +70,10 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
     );
   }
 
-  const title = l(post.title).trim() || (editMode && !post.visible ? "Brouillon sans titre" : "");
-  const subtitle = post.subtitle ? l(post.subtitle) : "";
-  const body = l(post.description);
+  const read = (field: SocialPost["title"]) => polish ? (typeof field === "object" ? field?.pl ?? "" : "") : l(field);
+  const title = read(post.title).trim() || (editMode && !post.visible ? "Brouillon sans titre" : "");
+  const subtitle = post.subtitle ? read(post.subtitle) : "";
+  const body = read(post.description);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
   const article = prepareArticleParts(teaser ? "" : withNoteCalls(body, post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
@@ -93,12 +95,18 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
 
         <div className="min-w-0 p-4 sm:p-8 md:p-10">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] tracking-[0.04em] text-cyan-100/50">
-            <span>{ui("Livre")}</span>
+            <span>{polish ? "Książka" : ui("Livre")}</span>
             <span aria-hidden>·</span>
-            <time dateTime={post.date}>{ui(formatDate(post.date,language))}</time>
+            <time dateTime={post.date}>{polish ? new Date(post.date).toLocaleDateString("pl-PL",{dateStyle:"long"}) : ui(formatDate(post.date,language))}</time>
             {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
           </div>
 
+          {(polish || polishAvailable) && <nav aria-label="Français / English / Polski" className="mt-4 flex flex-wrap gap-4 text-sm text-cyan-100">
+            {([["fr","Français"],["en","English"],["pl","Polski"]] as const).map(([code,label]) =>
+              <a key={code} hrefLang={code} lang={code} aria-current={code===locale?"page":undefined}
+                 className={code===locale?"font-semibold underline":"hover:underline"}
+                 href={`${code==="en"?"":"/"+code}/notes/${id}`}>{label}</a>)}
+          </nav>}
           <h1 id={`note-title-${post.id}`} className="entry-title mt-4 max-w-full break-words">
             {ui(title)}
           </h1>
@@ -114,10 +122,10 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
               {post.tags.map((tag) => (
                 <Link
                   key={tag}
-                  href="/notes"
+                  href={polish ? "/pl/notes/"+id : "/notes"}
                   className="max-w-full break-words rounded-full border border-cyan-300/15 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-50/80"
                 >
-                  {ui(tag)}
+                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Książka","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui(tag)}
                 </Link>
               ))}
             </div>
@@ -136,7 +144,7 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
               <FeaturedMedia media={post.featuredEmbed ?? (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null)} title={ui(title)} />
             </div>
           )}
-          <PostRichBody
+          <PostRichBody polish={polish}
             html={article.html}
             inlineMedia={post.inlineMedia}
             title={ui(title)}
@@ -164,9 +172,9 @@ export function BookReader({ id, initialPost = null, seedPosts = [] }: { id: str
           </div>
         </div>
       </article>
-      {!teaser && <ExplanatoryNotes post={post} body={body} />}
+      {!teaser && <ExplanatoryNotes polish={polish} post={post} body={body} />}
       </div>
-      <NotesBottomNav post={post} seedPosts={seedPosts} />
+      {polish ? <nav className="my-10 flex flex-wrap gap-4 text-sm text-cyan-100" aria-label="Spis treści książki"><a href="/pl/notes/883f3417-e81c-4909-8754-9a996b94cb43" aria-current={id==="883f3417-e81c-4909-8754-9a996b94cb43"?"page":undefined}>Przedmowa</a><a href="/pl/notes/4d8afaca-a15f-4dd7-b5b8-61f4dcda3447" aria-current={id==="4d8afaca-a15f-4dd7-b5b8-61f4dcda3447"?"page":undefined}>Prolog</a><a href="/pl/notes/b68c0fb8-7587-4590-b273-6e8dde141bdd" aria-current={id==="b68c0fb8-7587-4590-b273-6e8dde141bdd"?"page":undefined}>Rozdział 0</a><a href="/pl/notes/bd82da90-a940-4a0b-ae6e-9203b124b6fd" aria-current={id==="bd82da90-a940-4a0b-ae6e-9203b124b6fd"?"page":undefined}>Rozdział 1</a><a href="/pl/notes/876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c" aria-current={id==="876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c"?"page":undefined}>Rozdział 2</a><a href="/pl/notes/fc80bdec-655d-423d-928d-33c674cab38e" aria-current={id==="fc80bdec-655d-423d-928d-33c674cab38e"?"page":undefined}>Rozdział 3</a><a href="/pl/notes/5248200a-a477-48cf-8fed-475fa4f04bce" aria-current={id==="5248200a-a477-48cf-8fed-475fa4f04bce"?"page":undefined}>Rozdział 4</a></nav> : <NotesBottomNav post={post} seedPosts={seedPosts} />}
     </div>
   );
 }

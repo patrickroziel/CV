@@ -44,7 +44,7 @@ export default async function RootLayout({
   const initialData = navigationData(data);
   const revisions = (language==="en-US" || language==="fr") ? await cardRevisions(path,locale) : {};
   return (
-    <html lang={locale} className="dark" data-universe={universeFromPath(path)}>
+    <html lang={path.startsWith("/pl/notes/")?"pl":locale} className="dark" data-universe={universeFromPath(path)}>
       <body
         className={`${workSans.variable} ${geistMono.variable} min-h-screen bg-zinc-950 text-zinc-50 antialiased`}
       >
