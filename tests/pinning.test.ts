@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PIN_LIMIT, PinQuotaError, pinGroup, pinnedInGroup, replacePin, validatePinChanges } from "../src/lib/pinning";
+import { PIN_LIMIT, PinQuotaError, pinGroup, pinnedInGroup, replacePin, setPostPin, validatePinChanges } from "../src/lib/pinning";
 import type { SocialPost } from "../src/lib/types";
 
 const post = (id: string, category = "Essais", universe: "notes" | "air" = "notes", pinned = false, rubricId?: string): SocialPost =>
@@ -46,4 +46,21 @@ test("All can show more than six unique pins before chronological non-pins", () 
   const feed = [...all.filter(x => x.pinned), ...[...all, ordinary].filter(x => !x.pinned)];
   assert.equal(feed.length, 9);
   assert.equal(new Set(feed.map(x => x.id)).size, feed.length);
+});
+
+test("pin-only update atomically replaces chapter 2 with chapter 6, preserving chapter 4 and content", () => {
+  const two = { ...post("chapter-2", "Livre", "notes", true), pinnedAt: "old", description: { fr: "Texte", en: "Text" } };
+  const four = { ...post("chapter-4", "Livre", "notes", true), pinnedAt: "old2" };
+  const six = { ...post("chapter-6", "Livre"), description: { fr: "Six", en: "Six" } };
+  const unrelated = post("essay", "Essais", "notes", true);
+  const before = [two, four, six, unrelated];
+  assert.throws(() => setPostPin(before, six.id, true, "new"), PinQuotaError);
+  const after = setPostPin(before, six.id, true, "new", two.id);
+  assert.deepEqual(after, [{ ...two, pinned: false, pinnedAt: null }, four, { ...six, pinned: true, pinnedAt: "new" }, unrelated]);
+  assert.equal(after[1], four);
+  assert.equal(after[3], unrelated);
+  assert.deepEqual(setPostPin(after, six.id, false, "later")[2], { ...six, pinned: false, pinnedAt: null });
+  assert.throws(() => setPostPin(before, six.id, true, "new", unrelated.id), PinQuotaError);
+  assert.throws(() => setPostPin(before, two.id, false, "new", four.id), PinQuotaError);
+  assert.equal(setPostPin(before, two.id, true, "new"), before);
 });

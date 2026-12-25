@@ -43,3 +43,13 @@ export function replacePin(posts: SocialPost[], post: SocialPost, replaceId?: st
   validatePinChanges(posts, next.some(item => item.id === post.id) ? next.map(item => item.id === post.id ? post : item) : [...next, post]);
   return next;
 }
+
+/** Set only pin metadata, preserving every other publication field. */
+export function setPostPin(posts: SocialPost[], id: string, pinned: boolean, pinnedAt: string, replaceId?: string): SocialPost[] {
+  const current = posts.find(item => item.id === id);
+  if (!current) throw new Error("Publication introuvable.");
+  if ((!pinned || Boolean(current.pinned) === pinned) && replaceId) throw new PinQuotaError(pinGroup(current));
+  if (Boolean(current.pinned) === pinned) return posts;
+  const target: SocialPost = { ...current, pinned, pinnedAt: pinned ? pinnedAt : null };
+  return replacePin(posts, target, replaceId).map(item => item.id === id ? target : item);
+}
