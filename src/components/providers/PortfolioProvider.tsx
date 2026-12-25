@@ -1,5 +1,6 @@
 "use client";
 import { PinQuotaError, replacePin, validatePinChanges } from "@/lib/pinning";
+import { pinOnlyChanges } from "@/lib/pin-save";
 
 import React, {
   createContext,
@@ -176,6 +177,7 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
           if (cancelled) return;
           const normalized = {
             ...result.data,
+            version: DATA_VERSION,
             ghostPages: normalizeGhostPages(result.data.ghostPages),
             lightNotes: normalizeLightNotes(result.data.lightNotes),
           };
@@ -242,11 +244,12 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
       const writeSeq = cloudSync.current.writeSeq + 1;
       cloudSync.current.writeSeq = writeSeq;
       setCloudStatus("saving");
+      const changes = pinOnlyChanges(cloudSync.current.saved, serialized);
       const send = () => fetch("/api/backoffice/content", {
-        method: "PUT",
+        method: changes ? "PATCH" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          data: JSON.parse(serialized) as PortfolioData,
+          ...(changes ? { changes } : { data: JSON.parse(serialized) as PortfolioData }),
           expectedRevision: cloudSync.current.revision,
           writeSeq,
         }),
@@ -295,11 +298,12 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
       if (serialized === cloudSync.current.saved) return;
       const writeSeq = cloudSync.current.writeSeq + 1;
       cloudSync.current.writeSeq = writeSeq;
+      const changes = pinOnlyChanges(cloudSync.current.saved, serialized);
       void fetch("/api/backoffice/content", {
-        method: "PUT",
+        method: changes ? "PATCH" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          data: dataRef.current,
+          ...(changes ? { changes } : { data: dataRef.current }),
           expectedRevision: cloudSync.current.revision,
           writeSeq,
         }),
@@ -364,11 +368,15 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
       setData((prev) => {
         const resolved = typeof next === "function" ? next(prev) : next;
         const withVersion = { ...resolved, version: DATA_VERSION };
-        try {
-          savePortfolio(withVersion);
-          if (toastMsg && !cloudModeRef.current) showToast(toastMsg);
-        } catch {
-          showToast("Quota de stockage dépassé — image trop lourde ?");
+        // Cloud edits are persisted by the revision-checked server queue.
+        // Do not duplicate the entire private portfolio in limited localStorage.
+        if (!cloudModeRef.current) {
+          try {
+            savePortfolio(withVersion);
+            if (toastMsg) showToast(toastMsg);
+          } catch {
+            showToast("Quota de stockage dépassé — image trop lourde ?");
+          }
         }
         return withVersion;
       });
