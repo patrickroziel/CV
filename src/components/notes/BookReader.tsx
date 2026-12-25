@@ -115,7 +115,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
               {ui(subtitle)}
             </p>
           ) : null}
-          {!teaser ? <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={subtitle} /> : null}
+          {!teaser ? <ReadingTitle book polish={polish} tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={subtitle} /> : null}
 
           {post.tags?.length ? (
             <div className="mt-5 flex min-w-0 flex-wrap gap-1.5">
@@ -134,7 +134,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
           <div className="my-7 h-px bg-white/[0.07] sm:my-9" />
 
           <div id={bodyId}>
-          {!teaser ? <ArticlePartNav parts={article.parts} tone="notes" /> : null}
+          {!teaser ? <ArticlePartNav book polish={polish} parts={article.parts} tone="notes" /> : null}
           {teaser ? (
             <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p>
           ) : (

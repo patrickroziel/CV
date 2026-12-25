@@ -1,4 +1,5 @@
 "use client";
+import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useMemo, useState, Fragment } from "react";
@@ -86,13 +87,15 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
       .sort((a, b) => (b.pinnedAt || "").localeCompare(a.pinnedAt || ""))
   }, [visiblePosts]);
 
+  const indexLabel = scope === "Livre" ? chapterNavigation(language).list : (language === "en-US" ? "Article list" : "Liste des articles");
   const articleIndex = useMemo(() => {
     const collator = new Intl.Collator(language === "en-US" ? "en" : "fr", { sensitivity: "base", numeric: true });
-    return scopedPosts.filter((post) => post.visible !== false).map((post) => ({
+    const entries = scopedPosts.filter((post) => post.visible !== false).map((post) => ({
       id: post.id,
       title: ui(l(post.title).trim() || "Sans titre"),
-    })).sort((a, b) => collator.compare(a.title, b.title));
-  }, [scopedPosts, language, l, ui]);
+    }));
+    return scope === "Livre" ? entries : entries.sort((a, b) => collator.compare(a.title, b.title));
+  }, [scopedPosts, scope, language, l, ui]);
 
   const count = (filter: Scope) => posts.filter((post) => categoryOf(post) === filter).length;
 
@@ -127,8 +130,8 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
       <section className="mx-auto w-full min-w-0 max-w-[760px]">
         {articleIndex.length > 0 ? (
           <details key={scope} className="card-section-index mb-3" data-section-tone="notes">
-            <summary><span><List size={14} aria-hidden /></span>{language === "en-US" ? "Article list" : "Liste des articles"} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
-            <nav aria-label={language === "en-US" ? "Article list" : "Liste des articles"} className="max-h-64 overflow-y-auto overscroll-contain">
+            <summary><span><List size={14} aria-hidden /></span>{indexLabel} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
+            <nav aria-label={indexLabel} className="max-h-64 overflow-y-auto overscroll-contain">
               {articleIndex.map(({ id, title }) => <Link key={id} href={`/notes/${id}`} className="block rounded-md px-2 py-1.5 text-sm leading-snug text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">{title}</Link>)}
             </nav>
           </details>
@@ -190,7 +193,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
 
         {visiblePosts.length > 0 ? (
           <div className="space-y-5">
-            {visiblePosts.filter(post => !post.pinned).map((post, index) => (
+            {visiblePosts.map((post, index) => (
               <Fragment key={post.id}>
                 <SocialPostCard
                   post={post}

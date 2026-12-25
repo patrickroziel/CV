@@ -1,4 +1,5 @@
 "use client";
+import { chapterNavigation } from "@/lib/chapter-navigation";
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
@@ -121,7 +122,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
 
           {onCategoryClick ? <div className="scope-card-footer notes-card-footer border-t border-white/10 pt-3">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
-            <nav aria-label={language === "en-US" ? "Article classification" : "Classement de l’article"} className="scope-card-classification">
+            <nav aria-label={isBook ? chapterNavigation(language).classification : language === "en-US" ? "Article classification" : "Classement de l’article"} className="scope-card-classification">
               <button type="button" className="scope-card-category" onClick={onCategoryClick}>{ui(category)}</button>
               {isBook && title && <button type="button" className="scope-card-series" onClick={onCategoryClick}>{ui(title)}</button>}
             </nav>

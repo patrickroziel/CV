@@ -38,6 +38,6 @@ export function PublicationCardBody({ section, post, html, title, indexOnly = fa
             {ui(" Lire plus... ")}
           </button>}
     </div>}
-    <CardPartNav parts={article.parts} tone={section} path={path} />
+    <CardPartNav parts={article.parts} tone={section} path={path} book={indexOnly} />
   </div>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { chapterNavigation } from "@/lib/chapter-navigation";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,7 +8,7 @@ import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
 import type { ArticleSection } from "@/lib/article-parts";
 
 type Section = "air" | "notes";
-type NavProps = { parts: ArticleSection[]; tone: Section };
+type NavProps = { parts: ArticleSection[]; tone: Section; book?: boolean; polish?: boolean };
 
 function SectionLabel({ part, compact = false }: { part: ArticleSection; compact?: boolean }) {
   return <>
@@ -16,10 +17,11 @@ function SectionLabel({ part, compact = false }: { part: ArticleSection; compact
   </>;
 }
 
-export function CardPartNav({ parts, tone, path }: NavProps & { path: string }) {
-  const english = useEditionLanguage() === "en-US";
+export function CardPartNav({ parts, tone, path, book }: NavProps & { path: string }) {
+  const language = useEditionLanguage();
+  const english = language === "en-US";
   if (!parts.length) return null;
-  const label = english ? "Article sections" : "Sous-parties de l’article";
+  const label = book ? chapterNavigation(language).sections : english ? "Article sections" : "Sous-parties de l’article";
   return <details className="card-section-index" data-section-tone={tone}>
     <summary><ChevronDown size={14} aria-hidden />{label} ({parts.length})</summary>
     <nav className="article-section-nav" aria-label={label}>
@@ -30,8 +32,9 @@ export function CardPartNav({ parts, tone, path }: NavProps & { path: string }) 
   </details>;
 }
 
-export function ArticlePartNav({ parts, tone, current, topAnchor }: NavProps & { current?: string | null; topAnchor?: string }) {
-  const english = useEditionLanguage() === "en-US";
+export function ArticlePartNav({ parts, tone, current, topAnchor, book, polish }: NavProps & { current?: string | null; topAnchor?: string }) {
+  const language = useEditionLanguage();
+  const english = language === "en-US";
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!topAnchor || !current || !nav.current) return;
@@ -42,9 +45,10 @@ export function ArticlePartNav({ parts, tone, current, topAnchor }: NavProps & {
     if (delta) nav.current.scrollBy({ left: delta, behavior: "instant" });
   }, [topAnchor, current]);
   if (!parts.length) return null;
-  const top = english ? "Back to the article title" : "Revenir au titre de l’article";
+  const chapter = book ? chapterNavigation(polish ? "pl" : language) : undefined;
+  const top = chapter?.top ?? (english ? "Back to the article title" : "Revenir au titre de l’article");
   return <nav ref={nav} className="article-section-nav" data-section-tone={tone}
-    aria-label={english ? "Article sections" : "Sous-parties de l’article"}>
+    aria-label={chapter?.sections ?? (english ? "Article sections" : "Sous-parties de l’article")}>
     {topAnchor && <a className="section-link section-up" href={`#${topAnchor}`} aria-label={top} title={top}>
       <ArrowUp size={17} aria-hidden />
     </a>}
@@ -55,8 +59,8 @@ export function ArticlePartNav({ parts, tone, current, topAnchor }: NavProps & {
   </nav>;
 }
 
-export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "air" }: {
-  anchorId: string; title: string; subtitle?: string; parts: ArticleSection[]; tone?: Section;
+export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "air", book, polish }: {
+  anchorId: string; title: string; subtitle?: string; parts: ArticleSection[]; tone?: Section; book?: boolean; polish?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const [active, setActive] = useState<string | null>(null);
@@ -100,7 +104,7 @@ export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "ai
       <div className="reading-pill">
         <p className="reading-title-main">{title}</p>
         {subtitle.trim() ? <p className="reading-title-sub">{subtitle.trim()}</p> : null}
-        <ArticlePartNav parts={parts} tone={tone} current={active} topAnchor={anchorId} />
+        <ArticlePartNav book={book} polish={polish} parts={parts} tone={tone} current={active} topAnchor={anchorId} />
       </div>
     </div>,
     document.body,
