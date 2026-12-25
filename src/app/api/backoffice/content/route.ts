@@ -3,7 +3,7 @@ import {queueEnglish} from "@/lib/server/english-jobs";
 import { NextResponse } from "next/server";
 import type { PortfolioData } from "@/lib/types";
 import { isBackofficeAdmin, validateOrigin } from "@/lib/server/backoffice-auth";
-import { loadPortfolio, savePortfolio } from "@/lib/server/portfolio-db";
+import { loadPortfolio, savePortfolio, savePortfolioPin } from "@/lib/server/portfolio-db";
 import { BlobConflictError } from "@/lib/server/json-blob";
 import { PinQuotaError } from "@/lib/pinning";
 
@@ -62,5 +62,27 @@ export async function PUT(request: Request) {
     const message = error instanceof Error ? error.message : "Sauvegarde impossible.";
     console.error("portfolio save error", message);
     return NextResponse.json({ error: message }, { status: 503, headers });
+  }
+}
+
+/** Pin/unpin or replace a pin atomically without sending the full site content. */
+export async function PATCH(request: Request) {
+  if (!(await isBackofficeAdmin())) return NextResponse.json({ error: "Accès refusé." }, { status: 401, headers });
+  if (!validateOrigin(request)) return NextResponse.json({ error: "Origine interdite." }, { status: 403, headers });
+  if (Number(request.headers.get("content-length") ?? 0) > 2048) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413, headers });
+  let id: string, pinned: boolean, expectedPinned: boolean, replaceId: string | undefined;
+  try {
+    const body = await request.text();
+    if (body.length > 2048) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413, headers });
+    const parsed = JSON.parse(body);
+    if (!parsed || typeof parsed.id !== "string" || !parsed.id || parsed.id.length > 120 || typeof parsed.pinned !== "boolean" || typeof parsed.expectedPinned !== "boolean" || (parsed.replaceId !== undefined && (typeof parsed.replaceId !== "string" || !parsed.replaceId || parsed.replaceId.length > 120))) throw new Error("invalid");
+    ({ id, pinned, expectedPinned, replaceId } = parsed);
+  } catch { return NextResponse.json({ error: "Épinglage invalide." }, { status: 400, headers }); }
+  try {
+    return NextResponse.json(await savePortfolioPin(id, pinned, expectedPinned, replaceId), { headers });
+  } catch (error) {
+    if (error instanceof PinQuotaError || error instanceof ScopeValidationError) return NextResponse.json({ error: error.message }, { status: 422, headers });
+    if (error instanceof BlobConflictError) return NextResponse.json({ error: "Les épinglages ont changé. Recharge la page." }, { status: 409, headers });
+    return NextResponse.json({ error: "Épinglage impossible." }, { status: 503, headers });
   }
 }
