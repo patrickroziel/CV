@@ -195,12 +195,38 @@ export function SocialPostForm({
   const [episode, setEpisode] = useState(initial?.episode?.trim() ?? "");
   const [noticesHidden, setNoticesHidden] = useState(initial?.noticesHidden === true);
   const [pinned, setPinned] = useState(initial?.pinned === true);
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinReplacementId, setPinReplacementId] = useState("");
+  const [pinSaveError, setPinSaveError] = useState("");
   const [noticeIntro, setNoticeIntro] = useState<LocalizedString>(noticeEditorValue(initial?.noticeIntro, AIR_NOTICE_INTRO));
   const [noticeReply, setNoticeReply] = useState<LocalizedString>(noticeEditorValue(initial?.noticeReply, AIR_NOTICE_REPLY));
   const [bookNotice, setBookNotice] = useState<LocalizedString>(noticeEditorValue(initial?.noticeIntro, BOOK_NOTICE));
   const noticesTouched = useRef(false);
   const bookNoticeTouched = useRef(false);
-  const { data: portfolioData, renameAirSeries } = usePortfolio();
+  const { data: portfolioData, renameAirSeries, cloudStatus } = usePortfolio();
+  const pinChanged = Boolean(initial?.id) && pinned !== Boolean(initial?.pinned);
+  const pinCandidates = initial?.id ? pinnedInGroup(portfolioData.socialPosts ?? [], initial as SocialPost).filter(post => post.id !== initial.id) : [];
+  const pinNeedsReplacement = pinned && pinChanged && pinCandidates.length >= PIN_LIMIT;
+  const saveOnlyPin = async () => {
+    if (!initial?.id || !pinChanged || pinSaving) return;
+    if (cloudStatus !== "saved") { setPinSaveError("Recharge la page après avoir vérifié tes autres modifications, puis réessaie."); return; }
+    if (pinNeedsReplacement && !pinCandidates.some(post => post.id === pinReplacementId)) { setPinSaveError("Choisis la publication à remplacer."); return; }
+    setPinSaving(true);
+    setPinSaveError("");
+    try {
+      const response = await fetch("/api/backoffice/content", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: initial.id, pinned, expectedPinned: Boolean(initial.pinned), ...(pinNeedsReplacement ? { replaceId: pinReplacementId } : {}) }),
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.revision !== "number") throw new Error(result.error || "Épinglage impossible.");
+      window.location.reload();
+    } catch (error) {
+      setPinSaveError(error instanceof Error ? error.message : "Épinglage impossible.");
+      setPinSaving(false);
+    }
+  };
   useEffect(() => {
     if (universe !== "air" || initial || noticesTouched.current) return;
     const posts = (portfolioData.socialPosts ?? []).filter((post) => post.universe === "air");
@@ -914,7 +940,24 @@ export function SocialPostForm({
         <span className="block font-medium">{pinned ? (universe === "air" ? "Épinglé dans Scope" : "Épinglé sur l’accueil") : (universe === "air" ? "Épingler dans Scope" : "Épingler sur l’accueil")}</span>
         <span className="mt-0.5 block text-xs font-normal text-zinc-400">{pinnedInGroup(portfolioData.socialPosts ?? [], { ...initial, universe, category, rubricId: placement.rubricId, id: initial?.id ?? "new", order: 0 } as SocialPost).length}/{PIN_LIMIT} dans cette catégorie, avec leur visuel et leur titre.</span>
       </button>
-
+      {pinChanged && cloudStatus !== "local" && (
+        <div className="grid gap-2 rounded-xl border border-cyan-100/20 p-3 text-sm">
+          {pinNeedsReplacement && (
+            <label className="grid gap-1">
+              Publication à désépingler
+              <select value={pinReplacementId} onChange={event => setPinReplacementId(event.target.value)} className="h-10 w-full rounded-lg border border-white/15 bg-slate-950 px-2 text-white">
+                <option value="">Choisir une publication</option>
+                {pinCandidates.map(post => <option key={post.id} value={post.id}>{getL(post.title, "fr")}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" disabled={pinSaving || (pinNeedsReplacement && !pinReplacementId)} onClick={() => void saveOnlyPin()} className="w-fit rounded-xl border border-cyan-100/30 bg-cyan-100/10 px-3 py-2 text-cyan-50 disabled:opacity-50">
+            {pinSaving ? "Enregistrement…" : "Enregistrer uniquement l’épinglage"}
+          </button>
+          <p className="text-xs text-zinc-400">Ne modifie pas le texte ni les médias. La page est rechargée ; les autres modifications non enregistrées de ce formulaire seront perdues.</p>
+          {pinSaveError && <p role="alert" className="text-xs text-red-300">{pinSaveError}</p>}
+        </div>
+      )}
 
       {universe === "air" && (
         <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
