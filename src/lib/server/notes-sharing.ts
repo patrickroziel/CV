@@ -43,10 +43,11 @@ export const listPublicLightIds = cache(async function listPublicLightIds(): Pro
   }
 });
 
+const publicPostIndex = cache(async () => new Map((await listPublicPosts()).map(post => [post.id, post])));
+
 export async function getPublicNote(id: string): Promise<SocialPost | null> {
   if (!isPostId(id)) return null;
-  const posts = await listPublicPosts();
-  return posts.find((post) => post.id === id) ?? null;
+  return (await publicPostIndex()).get(id) ?? null;
 }
 
 function validPublicImage(url: unknown): string | null {

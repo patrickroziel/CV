@@ -3,7 +3,7 @@ import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useFeedWindow } from "@/components/medias/useFeedWindow";
-import { useMemo, useState, Fragment } from "react";
+import { useLayoutEffect, useMemo, useState, Fragment } from "react";
 import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
 import { BookOpen, ChevronDown, Eye, Library, List, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
@@ -59,6 +59,14 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const saved = history.state?.feedWindow;
+    if (saved?.url !== location.href || typeof saved.key !== "string") return;
+    const [selection, tag] = JSON.parse(saved.key);
+    if (NOTES_CATEGORIES.includes(selection)) setScope(selection);
+    if (typeof tag === "string") setActiveTag(tag);
+  }, []);
 
   const posts = useMemo(() => {
     const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);

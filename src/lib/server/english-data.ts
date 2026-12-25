@@ -54,7 +54,7 @@ export async function editionData(locale:NativeLocale) {
 export function navigationData(data: PortfolioData): PortfolioData {
   // The reader receives its whole article separately. Keep the shared shell light.
   return { ...data, socialPosts: data.socialPosts.map((post: EnglishPost) => ({
-    ...post, description: firstPostLines(getL(post.description)).join(" "),
+    ...post, explanatoryNotes: undefined, englishSources: undefined, description: firstPostLines(getL(post.description)).join(" "),
     inlineMedia: post.inlineMedia?.map(m => m.type === "text" ? { ...m, body: "" } : m),
   })) };
 }

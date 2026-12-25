@@ -4,7 +4,7 @@ import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
 import { useFeedWindow } from "@/components/medias/useFeedWindow";
-import { useMemo, useState, Fragment } from "react";
+import { useLayoutEffect, useMemo, useState, Fragment } from "react";
 import { ArrowUpRight, FilePlus2, Pencil, Pin, Trash2 } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import dynamic from "next/dynamic";
@@ -38,6 +38,14 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
   const lang=locale==="en"?"en":"fr";
   const copy=scopeCopy[lang];
   const catalog=getScopeCatalog(data.scopeCatalog);
+  useLayoutEffect(() => {
+    const saved = history.state?.feedWindow;
+    if (saved?.url !== location.href || typeof saved.key !== "string") return;
+    const [selection, tag] = JSON.parse(saved.key);
+    if (typeof selection === "boolean") setIndependentOnly(selection);
+    if (typeof tag === "string") setActiveTag(tag);
+  }, []);
+
   const posts = useMemo(() => {
     const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
     return source
@@ -155,7 +163,11 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
         {!editMode && visiblePosts.length === 2 && index === 0 && <UniversesWidget current="air" />}
         </Fragment>;
       })}
-    {feed.size < visiblePosts.length && <div ref={feed.end} className="relative !mt-0 h-0" />}
+    {feed.size < visiblePosts.length && <div ref={feed.end} className="relative !mt-0">
+        <noscript>{visiblePosts.slice(feed.size).map(post =>
+          <Link key={post.id} href={`/air/${post.id}`} className="block">{l(post.title)}</Link>
+        )}</noscript>
+      </div>}
           </div> : <div className="air-surface rounded-2xl border p-10 text-center backdrop-blur-xl">
       <p className="text-[10px] uppercase tracking-[.2em] text-white/50">{ui(activeTag ? "Sélection" : "À suivre")}</p>
       <h3 className="mt-3 text-xl text-white">{view && posts.length===0 ? copy.empty : ui(activeTag || independentOnly ? "Aucun article dans cette sélection." : "Les premiers articles prennent forme.")}</h3>

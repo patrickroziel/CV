@@ -1,6 +1,8 @@
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields, validateScopeCatalog } from "@/lib/server/scope-validation";
 import "server-only";
 import { cache } from "react";
+import { gzip, gunzip } from "node:zlib";
+import { promisify } from "node:util";
 import {trackEnglishReviews} from "./english-review";
 import { validateExplanatoryNotes } from "@/lib/explanatory-notes";
 
@@ -56,8 +58,7 @@ export function invalidatePublicPortfolio() {
   }
 }
 
-const readCachedPublicSnapshot = unstable_cache(
-  async (): Promise<Snapshot> => {
+async function loadPublicSnapshot(): Promise<Snapshot> {
     const preview = process.env.VERCEL_ENV === "preview";
     const isolated = process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/");
     // Ordinary previews have no reason to decrypt or write the production store.
@@ -73,13 +74,26 @@ const readCachedPublicSnapshot = unstable_cache(
       }
     }
     throw new Error("Public portfolio unavailable.");
+}
+
+// The public JSON exceeds the Next data cache entry limit. Compress only the
+// cached copy. Keep the existing tag, expiry and immediate save invalidation.
+const compress = promisify(gzip);
+const decompress = promisify(gunzip);
+const readCachedPublicSnapshot = unstable_cache(
+  async () => {
+    const json = JSON.stringify(await loadPublicSnapshot());
+    return (await compress(json, {level: 3})).toString("base64");
   },
-  ["portfolio-public-native-v1"],
+  ["portfolio-public-gzip-v2"],
   { revalidate: 300, tags: [PUBLIC_CACHE_TAG] }
 );
 
 /** Public pages share one cached snapshot. A save invalidates the tag immediately. */
-export const readPublicPortfolio = cache(async (): Promise<Snapshot> => readCachedPublicSnapshot());
+export const readPublicPortfolio = cache(async (): Promise<Snapshot> => {
+  const packed = await readCachedPublicSnapshot();
+  return JSON.parse((await decompress(Buffer.from(packed, "base64"))).toString("utf8"));
+});
 
 /** The site content lives on Cloudflare R2. */
 export async function loadPortfolio(): Promise<LoadedPortfolio> {

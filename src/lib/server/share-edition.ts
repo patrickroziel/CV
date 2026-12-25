@@ -25,6 +25,9 @@ const lightCards = cache(async (locale:NativeLocale) => {
   const data = await editionData(locale);
   return collectLightCards({notes:data.lightNotes,posts:data.socialPosts,projects:data.projects,features:data.featureVideos,showreel:data.mainShowreel,titleOf:(v,f)=>v?plain(getL(v,locale)):f});
 });
+const editionIndex = cache(async (locale: NativeLocale) =>
+  new Map((await editionData(locale)).socialPosts.map(post => [post.id, post]))
+);
 export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Card|null> => {
   const section = staticKinds[path];
   if(section) {
@@ -42,9 +45,9 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
   const [,kind,id]=route;
   const data=await editionData(locale);
   if(kind==="notes" || kind==="air"){
-    const post:EnglishPost|undefined=data.socialPosts.find(p=>p.id===id && (p.universe==="air")===(kind==="air"));
+    const post:EnglishPost|undefined=(await editionIndex(locale)).get(id);
     const original=await getPublicNote(id);
-    if(!post || !original)return null;
+    if(!post || !original || (post.universe==="air") !== (kind==="air"))return null;
     const pending=locale==="en" && post.editionState==="pending";
     const title=plain(getL(post.title,locale)) || "Patrick Roziel";
     const subtitle=(kind==="air"?plain(getL(post.articleSubtitle,locale)):"") || plain(getL(post.subtitle,locale));

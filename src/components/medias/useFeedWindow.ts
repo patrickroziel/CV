@@ -12,7 +12,9 @@ export function useFeedWindow(total: number, editing: boolean, key: string) {
   useLayoutEffect(() => {
     const saved = history.state?.feedWindow;
     if (editing || saved?.url !== location.href || saved.key !== key) return;
-    setWindow({key, size: saved.size});
+    const {feedWindow, ...nextState} = history.state;
+    history.replaceState(nextState, "");
+    setWindow({key, size: feedWindow.size});
     const frame = requestAnimationFrame(() => window.scrollTo(0, saved.y));
     return () => cancelAnimationFrame(frame);
   }, [key, editing]);
