@@ -2,16 +2,42 @@ import "server-only";
 import type { SocialPost, Translatable } from "@/lib/types";
 import { isTeaserPost } from "@/lib/post-publication";
 
+import {createHash} from "node:crypto";
+const editions:Record<string,string> = {
+  "4d8afaca-a15f-4dd7-b5b8-61f4dcda3447": "b0451f92d91c9080733171c8971e4b8ebc92454776118363d638ce491c233b6f",
+  "b68c0fb8-7587-4590-b273-6e8dde141bdd": "b7329714223ab6e524916ade0890d714085bbb36ab460e0ef5ca75dc43aaa610",
+  "bd82da90-a940-4a0b-ae6e-9203b124b6fd": "7f63839ae6378d137be498aa72ae39f91646a2f31b026517e6792081f67dd65d",
+  "876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c": "a2509a807f8679db893e83ea922b1df06fe543121a74c263cc0a22c181e8cf75",
+  "fc80bdec-655d-423d-928d-33c674cab38e": "0f74bb5e0eba6b8c5cacdef65e4c4c1baa79e934bf8d5ac70c3b3401dbad51fd",
+  "5248200a-a477-48cf-8fed-475fa4f04bce": "a54381cee9eca7c4a783027aba4ecb58ef512834defff35be5064f6151d3d231"
+};
+async function supplement(post: SocialPost): Promise<SocialPost> {
+  const id=post.id;
+  if (!editions[id] || field(post.description)) return post;
+  const response=await fetch("https://media.patrickroziel.com/patrick-roziel/social/memoir-pl-v560-"+id+".json",{cache:"force-cache"});
+  if(!response.ok) return post;
+  const raw=await response.text();
+  if(createHash("sha256").update(raw).digest("hex")!==editions[id]) return post;
+  const data=JSON.parse(raw);
+  if(data.id!==id)return post;
+  const local=(v:Translatable|undefined,pl:string)=>({...typeof v==="string"?{fr:v}:v,pl});
+  return {...post,title:local(post.title,data.title),subtitle:local(post.subtitle,data.subtitle),
+    description:local(post.description,data.description),noticeIntro:local(post.noticeIntro,data.noticeIntro),
+    inlineMedia:[...post.inlineMedia??[],...data.inlineMedia],
+    explanatoryNotes:{...post.explanatoryNotes,pl:data.explanatoryNotes}};
+}
+
 function field(value?: Translatable) {
   return typeof value === "object" ? value?.pl?.trim() ?? "" : "";
 }
 
 // Opt in only after the author has approved a complete edition.
 // Keep draft files outside the public portfolio, including navigation data.
-export function approvedPolish(post?: SocialPost) {
+export async function approvedPolish(post?: SocialPost) {
   if (!post || post.category !== "Livre" || post.universe === "air" ||
       post.visible === false || post.contentHidden || isTeaserPost(post)) return;
   if (!["883f3417-e81c-4909-8754-9a996b94cb43","4d8afaca-a15f-4dd7-b5b8-61f4dcda3447","b68c0fb8-7587-4590-b273-6e8dde141bdd","bd82da90-a940-4a0b-ae6e-9203b124b6fd","876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c","fc80bdec-655d-423d-928d-33c674cab38e","5248200a-a477-48cf-8fed-475fa4f04bce"].includes(post.id)) return;
+  try {post=await supplement(post)} catch {return;}
   const title = field(post.title);
   const body = field(post.description);
   if (!/^(?:Rozdział \d+|Przedmowa|Prolog)$/.test(title) || !field(post.subtitle) || !body) return;

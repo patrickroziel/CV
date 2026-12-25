@@ -6,7 +6,7 @@ import { BookReader } from "@/components/notes/BookReader";
 type Props = {params:Promise<{id:string}>};
 async function chapter({params}:Props) {
   const {id} = await params;
-  return approvedPolish((await editionData("fr")).socialPosts.find(p=>p.id===id)) ?? notFound();
+  return (await approvedPolish((await editionData("fr")).socialPosts.find(p=>p.id===id))) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
   const {title,post:{id}} = await chapter(props);

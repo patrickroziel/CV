@@ -19,6 +19,6 @@ export default async function ArticlePage({params}:{params:Promise<{id:string}>}
   const path=`/notes/${id}`;
   return <main className="article-reader-page no-print relative z-10 min-h-screen pt-24 sm:pt-28">
     <ArticleJsonLd post={post} path={path} section="Notes" locale={locale}/>
-    <EntryReader id={id} initialPost={post} polishAvailable={post.category==="Livre" && !!approvedPolish((await editionData("fr")).socialPosts.find(x=>x.id===id))}/>
+    <EntryReader id={id} initialPost={post} polishAvailable={post.category==="Livre" && !!(await approvedPolish((await editionData("fr")).socialPosts.find(x=>x.id===id)))}/>
   </main>;
 }
