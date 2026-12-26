@@ -1,5 +1,5 @@
 "use client";
-import { polishMemoirIds } from "@/lib/notes-label";
+import { notesLabel, polishMemoirIds } from "@/lib/notes-label";
 
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
@@ -127,7 +127,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
                   href={polish ? "/pl/notes/"+id : "/notes"}
                   className="max-w-full break-words rounded-full border border-cyan-300/15 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-50/80"
                 >
-                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Wspomnienia","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui(tag)}
+                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Wspomnienia","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui(tag === "Livre" ? notesLabel(tag,language) : tag)}
                 </Link>
               ))}
             </div>

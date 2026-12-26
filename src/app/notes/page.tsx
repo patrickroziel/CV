@@ -1,3 +1,4 @@
+import { notesLabel } from "@/lib/notes-label";
 import { approvedPolish } from "@/lib/server/memoir-pl";
 import { feedPreview } from "@/lib/server/feed-preview";
 import {editionData} from "@/lib/server/english-data";
@@ -12,7 +13,7 @@ function categoryFromQuery(value: string | string[] | undefined): NotesCategory 
   const query = normalize(Array.isArray(value) ? value[0] ?? "" : value ?? "");
   if (["book","memoir","recit de vie","wspomnienia"].includes(query)) return "Livre";
   if (["reflexions humaines","refleksje o czlowieku"].includes(query)) return "Réflexion humaine";
-  return NOTES_CATEGORIES.find(category => [category, phrases[category]].some(label => normalize(label) === query)) ?? "Livre";
+  return NOTES_CATEGORIES.find(category => [category, phrases[category], notesLabel(category,"pl")].some(label => normalize(label) === query)) ?? "Livre";
 }
 export default async function NotesPage({ searchParams }: { searchParams?: Promise<{ category?: string | string[] }> }) {
   const {locale,language}=await editionRequest();

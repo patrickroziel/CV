@@ -104,7 +104,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
 
           {post.tags?.length ? <ul className="flex min-w-0 flex-wrap gap-1.5">
             {post.tags.map(tag => <li key={tag}><button type="button" onClick={() => onTagClick?.(tag)}
-              className="break-words rounded-full border border-white/10 px-2 py-0.5 text-left text-[11px] text-white/55 hover:text-white">{ui(tag)}</button></li>)}
+              className="break-words rounded-full border border-white/10 px-2 py-0.5 text-left text-[11px] text-white/55 hover:text-white">{ui(tag === "Livre" ? notesLabel(tag,language) : tag)}</button></li>)}
           </ul> : null}
 
           {!teaser && post.fileKind === "pdf" && post.fileUrl && <a href={post.fileUrl} target="_blank" rel="noopener noreferrer"
