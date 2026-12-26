@@ -1,3 +1,5 @@
+import { articleRoutes, type ArticleRoutes, polishArticlePath } from "@/lib/seo-article-routes";
+import { approvedPolish } from "./memoir-pl";
 import { getScopeCatalog, inScopeView, powerInfluenceDescription, scopeCopy, scopeRubricOf, scopeViewEntry, scopeViewForPath } from "@/lib/scope";
 import "server-only";
 import { cache } from "react";
@@ -16,7 +18,7 @@ import { collectLightCards } from "@/lib/lights";
 import { youtubeVideoId } from "@/lib/utils";
 import type { EnglishPost } from "@/lib/editions/content";
 
-export type Card = { kind:SectionKind; path:string; title:string; subtitle:string; description:string; label:string; photo?:string|null; version?:string; pending?:boolean; article?:boolean };
+export type Card = { kind:SectionKind; path:string; title:string; subtitle:string; description:string; label:string; photo?:string|null; version?:string; pending?:boolean; article?:boolean; seoTitle?:string; seoDescription?:string };
 const categories: Record<string,string> = {"Réflexion humaine":"Human reflections", "Essais":"Essays","Musique":"Music","Spiritualité":"Spirituality","Symbolisme":"Symbolism","Livre":"Memoir","Parcours":"Experiences","Travail":"Work","Droits":"Rights","Fictions":"Fiction"};
 const plain = (s:string) => stripHtml(s).replace(/\[\[NOTE:[a-zA-Z0-9_-]{8,80}\]\]/g, "").replace(/\s+/g," ").trim();
 const excerpt = (s:string) => {const t=firstPostLines(s,4).join(" ");return t.length>225 ? t.slice(0,222).replace(/\s+\S*$/,"")+"…" : t;};
@@ -29,7 +31,7 @@ const editionIndex = cache(async (locale: NativeLocale) =>
   new Map((await editionData(locale)).socialPosts.map(post => [post.id, post]))
 );
 export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Card|null> => {
-  path = unprefix(path);
+  path = unprefix(path,articleRoutes((await editionData(locale)).socialPosts));
   const section = staticKinds[path];
   if(section) {
     const [title,subtitle,description] = sectionCopy[section][locale];
@@ -55,7 +57,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"A publication by Patrick Roziel.":"Une publication de Patrick Roziel.");
     const cat=post.category || "Notes";
     const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
-    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat==="Livre"?"Récit de vie":cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
+    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat==="Livre"?"Récit de vie":cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true,...(original.seo?{seoTitle:plain(locale==="en"?original.seo.titleEn??"":original.seo.titleFr??"")||undefined,seoDescription:original.contentHidden?undefined:plain(locale==="en"?original.seo.descriptionEn??"":original.seo.descriptionFr??"")||undefined}:{})};
   }
   if(kind==="g"){
     const page=data.ghostPages?.find(p=>p.slug===id && p.visible);
@@ -85,15 +87,16 @@ export function cardHref(card:Card,locale:NativeLocale) {
   return `${SITE_ORIGIN}/cards/${locale}${card.path==="/"?"/home":card.path}/${cardRevision(card,locale)}.jpg`;
 }
 
-export function shareHref(card:Card,locale:NativeLocale) {
-  const destination = new URL(languageUrl(card.path,locale),SITE_ORIGIN);
+export function shareHref(card:Card,locale:NativeLocale,routes?:ArticleRoutes) {
+  const destination = new URL(languageUrl(card.path,locale,routes),SITE_ORIGIN);
   destination.searchParams.set("card",cardRevision(card,locale));
   return destination.href;
 }
 
 export async function cardRevisions(path:string,locale:NativeLocale) {
-  const paths = new Set([...Object.keys(staticKinds),path]);
   const data = await editionData(locale);
+  path=unprefix(path,articleRoutes(data.socialPosts));
+  const paths = new Set([...Object.keys(staticKinds),path]);
   const scopeView=scopeViewForPath(path);
   if(path==="/" || path==="/notes" || path==="/air" || scopeView){
     for(const post of data.socialPosts){
@@ -112,11 +115,15 @@ export async function pageMetadata(path?:string):Promise<Metadata>{
   const actual=path || requested;
   const card=await cardFor(actual,locale);
   if(!card)return {title:locale==="en"?"Page unavailable":"Page indisponible",robots:{index:false,follow:false}};
-  const url=SITE_ORIGIN+languageUrl(actual,locale);
-  const title=card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
+  const routes=articleRoutes((await editionData(locale)).socialPosts);
+  const url=SITE_ORIGIN+languageUrl(card.path,locale,routes);
+  const title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
+  const description=card.seoDescription||card.description;
+  const languages:Record<string,string>={en:SITE_ORIGIN+languageUrl(card.path,"en",routes),fr:SITE_ORIGIN+languageUrl(card.path,"fr",routes),"x-default":SITE_ORIGIN+languageUrl(card.path,"en",routes)};
+  if(card.kind==="book"&&card.path.startsWith("/notes/")&&await approvedPolish(await getPublicNote(card.path.slice(7))??undefined))languages.pl=SITE_ORIGIN+polishArticlePath(card.path.slice(7),routes);
   const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
-  return {title,description:card.description,alternates:{canonical:url,languages:{en:SITE_ORIGIN+languageUrl(actual,"en"),fr:SITE_ORIGIN+languageUrl(actual,"fr"),"x-default":SITE_ORIGIN+languageUrl(actual,"en")}},
+  return {title,description,alternates:{canonical:url,languages},
     robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,
-    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url:shareVariant?shareHref(card,locale):url,title,description:card.description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
-    twitter:{card:"summary_large_image",title,description:card.description,images:[image]}};
+    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url:shareVariant?shareHref(card,locale,routes):url,title,description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
+    twitter:{card:"summary_large_image",title,description,images:[image]}};
 }

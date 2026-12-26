@@ -1,3 +1,4 @@
+import { articleRoutes } from "@/lib/seo-article-routes";
 import { languageUrl } from "@/lib/editions/urls";
 import { getNoteSharePhoto, getNoteShareText, getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { localizedShareText, localizedShareUrl, openGraphLocale, requestedShareLanguage, shareImageUrl } from "@/lib/server/share-locale";
@@ -20,22 +21,23 @@ export async function GET(request: Request) {
   const id = url.searchParams.get("id") || "";
   const kind = url.searchParams.get("kind") === "air" ? "air" : "notes";
   const lang = requestedShareLanguage(url.searchParams.get("lang"));
-  if ((!lang || lang === "en-US") && /^[\w-]{1,128}$/.test(id)) {
-    const edition = url.searchParams.get("lang") === "fr" ? "fr" : "en";
-    return Response.redirect(NOTES_ORIGIN + languageUrl("/" + kind + "/" + id, edition),307);
-  }
-  const post = await getPublicNote(id);
+  const post = await getPublicNote(id,kind);
   if (!post || (kind === "air" ? post.universe !== "air" : post.universe === "air")) {
     return new Response("Publication indisponible", { status: 404 });
   }
 
+  const routes=articleRoutes([post]);
+  if (!lang || lang === "en-US") {
+    const edition=url.searchParams.get("lang")==="fr"?"fr":"en";
+    return Response.redirect(NOTES_ORIGIN+languageUrl("/"+kind+"/"+post.id,edition,routes),307);
+  }
   const localized = await localizedShareText(getNoteShareText(post), lang);
   const title = localized.subtitle && kind !== "air"
     ? `${localized.title} — ${localized.subtitle}`
     : localized.title;
   const translatedDescription = kind === "notes" ? localized.subtitle || localized.description : localized.description;
-  const page = localizedShareUrl(NOTES_ORIGIN + languageUrl(`/${kind}/${encodeURIComponent(id)}`,"en"), lang);
-  const image = shareImageUrl(id, lang, getNoteSharePhoto(post));
+  const page = localizedShareUrl(NOTES_ORIGIN + languageUrl(`/${kind}/${encodeURIComponent(post.id)}`,"en",routes), lang);
+  const image = shareImageUrl(post.id, lang, getNoteSharePhoto(post));
   const locale = openGraphLocale(lang);
   const site = kind === "air" ? "Patrick Roziel — Scope" : "Patrick Roziel — Notes";
   const html = `<!doctype html>

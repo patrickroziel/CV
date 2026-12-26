@@ -40,7 +40,7 @@ export function internalPublicationRef(href: string,routes:ArticleRoutes=legacyA
   if (!own) return null;
   const ghost = unprefix(url.pathname,routes).match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
   if (ghost?.[1]) return { kind: "ghost", slug: ghost[1] };
-  const post = unprefix(url.pathname,routes).match(/^\/(notes|air)\/([A-Za-z0-9_-]{8,128})\/?$/);
+  const post = unprefix(url.pathname,routes).match(/^\/(notes|air)\/([A-Za-z0-9_-]{1,128})\/?$/);
   if (!post?.[1] || !post[2]) return null;
   return { kind: post[1] as "notes" | "air", id: post[2] };
 }
