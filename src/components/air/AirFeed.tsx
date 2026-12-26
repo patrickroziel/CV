@@ -78,6 +78,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
       <ScopeNavigation catalog={catalog} locale={lang}/>
     </aside>
     <section aria-label="Scope" className="min-w-0">
+    <div data-site-tools-slot className="site-tools-slot section-site-tools" />
     {view&&<ScopeHeader catalog={catalog} locale={lang} view={view}/>}
     {editMode && <p className="mb-2 text-xs text-white/60">{view && "rubric" in view ? `${(data.socialPosts ?? []).filter(post => post.pinned && post.universe === "air" && scopeRubricOf(post) === view.rubric).length}/${PIN_LIMIT} ${lang === "en" ? "pinned in this category" : "épinglés dans cette catégorie"}` : scopeRubrics.map(rubric => `${copy[rubric]} ${(data.socialPosts ?? []).filter(post => post.pinned && post.universe === "air" && scopeRubricOf(post) === rubric).length}/${PIN_LIMIT}`).join(" · ")}</p>}
     {pinnedPosts.length > 0 ? (

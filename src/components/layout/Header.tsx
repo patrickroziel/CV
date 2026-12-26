@@ -27,13 +27,20 @@ export function Header() {
   const pathname = usePublicPathname();
   const [feedSlot, setFeedSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
-    const sync = () => setFeedSlot(pathname === "/notes" && media.matches ? document.getElementById("notes-feed-tools-slot") : null);
+    const media = window.matchMedia("(max-width: 1199px), (max-height: 520px)");
+    const sync = () => {
+      const preferred = document.querySelector<HTMLElement>("[data-site-tools-slot]");
+      const fallback = document.getElementById("site-tools-fallback");
+      setFeedSlot(media.matches ? preferred ?? fallback : null);
+    };
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    // App Router pages and readers may mount after the shared header.
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => { observer.disconnect(); media.removeEventListener("change", sync); };
   }, [pathname]);
-  const toolsInFeed = pathname === "/notes" && !!feedSlot?.isConnected;
+  const toolsInFeed = !!feedSlot?.isConnected;
 
   const tools = (
     <div className="editorial-tools-row" role="group" aria-label={ui("Outils du site")}>

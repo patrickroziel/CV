@@ -26,6 +26,7 @@ export default function Home() {
         </aside>
 
         <section className="work-notes-main min-w-0">
+          <div data-site-tools-slot className="site-tools-slot section-site-tools" />
           <SectionVisibility id="home" className="work-note-section">
             <ShowreelEmbed />
           </SectionVisibility>

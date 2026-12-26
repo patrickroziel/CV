@@ -53,6 +53,7 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
 
   return <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
     <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="notes" title={title} />
+    <div data-site-tools-slot className="site-tools-slot reader-site-tools" />
     <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
     <article data-section-tone="notes" className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
       <div className="overflow-hidden rounded-t-[1.75rem]">

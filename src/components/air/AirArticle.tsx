@@ -141,6 +141,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const showNotices = post.noticesHidden !== true && scopeNoticesVisible(post);
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
     <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="air" title={title} />
+    <div data-site-tools-slot className="site-tools-slot reader-site-tools" />
     <PostPager postId={post.id} universe="air" seedPosts={seedPosts} placement="desktop" />
     {navSlot ? createPortal(
       <div className="air-float-bar reader-mobile-dock">

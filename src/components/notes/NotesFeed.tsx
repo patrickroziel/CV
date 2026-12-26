@@ -181,7 +181,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
             </nav>
           </details>
         ) : null}
-        <div id="notes-feed-tools-slot" />
+        <div data-site-tools-slot className="site-tools-slot notes-feed-tools-slot" />
         </div>
         {pinnedPosts.length > 0 ? (
           <div className="mb-7">

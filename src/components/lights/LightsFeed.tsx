@@ -521,6 +521,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
         })}
       </SectionDock>
       <section className="min-w-0">
+      <div data-site-tools-slot className="site-tools-slot section-site-tools" />
       {editMode && <LightComposer />}
 
       {visible.length === 0 ? (

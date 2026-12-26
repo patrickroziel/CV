@@ -86,6 +86,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
   return (
     <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
       <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="notes" polish={polish} title={title} />
+      <div data-site-tools-slot className="site-tools-slot reader-site-tools" />
       {showNotice ? (
         <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.45} className="mt-6 editorial-notice text-[11px] italic leading-4 text-white/55" />
       ) : null}
