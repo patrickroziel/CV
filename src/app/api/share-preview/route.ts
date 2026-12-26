@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     ? `${localized.title} — ${localized.subtitle}`
     : localized.title;
   const translatedDescription = kind === "notes" ? localized.subtitle || localized.description : localized.description;
-  const page = localizedShareUrl(`${NOTES_ORIGIN}/${kind}/${encodeURIComponent(id)}`, lang);
+  const page = localizedShareUrl(NOTES_ORIGIN + languageUrl(`/${kind}/${encodeURIComponent(id)}`,"en"), lang);
   const image = shareImageUrl(id, lang, getNoteSharePhoto(post));
   const locale = openGraphLocale(lang);
   const site = kind === "air" ? "Patrick Roziel — Scope" : "Patrick Roziel — Notes";

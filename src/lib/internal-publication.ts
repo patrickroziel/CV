@@ -1,4 +1,4 @@
-import {unprefix} from "@/lib/editions/urls";
+import {unprefix, languageUrl} from "@/lib/editions/urls";
 import { getL } from "@/lib/i18n-content";
 import type { MaybeLocalized } from "@/lib/i18n-content";
 import type { Locale } from "@/i18n/locales";
@@ -46,7 +46,7 @@ export function internalPublicationRef(href: string): InternalPublicationRef | n
 
 export function canonicalPublicationUrl(ref: InternalPublicationRef) {
   if (ref.kind === "ghost") return `${SITE_ORIGIN}/g/${ref.slug}`;
-  return `${SITE_ORIGIN}/${ref.kind}/${ref.id}`;
+  return SITE_ORIGIN + languageUrl(`/${ref.kind}/${ref.id}`,"en");
 }
 
 /** Source line. Scope and Notes stay brand names; Livre is the book, not a second graphic system. */
@@ -79,7 +79,7 @@ export function previewFromPublication(
   const host = publicationSourceLabel(post);
   const kind = post.universe === "air" ? "air" : "notes";
   return {
-    url: `${SITE_ORIGIN}/${kind}/${post.id}`,
+    url: SITE_ORIGIN + languageUrl(`/${kind}/${post.id}`,"en"),
     host,
     title: title || host,
     subtitle: subtitle.slice(0, 240),

@@ -1,3 +1,4 @@
+import { languageUrl } from "@/lib/editions/urls";
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields } from "@/lib/server/scope-validation";
 import {trackEnglishReviews} from "../english-review";
 import { migrateReferenceExplanatoryNote, validateExplanatoryNotes } from "@/lib/explanatory-notes";
@@ -69,7 +70,7 @@ export const prepareSchema = z.object({
   operation: z.enum(["create", "update"]),
   id: z.string().uuid().describe("ID existant pour update ; UUID stable choisi une seule fois pour create."),
   expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
-  section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
+  section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ interne historique air et aux URL publiques /scope/."),
   status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
   removeInlineMedia: z.array(z.string()).optional().describe("Tableau d’identifiants à supprimer. Le serveur retire aussi leurs marqueurs."),
   replaceInlineMedia: z.array(replacementSchema).optional().describe("Remplacements. Le même identifiant et le même marqueur sont conservés."),
@@ -90,7 +91,7 @@ export type PrepareInput = z.infer<typeof prepareSchema>;
 export type MediaReplacement = z.infer<typeof replacementSchema>;
 export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
 export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
-export const pathOf = (post: SocialPost) => `/${post.universe === "air" ? "air" : "notes"}/${post.id}`;
+export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale);
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
 
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|(?:rgb|rgba|hsl|hsla|lab|lch|oklab|oklch)\([0-9a-zA-Z%\s.,/+-]+\))$/;

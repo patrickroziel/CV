@@ -1,4 +1,6 @@
 "use client";
+import { languageUrl } from "@/lib/editions/urls";
+import { polishArticlePath } from "@/lib/seo-article-routes";
 import { notesLabel, polishMemoirIds } from "@/lib/notes-label";
 
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
@@ -111,7 +113,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
             {([["fr","Français"],["en","English"],["pl","Polski"]] as const).map(([code,label]) =>
               <a key={code} hrefLang={code} lang={code} aria-current={code===locale?"page":undefined}
                  className={`rounded-full px-2 py-1 transition-colors focus-visible:outline focus-visible:outline-cyan-200 ${code===locale?"bg-cyan-100/15 font-semibold text-cyan-50":"hover:bg-white/10 hover:text-cyan-50"}`}
-                 href={`${code==="en"?"":"/"+code}/notes/${id}`} title={label} aria-label={label}>{code.toUpperCase()}</a>)}
+                 href={languageUrl("/notes/"+id,code)} title={label} aria-label={label}>{code.toUpperCase()}</a>)}
           </nav>}
           </div>
           {subtitle ? (
@@ -126,7 +128,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
               {post.tags.map((tag) => (
                 <Link
                   key={tag}
-                  href={polish ? "/pl/notes/"+id : "/notes"}
+                  href={polish ? polishArticlePath(id) : "/notes"}
                   className="max-w-full break-words rounded-full border border-cyan-300/15 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-50/80"
                 >
                   {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Wspomnienia","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui((tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag)}
@@ -179,11 +181,11 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
       {!teaser && <ExplanatoryNotes polish={polish} post={post} body={body} />}
       </div>
       {polish ? <nav className="reader-desktop-pager no-print" aria-label="Nawigacja rozdziałów">
-        {polishMemoirIds.indexOf(id)>0 && <a className="reader-desktop-arrow" data-direction="previous" href={"/pl/notes/"+polishMemoirIds[polishMemoirIds.indexOf(id)-1]} aria-label="Poprzedni rozdział" title="Poprzedni rozdział"><ChevronLeft className="h-5 w-5" aria-hidden/></a>}
-        {polishMemoirIds.indexOf(id)>=0 && polishMemoirIds.indexOf(id)<polishMemoirIds.length-1 && <a className="reader-desktop-arrow" data-direction="next" href={"/pl/notes/"+polishMemoirIds[polishMemoirIds.indexOf(id)+1]} aria-label="Następny rozdział" title="Następny rozdział"><ChevronRight className="h-5 w-5" aria-hidden/></a>}
+        {polishMemoirIds.indexOf(id)>0 && <a className="reader-desktop-arrow" data-direction="previous" href={polishArticlePath(polishMemoirIds[polishMemoirIds.indexOf(id)-1])} aria-label="Poprzedni rozdział" title="Poprzedni rozdział"><ChevronLeft className="h-5 w-5" aria-hidden/></a>}
+        {polishMemoirIds.indexOf(id)>=0 && polishMemoirIds.indexOf(id)<polishMemoirIds.length-1 && <a className="reader-desktop-arrow" data-direction="next" href={polishArticlePath(polishMemoirIds[polishMemoirIds.indexOf(id)+1])} aria-label="Następny rozdział" title="Następny rozdział"><ChevronRight className="h-5 w-5" aria-hidden/></a>}
       </nav> : <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />}
       {polish ? <nav className="my-10 flex flex-wrap gap-4 text-sm text-cyan-100" aria-label="Spis treści książki">
-        {polishMemoirIds.map((chapter, index) => <a key={chapter} href={"/pl/notes/"+chapter} aria-current={id===chapter?"page":undefined}>
+        {polishMemoirIds.map((chapter, index) => <a key={chapter} href={polishArticlePath(chapter)} aria-current={id===chapter?"page":undefined}>
           {index===0 ? "Przedmowa" : index===1 ? "Prolog" : "Rozdział "+(index-2)}
         </a>)}
       </nav> : <NotesBottomNav post={post} seedPosts={seedPosts} />}

@@ -13,7 +13,7 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
     ...(data.lightNotes||[]).filter(n=>n.visible).map(n=>"/lights/"+n.id),
     ...(data.quotes?.services||[]).filter(s=>s.show).map(s=>"/devis/"+s.id)];
   return paths.flatMap(path=>{
-    const languages={en:SITE_ORIGIN+path,fr:SITE_ORIGIN+languageUrl(path,"fr"),"x-default":SITE_ORIGIN+path};
+    const languages={en:SITE_ORIGIN+languageUrl(path,"en"),fr:SITE_ORIGIN+languageUrl(path,"fr"),"x-default":SITE_ORIGIN+languageUrl(path,"en")};
     return [languages.en,languages.fr].map(url=>({url,alternates:{languages}}));
   });
 }
