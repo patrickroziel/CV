@@ -3962,3 +3962,47 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 @media (min-width:1200px) and (min-height:521px) {
   .site-tools-slot, .site-tools-fallback { display:none !important; }
 }
+
+/* Compact utility controls on small screens; preserve the Notes index row. */
+@media (max-width:1199px), (max-height:520px) {
+  .section-site-tools:not(:empty),
+  .reader-site-tools:not(:empty),
+  .site-tools-fallback:not(:empty) {
+    justify-content:center;
+    align-items:center;
+    margin-bottom:.25rem;
+  }
+  .site-tools-slot .editorial-tools-row,
+  .site-tools-fallback .editorial-tools-row {
+    justify-content:center;
+    align-items:center;
+    gap:.3rem;
+    min-height:2rem;
+    padding:0;
+  }
+  .site-tools-slot .editorial-tools-row > :is(a,button),
+  .site-tools-slot .translation-trigger,
+  .site-tools-fallback .editorial-tools-row > :is(a,button),
+  .site-tools-fallback .translation-trigger {
+    box-sizing:border-box;
+    width:2rem;
+    height:2rem;
+    min-width:2rem;
+    min-height:2rem;
+    padding:0;
+    border-radius:50%;
+    justify-content:center;
+  }
+  .site-tools-slot .editorial-tools-row > :is(a,button) > svg,
+  .site-tools-slot .translation-trigger > svg,
+  .site-tools-fallback .editorial-tools-row > :is(a,button) > svg,
+  .site-tools-fallback .translation-trigger > svg {
+    width:.8rem;
+    height:.8rem;
+  }
+  .site-tools-slot .translation-trigger > span[aria-hidden],
+  .site-tools-fallback .translation-trigger > span[aria-hidden] {
+    font-size:11px;
+  }
+  .notes-mobile-toolbar { align-items:center; }
+}
