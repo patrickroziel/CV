@@ -1,5 +1,6 @@
 import "server-only";
 
+import { articleId } from "@/lib/seo-article-routes";
 import { cache } from "react";
 import { getL } from "@/lib/i18n-content";
 import { isVideoFileUrl } from "@/lib/cover-motion";
@@ -45,9 +46,11 @@ export const listPublicLightIds = cache(async function listPublicLightIds(): Pro
 
 const publicPostIndex = cache(async () => new Map((await listPublicPosts()).map(post => [post.id, post])));
 
-export async function getPublicNote(id: string): Promise<SocialPost | null> {
+export async function getPublicNote(id: string,section?:"notes"|"air"): Promise<SocialPost | null> {
   if (!isPostId(id)) return null;
-  return (await publicPostIndex()).get(id) ?? null;
+  const index=await publicPostIndex();
+  const key=section?articleId(section,id,await listPublicPosts()):id;
+  return index.get(key) ?? null;
 }
 
 function validPublicImage(url: unknown): string | null {

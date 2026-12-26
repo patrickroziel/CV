@@ -1,5 +1,7 @@
 "use client";
 
+import { ArticleSeoFields } from "./ArticleSeoFields";
+import type { ArticleSeo } from "@/lib/seo-article-routes";
 import { ScopePostFields } from "./ScopePostFields";
 import { choosePinToReplace } from "./pin-choice";
 import { pinGroup, pinnedInGroup, PIN_LIMIT } from "@/lib/pinning";
@@ -187,6 +189,8 @@ export function SocialPostForm({
   onCancel,
   submitLabel = "Enregistrer",
 }: SocialPostFormProps) {
+  const [seo,setSeo]=useState<ArticleSeo|undefined>(initial?.seo);
+  const [seoEdited,setSeoEdited]=useState(false);
   const [title, setTitle] = useState<LocalizedString>(liftToLocalized(initial?.title));
   const [subtitle, setSubtitle] = useState<LocalizedString>(liftToLocalized(initial?.subtitle));
   const [articleSubtitle, setArticleSubtitle] = useState<LocalizedString>(liftToLocalized(initial?.articleSubtitle));
@@ -682,6 +686,7 @@ export function SocialPostForm({
     universe: initial?.universe ?? universe,
     ...(addPlacement ? placed : {}),
     title,
+    ...(seoEdited?{seo:seo??{}}:{}),
     subtitle: getL(subtitle, "fr").trim() ? subtitle : undefined,
     articleSubtitle: universe === "air" && getL(articleSubtitle, "fr").trim() ? articleSubtitle : undefined,
     episode: universe === "air" && placement.scopeNumbering!=="none" && episode.trim() ? episode.trim().slice(0, 16) : null,
@@ -898,6 +903,7 @@ export function SocialPostForm({
         placeholder={isBook ? "Une phrase courte pour introduire le chapitre" : "Une phrase courte sous le titre"}
       />
       )}
+      <ArticleSeoFields id={initial?.id} universe={universe} category={isBook?"Livre":category} title={title} subtitle={subtitle} value={seo} onChange={value=>{setSeo(value);setSeoEdited(true);}}/>
       <button
         type="button"
         onClick={() => {

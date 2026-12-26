@@ -9,7 +9,8 @@ import { SiteChrome } from "@/components/layout/SiteChrome";
 import { SiteJsonLd } from "@/components/seo/JsonLd";
 import { NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { Analytics } from "@vercel/analytics/next";
-import { EditionProvider } from "@/components/i18n/EditionLink";
+import { articleRoutes } from "@/lib/seo-article-routes";
+import { ArticleRouteProvider, EditionProvider } from "@/components/i18n/EditionLink";
 import { editionRequest } from "@/lib/server/edition-request";
 import { editionBundle, navigationData } from "@/lib/server/english-data";
 import { universeFromPath } from "@/lib/universe";
@@ -49,11 +50,11 @@ export default async function RootLayout({
         className={`${workSans.variable} ${geistMono.variable} min-h-screen bg-zinc-950 text-zinc-50 antialiased`}
       >
         <SiteJsonLd locale={locale} />
-        <EditionProvider value={language}><CardShareLinks value={revisions}><PortfolioProvider key={language} initialData={initialData} initialLocale={locale}>
+        <EditionProvider value={language}><ArticleRouteProvider value={articleRoutes(data.socialPosts)}><CardShareLinks value={revisions}><PortfolioProvider key={language} initialData={initialData} initialLocale={locale}>
           <SkillDetailProvider>
             <SiteChrome>{children}</SiteChrome>
           </SkillDetailProvider>
-        </PortfolioProvider></CardShareLinks></EditionProvider>
+        </PortfolioProvider></CardShareLinks></ArticleRouteProvider></EditionProvider>
         <Analytics />
       </body>
     </html>

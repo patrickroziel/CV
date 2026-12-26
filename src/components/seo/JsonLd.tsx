@@ -1,4 +1,5 @@
 import { getNoteSharePhoto, getNoteShareText, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
+import { articleRoutes } from "@/lib/seo-article-routes";
 import { languageUrl } from "@/lib/editions/urls";
 import type { SocialPost } from "@/lib/types";
 
@@ -74,7 +75,7 @@ export function ArticleJsonLd({
 }) {
   const { title, description } = getNoteShareText(post,locale);
   const image = getNoteSharePhoto(post);
-  const url = `${NOTES_ORIGIN}${languageUrl(path,locale)}`;
+  const url = `${NOTES_ORIGIN}${languageUrl(path,locale,articleRoutes([post]))}`;
   const published = /^\d{4}-\d{2}-\d{2}/.test(post.date) ? post.date : undefined;
 
   return jsonLdScript({

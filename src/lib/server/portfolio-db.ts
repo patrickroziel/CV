@@ -1,3 +1,4 @@
+import { applyArticleSeo, ArticleSeoError } from "@/lib/seo-article-routes";
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields, validateScopeCatalog } from "@/lib/server/scope-validation";
 import "server-only";
 import { cache } from "react";
@@ -134,7 +135,7 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
     // explicit null/empty values remain the only way to clear a supported field.
     const retained=before?Object.fromEntries([
       ...Object.keys(scopePlacementFields),
-      "pinned","pinnedAt",
+      "pinned","pinnedAt","seo",
       "description","title","subtitle","articleSubtitle","noticeIntro","noticeReply",
       "inlineMedia","featuredEmbed","youtubeUrl","bookCoverUrl","bookCoverName","coverSource",
       "coverVideoUrl","coverVideoName","fileUrl","fileKind","fileName","bookPdfUrl","bookPdfName",
@@ -154,8 +155,11 @@ export async function savePortfolio(data: PortfolioData, expectedRevision: numbe
     const placement = normalizeScopePlacement(post,before,catalog,allocated);
     try { validateExplanatoryNotes(placement); }
     catch (error) { throw new ScopeValidationError(error instanceof Error ? error.message : "Notes explicatives invalides."); }
-    allocated[index] = placement;
-    return trackEnglishReviews(before,placement);
+    let withSeo:SocialPost;
+    try { withSeo=applyArticleSeo(placement,before,allocated,post.seo); }
+    catch(error) { if(error instanceof ArticleSeoError)throw new ScopeValidationError(error.message); throw error; }
+    allocated[index] = withSeo;
+    return trackEnglishReviews(before,withSeo);
   });
   validatePinChanges(current?.value.data.socialPosts ?? [], updated);
   data={...data,...(scopeCatalog ? {scopeCatalog:catalog} : {}),socialPosts:updated};

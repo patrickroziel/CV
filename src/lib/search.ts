@@ -1,3 +1,4 @@
+import { articleRoutes } from "@/lib/seo-article-routes";
 import { languageUrl } from "@/lib/editions/urls";
 import { parseDocument } from "htmlparser2";
 import type { PortfolioData, Translatable, NavItemId } from "@/lib/types";
@@ -64,6 +65,7 @@ export function buildPublicSearchIndex(data: PortfolioData, locale: string): Sea
   };
   const posts = (data.socialPosts ?? []).filter(post => post.visible !== false).map(post => concealHiddenPost(post)) as EnglishPost[];
   const catalog = getScopeCatalog(data.scopeCatalog);
+  const routes=articleRoutes(posts);
   for (const post of posts) {
     const universe = post.universe === "air" ? "air" : "notes";
     const teaser = post.contentHidden === true;
@@ -90,7 +92,7 @@ export function buildPublicSearchIndex(data: PortfolioData, locale: string): Sea
         }
       }
     }
-    add(universe, post.id, languageUrl("/" + (universe === "air" ? "scope" : universe) + "/" + slug(post.id), locale), t(post.title), fields);
+    add(universe, post.id, languageUrl("/" + (universe === "air" ? "scope" : universe) + "/" + slug(post.id), locale,routes), t(post.title), fields);
   }
   // Index only collections that actually contain a public publication.
   for (const collection of catalog.collections) {

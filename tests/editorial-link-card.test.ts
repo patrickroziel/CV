@@ -1,3 +1,4 @@
+import { pathOf } from "../src/lib/server/editorial/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -132,9 +133,9 @@ test("several cards are inserted after named paragraphs without rewriting the ar
   assert.ok(next.includes("rich-link-card-category\">Parcours"));
   assert.ok(next.includes("Lire l’épisode"));
   assert.ok(next.includes("https://patrickroziel.com/api/editorial/assets/b08d1844-9211-4371-ac86-645f0efef001/cover.png"));
-  assert.ok(next.indexOf(anchors[0]!) < next.indexOf(`notes/${essayId}`));
-  assert.ok(next.indexOf(anchors[1]!) < next.indexOf(`air/${scopeId}`));
-  assert.ok(next.indexOf(`notes/${essayId}`) < next.indexOf(anchors[1]!));
+  assert.ok(next.indexOf(anchors[0]!) < next.indexOf(pathOf(essay)));
+  assert.ok(next.indexOf(anchors[1]!) < next.indexOf(pathOf(scope)));
+  assert.ok(next.indexOf(pathOf(essay)) < next.indexOf(anchors[1]!));
   validateRichText(next);
   await assert.rejects(prepareLinkCardInsertion(editor, { id: sourceId, expectedVersion: versionOf(source), urls: [`https://patrickroziel.com/notes/${bookId}`], afterParagraph: "Ce paragraphe n’existe pas dans l’article." }, service), /introuvable/);
   await assert.rejects(prepareLinkCardInsertion(editor, { id: sourceId, expectedVersion: versionOf(source), urls: [`https://patrickroziel.com/notes/${sourceId}`], afterParagraph: anchors[1]! }, service), /elle-même/);

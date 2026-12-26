@@ -34,6 +34,7 @@ export function concealHiddenPost<T extends SocialPost>(post: T): T {
     ...(post.spoilerWarning ? {spoilerWarning:null} : {}),
     ...(post.audiovisualReferences?.length ? {audiovisualReferences:[]} : {}),
     description: typeof post.description === "string" ? "" : {},
+    ...(post.seo?{seo:{...post.seo,descriptionEn:undefined,descriptionFr:undefined}}:{}),
     ...(post.explanatoryNotes ? {explanatoryNotes:{}} : {}),
     youtubeUrl: null,
     featuredEmbed: null,

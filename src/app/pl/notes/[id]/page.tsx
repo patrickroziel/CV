@@ -1,5 +1,5 @@
 import { languageUrl } from "@/lib/editions/urls";
-import { polishArticlePath } from "@/lib/seo-article-routes";
+import { articleRoutes, polishArticlePath } from "@/lib/seo-article-routes";
 import { notFound } from "next/navigation";
 import { editionData } from "@/lib/server/english-data";
 import { approvedPolish } from "@/lib/server/memoir-pl";
@@ -11,9 +11,11 @@ async function chapter({params}:Props) {
   return (await approvedPolish((await editionData("fr")).socialPosts.find(p=>p.id===id))) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
-  const {title,post:{id}} = await chapter(props);
+  const {title,post} = await chapter(props);
+  const {id}=post;
+  const routes=articleRoutes([post]);
   const path = "/notes/"+id;
-  return {title, alternates:{canonical:polishArticlePath(id),languages:{pl:polishArticlePath(id),fr:languageUrl(path,"fr"),en:languageUrl(path,"en"),"x-default":languageUrl(path,"en")}}};
+  return {title, alternates:{canonical:polishArticlePath(id,routes),languages:{pl:polishArticlePath(id,routes),fr:languageUrl(path,"fr",routes),en:languageUrl(path,"en",routes),"x-default":languageUrl(path,"en",routes)}}};
 }
 export default async function PolishBook(props:Props) {
   const {post} = await chapter(props);
