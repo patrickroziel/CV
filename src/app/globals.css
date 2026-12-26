@@ -4009,7 +4009,7 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 
 /* Scope follows the validated Notes breakpoints, keeping the air palette. */
 .scope-desktop-rail { display:none; }
-.scope-mobile-categories { border-color:rgba(186,230,253,.2); background:rgba(8,21,39,.72); }
+.scope-mobile-categories { border-color:rgba(186,230,253,.2); background:rgba(8,21,39,.72); justify-content:flex-start; justify-content:safe center; }
 .scope-feed-layout .publication-index-toolbar:has(.notes-feed-tools-slot):not(:has(details)) .notes-feed-tools-slot { margin-inline:auto; }
 @media (max-width:767px) {
   body:has(.editorial-header[data-tools-in-feed="true"]) main:has(.scope-feed-layout) { padding-top:calc(var(--chrome-top) + .25rem) !important; }
