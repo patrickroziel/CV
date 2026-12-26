@@ -104,6 +104,7 @@ export function proxy(request: NextRequest) {
   }
   const headers = new Headers(request.headers);
   headers.set("x-pr-path", path);
+  headers.set("x-pr-requested-path",current.pathname);
   headers.set("x-pr-language", language);
   headers.set("x-pr-share-variant",current.searchParams.get("card") || "");
   // Keep the existing route handlers and internal "air" data model, while

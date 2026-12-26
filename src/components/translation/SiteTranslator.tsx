@@ -26,7 +26,7 @@ import {
 import { hasTranslatableProse } from "@/lib/translation-shield";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { languageUrl } from "@/lib/editions/urls";
-import { useEditionLanguage } from "@/components/i18n/EditionLink";
+import { useEditionLanguage, useArticleRoutes } from "@/components/i18n/EditionLink";
 import { cn } from "@/lib/utils";
 
 function readBrowserLanguages() {
@@ -403,6 +403,7 @@ async function translateBatches({
 export function SiteTranslator({ className, tone = "site" }: { className?: string; tone?: "site" | "ghost" }) {
   const pathname = usePathname();
   const routeLanguage = useEditionLanguage();
+  const routes = useArticleRoutes();
   const native = routeLanguage === "fr" || routeLanguage === "en-US";
   const { setLocale, editMode } = usePortfolio();
   const [languageCode, setLanguageCode] = useState(routeLanguage);
@@ -629,7 +630,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         }).code;
     writePreference(manual ? { mode: "manual", code: resolved } : { mode: "auto" });
     const current = window.location;
-    window.location.assign(languageUrl(current.pathname + current.search + current.hash, resolved));
+    window.location.assign(languageUrl(current.pathname + current.search + current.hash, resolved,routes));
   };
 
   const menuTone = tone === "ghost" ? "focus:bg-[#e7d3ae]/10" : "focus:bg-cyan-100/[0.08]";
@@ -637,7 +638,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   return (
     <div className={cn("relative", className)} data-no-translate="true" translate="no" data-language-mode={preferenceMode} data-language={languageCode}>
-      <noscript><a href={languageUrl(pathname, "en")} hrefLang="en">English</a> · <a href={languageUrl(pathname,"fr")} hrefLang="fr">Français</a></noscript>
+      <noscript><a href={languageUrl(pathname, "en",routes)} hrefLang="en">English</a> · <a href={languageUrl(pathname,"fr",routes)} hrefLang="fr">Français</a></noscript>
       {partialNotice && !editMode && (
         <p
           role="status"

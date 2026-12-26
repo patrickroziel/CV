@@ -1,3 +1,4 @@
+import { articleRoutes, legacyArticleRoutes, type ArticleRoutes } from "@/lib/seo-article-routes";
 import {unprefix, languageUrl} from "@/lib/editions/urls";
 import { getL } from "@/lib/i18n-content";
 import type { MaybeLocalized } from "@/lib/i18n-content";
@@ -25,7 +26,7 @@ function cleanLine(value: string) {
 }
 
 /** Notes, Scope or a ghost page on this site. Other addresses stay external. */
-export function internalPublicationRef(href: string): InternalPublicationRef | null {
+export function internalPublicationRef(href: string,routes:ArticleRoutes=legacyArticleRoutes): InternalPublicationRef | null {
   const trimmed = href.trim();
   if (!trimmed) return null;
   let url: URL;
@@ -37,16 +38,16 @@ export function internalPublicationRef(href: string): InternalPublicationRef | n
   const relative = trimmed.startsWith("/") && !trimmed.startsWith("//");
   const own = relative || OWN_HOSTS.has(url.hostname.toLowerCase());
   if (!own) return null;
-  const ghost = unprefix(url.pathname).match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+  const ghost = unprefix(url.pathname,routes).match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
   if (ghost?.[1]) return { kind: "ghost", slug: ghost[1] };
-  const post = unprefix(url.pathname).match(/^\/(notes|air)\/([A-Za-z0-9_-]{8,128})\/?$/);
+  const post = unprefix(url.pathname,routes).match(/^\/(notes|air)\/([A-Za-z0-9_-]{8,128})\/?$/);
   if (!post?.[1] || !post[2]) return null;
   return { kind: post[1] as "notes" | "air", id: post[2] };
 }
 
-export function canonicalPublicationUrl(ref: InternalPublicationRef) {
+export function canonicalPublicationUrl(ref: InternalPublicationRef,routes:ArticleRoutes=legacyArticleRoutes) {
   if (ref.kind === "ghost") return `${SITE_ORIGIN}/g/${ref.slug}`;
-  return SITE_ORIGIN + languageUrl(`/${ref.kind}/${ref.id}`,"en");
+  return SITE_ORIGIN + languageUrl(`/${ref.kind}/${ref.id}`,"en",routes);
 }
 
 /** Source line. Scope and Notes stay brand names; Livre is the book, not a second graphic system. */
@@ -79,7 +80,7 @@ export function previewFromPublication(
   const host = publicationSourceLabel(post);
   const kind = post.universe === "air" ? "air" : "notes";
   return {
-    url: SITE_ORIGIN + languageUrl(`/${kind}/${post.id}`,"en"),
+    url: SITE_ORIGIN + languageUrl(`/${kind}/${post.id}`,"en",articleRoutes([post])),
     host,
     title: title || host,
     subtitle: subtitle.slice(0, 240),
@@ -198,7 +199,7 @@ export function legacyInternalPublicationPost(
   const anchors = [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)];
   if (anchors.length !== 1) return null;
   const href = anchors[0]?.[1]?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
-  const ref = href ? internalPublicationRef(href) : null;
+  const ref = href ? internalPublicationRef(href,articleRoutes(posts)) : null;
   if (!ref || ref.kind === "ghost") return null;
   const post = posts.find((item) => item.id === ref.id && item.visible !== false && !isTeaserPost(item) &&
     (ref.kind === "air" ? item.universe === "air" : item.universe !== "air"));

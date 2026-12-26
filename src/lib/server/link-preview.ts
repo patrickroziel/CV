@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { hostLabel, safeHref, safeImageSrc } from "@/lib/safe-href";
 import { ghostSlugFromHref } from "@/lib/ghost-href";
-import { internalPublicationRef, previewFromPublication, canonicalPublicationUrl } from "@/lib/internal-publication";
+import { internalPublicationRef, previewFromPublication } from "@/lib/internal-publication";
 import { getPublicGhost, ghostShareText } from "@/lib/server/ghost-pages";
 import { getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import type { SocialPost } from "@/lib/types";
@@ -91,7 +91,7 @@ export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promi
   if (publication?.kind === "notes" || publication?.kind === "air") {
     let post: SocialPost | null = null;
     try {
-      post = io.readPost ? await io.readPost(publication.id) : await getPublicNote(publication.id);
+      post = io.readPost ? await io.readPost(publication.id) : await getPublicNote(publication.id,publication.kind);
     } catch {
       post = null;
     }
@@ -101,7 +101,7 @@ export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promi
     return {
       ok: true,
       preview: {
-        url: canonicalPublicationUrl(publication),
+        url: preview.url,
         host: preview.host,
         title: preview.title,
         description: preview.description,
