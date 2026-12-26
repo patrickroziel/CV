@@ -78,7 +78,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
   const body = read(post.description);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
-  const article = prepareArticleParts(teaser ? "" : withNoteCalls(body, post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(body, post.explanatoryNotes?.[locale] ?? [], post.id), bodyId, false, true);
   const hasNotes = !teaser && orderedNotes(body, post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotice = post.noticesHidden !== true;
 
@@ -103,11 +103,11 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
             {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
           </div>
 
-          {(polish || polishAvailable) && <nav aria-label="Français / English / Polski" className="mt-4 flex flex-wrap gap-4 text-sm text-cyan-100">
+          {(polish || polishAvailable) && <nav aria-label="Français / English / Polski" className="chapter-language-switch mt-4 inline-flex max-w-full items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.03] p-0.5 text-[11px] text-cyan-100/70">
             {([["fr","Français"],["en","English"],["pl","Polski"]] as const).map(([code,label]) =>
               <a key={code} hrefLang={code} lang={code} aria-current={code===locale?"page":undefined}
-                 className={code===locale?"font-semibold underline":"hover:underline"}
-                 href={`${code==="en"?"":"/"+code}/notes/${id}`}>{label}</a>)}
+                 className={`rounded-full px-2 py-1 transition-colors focus-visible:outline focus-visible:outline-cyan-200 ${code===locale?"bg-cyan-100/15 font-semibold text-cyan-50":"hover:bg-white/10 hover:text-cyan-50"}`}
+                 href={`${code==="en"?"":"/"+code}/notes/${id}`} title={label} aria-label={label}>{code.toUpperCase()}</a>)}
           </nav>}
           <h1 id={`note-title-${post.id}`} className="entry-title mt-4 max-w-full break-words">
             {ui(title)}

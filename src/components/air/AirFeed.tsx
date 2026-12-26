@@ -1,5 +1,6 @@
 "use client";
 import { ScopeHeader, ScopeNavigation } from "./ScopeNavigation";
+import { openCardSurface } from "@/components/shared/openCardSurface";
 import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel, scopeRubricOf, scopeViewPath } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 import Link from "@/components/i18n/EditionLink";
@@ -114,7 +115,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
         const collection = catalog.collections.find(item => item.id === scopeCollectionOf(post));
         const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
         return <Fragment key={post.id}>
-        <article className="air-surface overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors">
+        <article className="air-surface cursor-pointer overflow-hidden rounded-[1.35rem] border backdrop-blur-2xl transition-colors" onClick={openCardSurface}>
           <div className="group entry-preview relative aspect-[3/2] overflow-hidden bg-gradient-to-br from-sky-900/20 to-sky-700/10 sm:aspect-[16/9] lg:aspect-[16/7]">
             {post.coverSource === "wip" ? (
               <WorkInProgress className="blob-wip--fill" />
@@ -123,7 +124,7 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
             ) : photo ? (
               isHeldMediaUrl(photo) ? <WorkInProgress className="absolute inset-0" /> : <img src={displayImageUrl(photo, 1200)} alt={ui(title)} {...coverCandidates(photo, "(min-width: 1100px) 760px, (min-width: 768px) calc(100vw - 308px), 100vw")} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
             ) : <span className="flex h-full items-center justify-center text-7xl font-light text-white/15">{ui("Scope.")}</span>}
-            <Link href={`/air/${post.id}`} className="absolute inset-0 z-[1]" aria-label={ui(title)} />
+            <Link href={`/air/${post.id}`} data-card-primary className="absolute inset-0 z-[1]" aria-label={ui(title)} />
             <div className="pointer-events-none">
               <div className="entry-cover-copy">
                 <p className="text-[10px] uppercase tracking-[.2em] text-white/70">{ui(post.date)}</p>

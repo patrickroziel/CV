@@ -5,6 +5,7 @@ import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
+import { openCardSurface } from "@/components/shared/openCardSurface";
 
 import { BookOpen, EyeOff, FileDown, Pencil, Pin, Trash2 } from "lucide-react";
 import { GlassCard } from "@/components/glass/GlassCard";
@@ -43,7 +44,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ?? (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return (
-    <article className="min-w-0">
+    <article className="min-w-0 cursor-pointer" onClick={openCardSurface}>
       <GlassCard glow className={cn("min-w-0 overflow-hidden p-0 ring-1 ring-cyan-300/10", !post.visible && "opacity-70")}>
         <PostCover post={post} priority={index === 0} feed />
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
@@ -65,7 +66,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
                 )}
               </div>
               <h3 className="entry-title entry-title--card entry-title--plain break-words">
-                <Link href={`/notes/${post.id}`} className="hover:text-[#f3e6cf]">{ui(title)}</Link>
+                <Link href={`/notes/${post.id}`} data-card-primary className="hover:text-[#f3e6cf]">{ui(title)}</Link>
               </h3>
               {post.subtitle && <p className="entry-subtitle entry-subtitle--card entry-subtitle--plain break-words">{l(post.subtitle)}</p>}
             </div>

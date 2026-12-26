@@ -2,6 +2,7 @@
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
+import { openCardSurface } from "@/components/shared/openCardSurface";
 import { motion } from "framer-motion";
 import {
   ExternalLink,
@@ -40,14 +41,14 @@ export function ProjectCard({ project, index = 0, onEdit }: ProjectCardProps) {
       viewport={{ once: true, margin: "-30px" }}
       transition={{ duration: 0.4, delay: index * 0.06 }}
       whileHover={{ y: -4 }}
-      className="h-full"
+      className="h-full cursor-pointer" onClick={openCardSurface}
     >
       <GlassCard
         glow
         className="group relative flex h-full flex-col overflow-hidden"
         data-work-tags={project.tags.map((tag) => tag.trim().toLocaleLowerCase("fr")).filter(Boolean).join("|")}
       >
-        <Link href={`/projets/${project.id}`} className="block">
+        <Link href={`/projets/${project.id}`} data-card-primary className="block">
           <div className="relative aspect-video overflow-hidden">
             <ProjectMedia project={project} />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />

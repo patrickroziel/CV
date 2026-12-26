@@ -20,7 +20,7 @@ export function PublicationCardBody({ section, post, html, title, indexOnly = fa
   const [expanded, setExpanded] = useState(false);
   const scope = section === "air";
   const path = `/${section}/${post.id}`;
-  const article = useMemo(() => post.previewParts ? { html, parts: post.previewParts } : prepareArticleParts(html, articleBodyId(section, post.id), true), [html, section, post.id, post.previewParts]);
+  const article = useMemo(() => post.previewParts ? { html, parts: post.previewParts } : prepareArticleParts(html, articleBodyId(section, post.id), true, indexOnly), [html, section, post.id, post.previewParts, indexOnly]);
   const excerpt = useMemo(() => indexOnly ? null : post.previewParts ? { html, hasMore: false } : publicationExcerpt(article.html, scope ? 420 : 315), [article.html, indexOnly, scope, post.previewParts, html]);
   const expandedHtml = expanded ? withNoteCalls(article.html, post.explanatoryNotes?.[locale] ?? [], post.id)
     .replace(/href="#(ex-note-[\w-]+)"/g, `href="${path}#$1"`) : "";

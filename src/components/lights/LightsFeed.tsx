@@ -1,4 +1,5 @@
 "use client";
+import { openCardSurface } from "@/components/shared/openCardSurface";
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
@@ -530,7 +531,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
             const face = item.kind === "image" || item.kind === "video" || item.kind === "instagram";
             return (
               <Fragment key={item.id}>
-              <li id={item.id} className="overflow-hidden rounded-2xl border border-white/12 bg-black/30">
+              <li id={item.id} className={`overflow-hidden rounded-2xl border border-white/12 bg-black/30${focusId ? "" : " cursor-pointer"}`} onClick={focusId ? undefined : openCardSurface}>
                 {item.kind === "x" && item.mediaUrl ? (
                   <XEmbed url={item.mediaUrl} className="rounded-none border-0" />
                 ) : face && (
@@ -558,6 +559,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
                     {item.href ? (
                       <Link href={item.href} className="text-[11px] font-medium text-zinc-300 underline-offset-2 hover:text-white hover:underline">{ui(" Ouvrir l’article ")}</Link>
                     ) : <span />}
+                    {!focusId && <Link href={`/lights/${encodeURIComponent(item.id)}`} data-card-primary className="text-[11px] text-zinc-400 hover:text-white" aria-label={ui("Ouvrir la publication")}>{ui("Ouvrir")}</Link>}
                     {editMode && item.ownId && item.kind === "quote" && (
                       <QuoteEditor item={item} onSave={(partial) => updateLightNote(item.ownId!, partial)} />
                     )}

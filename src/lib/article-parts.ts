@@ -28,11 +28,25 @@ export function articleBodyId(section: "notes" | "air", postId: string) {
 }
 
 /** Derive display numbers and link targets once, before the reader splits around embeds. */
-export function prepareArticleParts(source: string, bodyId: string, inCard = false) {
+export function prepareArticleParts(source: string, bodyId: string, inCard = false, book = false) {
   const parts: ArticleSection[] = [];
   if (!/<h[23]\b/i.test(source)) return { html: source, parts };
 
   const doc = parseDocument(source);
+  if (book) {
+    // Merge a conclusion label and its immediately following subtitle without touching prose.
+    const candidates = DomUtils.findAll(el => el.name === "h2", doc.children);
+    for (const heading of candidates) {
+      const label = plainRichText(DomUtils.getInnerHTML(heading)).trim();
+      if (!/^(conclusion|zakończenie|podsumowanie)$/iu.test(label)) continue;
+      const next = DomUtils.nextElementSibling(heading);
+      if (next?.name !== "h3") continue;
+      const subtitle = plainRichText(DomUtils.getInnerHTML(next)).trim();
+      if (!subtitle) continue;
+      for (const node of parseDocument(" – " + escapeHtml(subtitle)).children) DomUtils.appendChild(heading, node);
+      DomUtils.removeElement(next);
+    }
+  }
   const headings = DomUtils.findAll(el => el.name === "h2" || el.name === "h3", doc.children);
   let parentNumber = "";
   const ids = new Set<string>();

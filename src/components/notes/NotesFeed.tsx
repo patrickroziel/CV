@@ -60,6 +60,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [railIndex, setRailIndex] = useState<Scope | null>(null);
 
   useLayoutEffect(() => {
     const saved = history.state?.feedWindow;
@@ -122,8 +123,30 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
   };
 
   return (
-    <div onClickCapture={feed.remember} className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
-      <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
+    <div onClickCapture={feed.remember} className="notes-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+      <aside className="notes-desktop-rail min-w-0">
+        <nav className="universe-rail space-y-0.5" aria-label={ui("Catégories")}>
+          {FILTERS.map(({id, icon: Icon}) => {
+            const active = id === scope;
+            const entries = posts.filter(post => categoryOf(post) === id && post.visible !== false);
+            if (id === "Livre") entries.sort(compareBookChapters);
+            else entries.sort((a,b) => l(a.title).localeCompare(l(b.title), language === "en-US" ? "en" : "fr", {numeric:true,sensitivity:"base"}));
+            const expanded = railIndex === id;
+            return <div key={id} onMouseEnter={() => setRailIndex(id)} onMouseLeave={() => setRailIndex(current => current === id ? null : current)}
+              onFocus={() => setRailIndex(id)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setRailIndex(current => current === id ? null : current); }}>
+              <button type="button" aria-pressed={active} onClick={() => {setScope(id);setActiveTag(null);setRailIndex(id);}}
+                className={`flex w-full min-h-10 items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors ${active?"bg-white/15 text-white":"text-white/75 hover:bg-white/10 hover:text-white"}`}>
+                <span className="inline-flex min-w-0 items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden/><span translate="no">{ui(notesLabel(id, language))}</span></span>
+                <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
+              </button>
+              {expanded && entries.length>0 && <div className="ml-3 max-h-[45vh] overflow-y-auto overscroll-contain border-l border-cyan-100/15 py-1 pl-2">
+                {entries.map(post => <Link key={post.id} href={`/notes/${post.id}`} className="block rounded-lg px-2 py-1.5 text-xs leading-snug text-white/65 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-cyan-200">{ui(l(post.title).trim() || "Sans titre")}</Link>)}
+              </div>}
+            </div>;
+          })}
+        </nav>
+      </aside>
+      <nav aria-label={ui("Catégories")} className="notes-mobile-categories section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
         {FILTERS.map(({ id, icon: Icon }) => {
           const active = id === scope;
           return <button key={id} type="button" aria-pressed={active}
@@ -139,7 +162,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
 
       <section className="mx-auto w-full min-w-0 max-w-[760px]">
         {articleIndex.length > 0 ? (
-          <details key={scope} className="card-section-index mb-3" data-section-tone="notes">
+          <details key={scope} className="notes-mobile-index card-section-index mb-3" data-section-tone="notes">
             <summary><span><List size={14} aria-hidden /></span>{indexLabel} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
             <nav aria-label={indexLabel} className="max-h-64 overflow-y-auto overscroll-contain">
               {articleIndex.map(({ id, title }) => <Link key={id} href={`/notes/${id}`} className="block rounded-md px-2 py-1.5 text-sm leading-snug text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">{title}</Link>)}
@@ -268,7 +291,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
           ) : null}
         </DialogContent>
       </Dialog>
-      <SectionDock label={ui("Catégories Notes")}>
+      <SectionDock label={ui("Catégories Notes")} desktopHidden>
         {FILTERS.map((item) => {
           const active = item.id === scope;
           const Icon = item.icon;

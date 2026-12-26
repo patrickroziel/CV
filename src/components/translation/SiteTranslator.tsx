@@ -666,11 +666,9 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
           >
             {busy ? (
               <LoaderCircle className={cn("h-3.5 w-3.5 animate-spin", tone === "ghost" ? "text-[#e7d3ae]" : "text-cyan-200")} />
-            ) : (
-              <Languages className={cn(tone === "ghost" ? "h-3.5 w-3.5 text-[#e7d3ae]" : "h-3 w-3 text-cyan-200 sm:h-3.5 sm:w-3.5")} />
-            )}
+            ) : tone === "ghost" ? <Languages className="h-3.5 w-3.5 text-[#e7d3ae]" /> : null}
             <span aria-hidden className="text-[13px] leading-none">{language.flag}</span>
-            <span className={cn("max-w-[7.5rem] truncate", tone === "ghost" ? "inline" : "hidden sm:inline")}>
+            <span className={cn("max-w-[7.5rem] truncate", tone === "ghost" ? "inline" : "site-language-label inline")}>
               {tone === "ghost" && languageCode === "fr" && preferenceMode !== "auto" ? "Traduire" : language.nativeLabel}
             </span>
           </button>
