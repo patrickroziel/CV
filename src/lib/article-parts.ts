@@ -43,7 +43,8 @@ export function prepareArticleParts(source: string, bodyId: string, inCard = fal
       if (next?.name !== "h3") continue;
       const subtitle = plainRichText(DomUtils.getInnerHTML(next)).trim();
       if (!subtitle) continue;
-      for (const node of parseDocument(" – " + escapeHtml(subtitle)).children) DomUtils.appendChild(heading, node);
+      for (const node of parseDocument(" – ").children) DomUtils.appendChild(heading, node);
+      for (const node of [...next.children]) DomUtils.appendChild(heading, node);
       DomUtils.removeElement(next);
     }
   }

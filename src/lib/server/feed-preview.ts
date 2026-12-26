@@ -12,7 +12,7 @@ export function feedPreview(post: SocialPost, locale: NativeLocale) {
   const scope = post.universe === "air";
   const source = getL(post.description, locale);
   if (!scope && coercePostCategory(post) !== "Livre") return post;
-  const article = prepareArticleParts(source, articleBodyId(scope ? "air" : "notes", post.id), true);
+  const article = prepareArticleParts(source, articleBodyId(scope ? "air" : "notes", post.id), true, !scope);
   return {
     ...post,
     description: scope ? publicationExcerpt(article.html, 420).html : "",

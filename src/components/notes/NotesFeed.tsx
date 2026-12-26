@@ -140,7 +140,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
                 <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
               </button>
               {expanded && entries.length>0 && <div className="ml-3 max-h-[45vh] overflow-y-auto overscroll-contain border-l border-cyan-100/15 py-1 pl-2">
-                {entries.map(post => <Link key={post.id} href={`/notes/${post.id}`} className="block rounded-lg px-2 py-1.5 text-xs leading-snug text-white/65 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-cyan-200">{ui(l(post.title).trim() || "Sans titre")}</Link>)}
+                {entries.map(post => <Link key={post.id} href={`/notes/${post.id}`} prefetch={false} className="block rounded-lg px-2 py-1.5 text-xs leading-snug text-white/65 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-cyan-200">{ui(l(post.title).trim() || "Sans titre")}</Link>)}
               </div>}
             </div>;
           })}

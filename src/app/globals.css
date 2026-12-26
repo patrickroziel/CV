@@ -3862,7 +3862,7 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
 .editorial-header .editorial-tools-row .translation-trigger:hover { background: rgba(255,255,255,.08); color: white; }
 .editorial-header .editorial-tools-row > a svg,
 .editorial-header .editorial-tools-row > button svg { opacity: .8; }
-@media (min-width: 1100px) and (min-height: 521px) {
+@media (min-width: 1200px) and (min-height: 521px) {
   .notes-feed-layout { grid-template-columns: 220px minmax(0,760px); column-gap: 3rem; align-items: start; }
   .notes-desktop-rail { display: block; grid-column: 1; grid-row: 1; position: sticky; top: calc(var(--chrome-top) + .75rem); align-self: start; }
   .notes-desktop-rail .universe-rail { position: static; }
@@ -3876,4 +3876,15 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   .editorial-header .editorial-tools-row > button > span { display: none; }
   .editorial-header .editorial-tools-row .translation-trigger { width: 2rem; height: 2rem; justify-content: center; padding: 0; }
   .editorial-header .editorial-tools-row > button { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; }
+}
+
+/* Reader arrows: never compete with the four-universe bar or the mobile dock. */
+.reader-desktop-pager { display: none; }
+@media (min-width: 1200px) and (min-height: 521px) {
+  .reader-desktop-pager { display: block; }
+  .reader-desktop-arrow { position: fixed; top: 50%; transform: translateY(-50%); z-index: 20; display: flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(165,223,236,.18); background: rgba(3,16,20,.62); color: rgba(211,240,246,.75); backdrop-filter: blur(12px); transition: background .2s, color .2s; }
+  .reader-desktop-arrow:hover { background: rgba(41,81,91,.8); color: white; }
+  .reader-desktop-arrow:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 3px; }
+  .reader-desktop-arrow[data-direction="previous"] { left: calc(50% - 24rem - 3.5rem); }
+  .reader-desktop-arrow[data-direction="next"] { right: calc(50% - 24rem - 3.5rem); }
 }

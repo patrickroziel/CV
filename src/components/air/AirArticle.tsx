@@ -139,6 +139,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotices = post.noticesHidden !== true && scopeNoticesVisible(post);
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
+    <PostPager postId={post.id} universe="air" seedPosts={seedPosts} placement="desktop" />
     {navSlot ? createPortal(
       <div className="air-float-bar">
         <PostPager

@@ -10,6 +10,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostEditButton } from "@/components/medias/PostEditButton";
 import { DockReactions, DockShare } from "@/components/medias/PostActions";
 import { compareBookChapters } from "@/lib/book-order";
+import { scopeRubricOf, scopeCollectionOf } from "@/lib/scope";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import type { SocialPost } from "@/lib/types";
 
@@ -33,7 +34,7 @@ export function PostPager({
   universe: "notes" | "air";
   seedPosts?: SocialPost[];
   tone?: "dark" | "light";
-  placement?: "footer" | "pills";
+  placement?: "footer" | "pills" | "desktop";
   extra?: ReactNode;
   reactions?: ReactNode;
 }) {
@@ -49,8 +50,15 @@ export function PostPager({
     if (current && coercePostCategory(current) === "Livre") {
       return list.filter((post) => coercePostCategory(post) === "Livre").sort(compareBookChapters);
     }
+    if (current && placement === "desktop") {
+      if (universe === "notes") return list.filter(post => coercePostCategory(post) === coercePostCategory(current));
+      const collection = scopeCollectionOf(current);
+      if (collection) return list.filter(post => scopeCollectionOf(post) === collection);
+      const rubric = scopeRubricOf(current);
+      if (rubric) return list.filter(post => scopeRubricOf(post) === rubric);
+    }
     return list;
-  }, [data.socialPosts, editMode, isHydrated, seedPosts, universe]);
+  }, [data.socialPosts, editMode, isHydrated, seedPosts, universe, placement, postId]);
 
   const index = posts.findIndex((post) => post.id === postId);
   const previous = index > 0 ? posts[index - 1] : null;
@@ -102,6 +110,13 @@ export function PostPager({
         {ui(body)}
       </Link>
     );
+  }
+
+  if (placement === "desktop") {
+    return <nav className="reader-desktop-pager no-print" aria-label={ui("Navigation entre les publications")}>
+      {previous && <Link href={href(previous.id)} className="reader-desktop-arrow" data-direction="previous" title={ui(label(previous))} aria-label={ui(`Précédent : ${label(previous)}`)}><ChevronLeft className="h-5 w-5" aria-hidden /></Link>}
+      {next && <Link href={href(next.id)} className="reader-desktop-arrow" data-direction="next" title={ui(label(next))} aria-label={ui(`Suivant : ${label(next)}`)}><ChevronRight className="h-5 w-5" aria-hidden /></Link>}
+    </nav>;
   }
 
   if (placement === "pills") {

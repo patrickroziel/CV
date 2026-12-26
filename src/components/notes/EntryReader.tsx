@@ -11,7 +11,7 @@ import { BookReader } from "@/components/notes/BookReader";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
-import { NotesBottomNav } from "@/components/notes/PostPager";
+import { NotesBottomNav, PostPager } from "@/components/notes/PostPager";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
 import { shareExcerpt } from "@/lib/post-excerpt";
@@ -79,6 +79,7 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
     </article>
     {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
     </div>
+    <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />
     <NotesBottomNav post={post} seedPosts={seedPosts} />
   </div>;
 }

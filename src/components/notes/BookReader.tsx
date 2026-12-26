@@ -5,14 +5,14 @@ import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
-import { ArrowLeft, FileDown } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, FileDown } from "lucide-react";
 import { useMemo } from "react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
-import { NotesBottomNav } from "@/components/notes/PostPager";
+import { NotesBottomNav, PostPager } from "@/components/notes/PostPager";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { compareBookChapters } from "@/lib/book-order";
 import { coercePostCategory } from "@/lib/post-taxonomy";
@@ -176,6 +176,10 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
       </article>
       {!teaser && <ExplanatoryNotes polish={polish} post={post} body={body} />}
       </div>
+      {polish ? <nav className="reader-desktop-pager no-print" aria-label="Nawigacja rozdziałów">
+        {polishMemoirIds.indexOf(id)>0 && <a className="reader-desktop-arrow" data-direction="previous" href={"/pl/notes/"+polishMemoirIds[polishMemoirIds.indexOf(id)-1]} aria-label="Poprzedni rozdział" title="Poprzedni rozdział"><ChevronLeft className="h-5 w-5" aria-hidden/></a>}
+        {polishMemoirIds.indexOf(id)>=0 && polishMemoirIds.indexOf(id)<polishMemoirIds.length-1 && <a className="reader-desktop-arrow" data-direction="next" href={"/pl/notes/"+polishMemoirIds[polishMemoirIds.indexOf(id)+1]} aria-label="Następny rozdział" title="Następny rozdział"><ChevronRight className="h-5 w-5" aria-hidden/></a>}
+      </nav> : <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />}
       {polish ? <nav className="my-10 flex flex-wrap gap-4 text-sm text-cyan-100" aria-label="Spis treści książki">
         {polishMemoirIds.map((chapter, index) => <a key={chapter} href={"/pl/notes/"+chapter} aria-current={id===chapter?"page":undefined}>
           {index===0 ? "Przedmowa" : index===1 ? "Prolog" : "Rozdział "+(index-2)}

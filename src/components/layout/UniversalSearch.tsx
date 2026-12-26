@@ -47,7 +47,7 @@ export function UniversalSearch() {
 
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild>
-      <button type="button" className="glass-chip inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-zinc-100 hover:bg-white/10 sm:h-9 sm:px-3 sm:text-xs" aria-label={fr ? "Recherche" : "Search"}>
+      <button type="button" className="glass-chip inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-zinc-100 hover:bg-white/10 sm:h-9 sm:px-3 sm:text-xs" aria-label={fr ? "Recherche" : "Search"} title={fr ? "Recherche" : "Search"}>
         <Search className="h-3.5 w-3.5 text-cyan-200" aria-hidden="true" />
         <span>{fr ? "Recherche" : "Search"}</span>
       </button>
