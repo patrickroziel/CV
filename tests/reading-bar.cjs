@@ -8,8 +8,14 @@ async function checkReader(page) {
   assert.ok(count);
   for (let i=0; i<count; i++) {
     const h = headings.nth(i);
-    await h.evaluate(el => window.scrollBy({top:el.getBoundingClientRect().top-185,behavior:"instant"}));
-    const id = await h.getAttribute("id");
+    await h.evaluate(el => window.scrollBy({top:el.getBoundingClientRect().top-230,behavior:"instant"}));
+    // Nested headings belong to the preceding numbered navigation entry.
+    const id = await h.evaluate(el => {
+      const links = new Set([...document.querySelectorAll("article .article-section-nav a")].map(a => a.hash));
+      const headings = [...el.closest("article").querySelectorAll("[data-section-number]")];
+      return headings.slice(0, headings.indexOf(el)+1).reverse().find(h => links.has("#"+h.id))?.id;
+    });
+    assert.ok(id);
     const active = page.locator('.reading-title a[aria-current][href="#'+id+'"]');
     await active.waitFor({timeout:4000});
     assert.ok(await active.evaluate(a => {
