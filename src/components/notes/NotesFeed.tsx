@@ -194,7 +194,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
                   || (post.featuredEmbed?.type === "image" ? post.featuredEmbed.url : null)
                   || (post.fileKind === "image" ? post.fileUrl : null);
                 return (
-                  <Link key={post.id} href={`/notes/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex aspect-square min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-white/10 bg-[rgba(3,16,20,0.72)] p-2 shadow-xl backdrop-blur-xl transition hover:border-cyan-100/25 sm:aspect-auto sm:flex-row sm:items-center sm:gap-3">
+                  <Link key={post.id} href={`/notes/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-white/10 bg-[rgba(3,16,20,0.72)] p-2 shadow-xl backdrop-blur-xl transition hover:border-cyan-100/25 sm:flex-row sm:items-center sm:gap-3">
                     <span className="relative h-16 w-full shrink-0 overflow-hidden rounded-xl bg-black/40 sm:h-14 sm:w-24">
                       {visual ? (
                         // eslint-disable-next-line @next/next/no-img-element
