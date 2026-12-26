@@ -740,6 +740,8 @@ export type InlinePostMedia =
  * Distinct from Portfolio projects.
  */
 export type SocialPost = ScopePlacement & {
+  /** Stable public addresses and optional SEO metadata. */
+  seo?: import("./seo-article-routes").ArticleSeo;
   /** Notes are independent in every edition. IDs stay stable when reordered. */
   explanatoryNotes?: Partial<Record<"fr" | "en" | "pl" | "es", {
     id: string;

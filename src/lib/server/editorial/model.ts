@@ -1,3 +1,4 @@
+import { applyArticleSeo, articleRoutes, ArticleSeoError } from "@/lib/seo-article-routes";
 import { languageUrl } from "@/lib/editions/urls";
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields } from "@/lib/server/scope-validation";
 import {trackEnglishReviews} from "../english-review";
@@ -49,6 +50,7 @@ const explanatoryNote = z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/)
 const explanatoryNotes = z.object({ fr:z.array(explanatoryNote).max(100).optional(),en:z.array(explanatoryNote).max(100).optional(),pl:z.array(explanatoryNote).max(100).optional(),es:z.array(explanatoryNote).max(100).optional() }).strict();
 export const changesSchema = z.object({
   ...scopePlacementFields,
+  seo: z.object({slugEn:z.string().max(90).optional(),slugFr:z.string().max(90).optional(),titleEn:z.string().max(120).optional(),titleFr:z.string().max(120).optional(),descriptionEn:z.string().max(320).optional(),descriptionFr:z.string().max(320).optional()}).strict().optional().describe("SEO : slugs EN/FR stables, titre et description facultatifs. Modifier explicitement un slug conserve les anciennes adresses."),
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   noticeIntro: localized.optional().describe("Mention introductive personnalisée par langue ; chaîne vide pour le défaut de cette langue."),
   noticeReply: localized.optional().describe("Droit de réponse personnalisé par langue ; chaîne vide pour le défaut de cette langue."),
@@ -91,7 +93,7 @@ export type PrepareInput = z.infer<typeof prepareSchema>;
 export type MediaReplacement = z.infer<typeof replacementSchema>;
 export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
 export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
-export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale);
+export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale,articleRoutes([post]));
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
 
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|(?:rgb|rgba|hsl|hsla|lab|lch|oklab|oklch)\([0-9a-zA-Z%\s.,/+-]+\))$/;
@@ -306,5 +308,7 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
     const patch = input.changes[field];
     return typeof patch === "object" && !!patch.en?.trim();
   });
+  try { after=applyArticleSeo(after,before,data.socialPosts,input.changes.seo); }
+  catch(error) { if(error instanceof ArticleSeoError)throw new EditorialError("seo",error.message,422); throw error; }
   return { before, after:trackEnglishReviews(before,after,explicitEnglish) };
 }

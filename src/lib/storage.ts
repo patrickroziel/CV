@@ -1,3 +1,4 @@
+import { normalizeArticleSeo } from "@/lib/seo-article-routes";
 import type {
   BackgroundImage,
   ContactConfig,
@@ -728,6 +729,7 @@ export function normalizeSocialPost(
         ? raw.id
         : `social-${index}-${createId().slice(0, 8)}`,
     title: liftToLocalized(raw.title ?? ""),
+    ...(normalizeArticleSeo(raw.seo)?{seo:normalizeArticleSeo(raw.seo)}:{}),
     ...(raw.universe==="air" ? {
       rubricId:raw.rubricId, collectionId:raw.collectionId, workId:raw.workId,
       audiovisualReferences:raw.audiovisualReferences, spoilerWarning:raw.spoilerWarning,

@@ -96,7 +96,7 @@ export class EditorialService {
     if (!post || versionOf(post) !== args.expectedVersion) throw new EditorialError("version_conflict", "Relire la publication avant de la restaurer.", 409);
     const restored=args.fields?.length
       ? {...post,...Object.fromEntries(args.fields.map(field=>[field,backup.before?.[field]]))} as SocialPost
-      : backup.before;
+      : {...backup.before,...(post.seo?{seo:post.seo}:{})};
     try { normalizeScopePlacement(restored,restored,current.value.data.scopeCatalog,current.value.data.socialPosts); }
     catch(error) {
       if(error instanceof ScopeValidationError)throw new EditorialError("scope_placement",error.message,409);
