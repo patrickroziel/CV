@@ -6,7 +6,7 @@ import { isHeldMediaUrl } from "@/lib/blob-upload";
 import { coverMotionUrl } from "@/lib/cover-motion";
 import { isWipCover, visibleCoverUrl } from "@/lib/post-publication";
 import type { SocialPost } from "@/lib/types";
-import { displayImageUrl, coverCandidates } from "@/lib/display-image";
+import { displayImageUrl, coverCandidates, feedCandidates } from "@/lib/display-image";
 import { cn } from "@/lib/utils";
 import { CoverMotion } from "@/components/media/CoverMotion";
 
@@ -53,7 +53,7 @@ export function PostCover({
         <img
           src={displayImageUrl(src!, 1200)}
           alt={ui(alt)}
-          {...coverCandidates(src!, feed ? "(max-width: 640px) calc(100vw - 24px), 760px" : "100vw")}
+          {...(feed ? feedCandidates(src!) : coverCandidates(src!, "100vw"))}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           decoding="async"

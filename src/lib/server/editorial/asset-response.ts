@@ -13,8 +13,33 @@ export async function assetResponse(request:Request,params:{id:string;filename:s
     const publicReference=JSON.stringify(publicPortfolio(data)).includes(assetPath(asset));
     if(!publicReference&&!(await access.isOwner()))return missing();
     const headers={...privateHeaders,"Content-Type":asset.mime,"Content-Length":String(asset.size),"Accept-Ranges":"bytes","Content-Disposition":`${asset.mime==="application/pdf"?"attachment":"inline"}; filename="${asset.name}"`,"Content-Security-Policy":"default-src 'none'; sandbox"};
-    if(request.method==="HEAD")return new Response(null,{headers});
+    // Never serve a derivative before checking publication status or owner access.
+    const width = new URL(request.url).searchParams.get("coverWidth");
+    const variant = width && ["320","640","828","1200","1600"].includes(width)
+      && /^(image\/png|image\/jpeg)$/.test(asset.mime) && asset.size <= 12000000;
+    const head = request.method === "HEAD";
+    if (head && !variant) return new Response(null,{headers});
     const bytes=await access.readBytes(asset);
+    if (variant) {
+      try {
+        const sharp = (await import("sharp")).default;
+        const source = sharp(bytes, { limitInputPixels: 24000000 });
+        const meta = await source.metadata();
+        if ((meta.pages ?? 1) === 1 && (Number(width) < (meta.width ?? 0) || meta.format === "png")) {
+          const image = await source.rotate().resize({width:Number(width),withoutEnlargement:true})
+            .webp({quality:88,effort:3}).toBuffer();
+          if (image.length < bytes.length) {
+            const responseHeaders = new Headers(headers);
+            responseHeaders.set("Content-Type","image/webp");
+            responseHeaders.set("Content-Length",String(image.length));
+            responseHeaders.delete("Accept-Ranges");
+            responseHeaders.delete("Content-Disposition");
+            return new Response(head ? null : new Uint8Array(image).buffer,{headers:responseHeaders});
+          }
+        }
+      } catch { /* Unsupported images fall back to their original representation. */ }
+    }
+    if (head) return new Response(null,{headers});
     const range=request.headers.get("range");
     if(range){
       const invalid=()=>new Response(null,{status:416,headers:{...privateHeaders,"Content-Range":`bytes */${asset.size}`}});

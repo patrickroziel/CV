@@ -20,7 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { SocialPost } from "@/lib/types";
-import { displayImageUrl } from "@/lib/display-image";
+import { displayImageUrl, editorialCover } from "@/lib/display-image";
 import { visibleCoverUrl } from "@/lib/post-publication";
 import { NOTES_CATEGORIES, coercePostCategory, collectPostTags, type NotesCategory } from "@/lib/post-taxonomy";
 import { compareBookChapters } from "@/lib/book-order";
@@ -160,7 +160,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
                     <span className="relative h-16 w-full shrink-0 overflow-hidden rounded-xl bg-black/40 sm:h-14 sm:w-24">
                       {visual ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={displayImageUrl(visual, 256)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                        <img src={editorialCover(displayImageUrl(visual, 256), 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                       ) : null}
                     </span>
                     <span className="flex min-h-0 min-w-0 flex-1 flex-col">

@@ -28,3 +28,15 @@ export function coverCandidates(src: string, sizes: string) {
       .map(width => `/api/media/photo?src=${base}&w=${width} ${width}w`).join(", "),
   };
 }
+
+// Keep signed, third-party and non-image URLs unchanged.
+export function editorialCover(src: string, width: number) {
+  return /^(?:https:\/\/patrickroziel\.com)?\/api\/editorial\/assets\/[a-f0-9-]{36}\/[^/?#]+\.(?:png|jpe?g)$/i.test(src)
+    ? src + "?coverWidth=" + width : src;
+}
+
+export function feedCandidates(src: string) {
+  const sizes = "(max-width: 640px) calc(100vw - 24px), 760px";
+  if (!/\.png$/i.test(src) || editorialCover(src, 828) === src) return coverCandidates(src, sizes);
+  return { sizes, srcSet: [640, 828, 1200, 1600].map(w => editorialCover(src, w) + " " + w + "w").join(", ") };
+}

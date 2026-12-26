@@ -36,13 +36,19 @@ export function ArticlePartNav({ parts, tone, current, topAnchor, book, polish }
   const language = useEditionLanguage();
   const english = language === "en-US";
   const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!topAnchor || !current || !nav.current) return;
-    const link = nav.current.querySelector('[aria-current="location"]')?.getBoundingClientRect();
-    const viewport = nav.current.getBoundingClientRect();
-    if (!link) return;
-    const delta = Math.min(0, link.left - viewport.left) + Math.max(0, link.right - viewport.right);
-    if (delta) nav.current.scrollBy({ left: delta, behavior: "instant" });
+    const strip = nav.current;
+    const reveal = () => {
+      const link = strip.querySelector('[aria-current="location"]')?.getBoundingClientRect();
+      const viewport = strip.getBoundingClientRect();
+      if (!link) return;
+      const delta = Math.min(0, link.left - viewport.left) + Math.max(0, link.right - viewport.right);
+      if (delta) strip.scrollBy({ left: delta, behavior: "instant" });
+    };
+    reveal();
+    window.addEventListener("resize", reveal);
+    return () => window.removeEventListener("resize", reveal);
   }, [topAnchor, current]);
   if (!parts.length) return null;
   const chapter = book ? chapterNavigation(polish ? "pl" : language) : undefined;
@@ -69,12 +75,18 @@ export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "ai
     const sticky = bar.current;
     const article = document.getElementById(anchorId)?.closest("article");
     if (!shown || !sticky || !article) return;
-    const measure = () => article.style.setProperty("--section-scroll-offset", `${Math.ceil(sticky.getBoundingClientRect().bottom) + 12}px`);
+    const measure = () => {
+      const offset = `${Math.ceil(sticky.getBoundingClientRect().bottom) + 12}px`;
+      if (article.style.getPropertyValue("--section-scroll-offset") !== offset)
+        article.style.setProperty("--section-scroll-offset", offset);
+    };
     const observer = new ResizeObserver(measure);
     measure();
     observer.observe(sticky);
+    window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", measure);
       article.style.removeProperty("--section-scroll-offset");
     };
   }, [anchorId, shown]);
@@ -87,7 +99,7 @@ export function ReadingTitle({ anchorId, title, subtitle = "", parts, tone = "ai
       const visible = titleEl.getBoundingClientRect().bottom < 72 && article.getBoundingClientRect().bottom > 180;
       setShown(visible);
       if (!visible) return;
-      const marker = Math.max(window.innerHeight * 0.42, (document.querySelector(".reading-title")?.getBoundingClientRect().bottom ?? 0) + 6);
+      const marker = Math.max(window.innerHeight * 0.42, (bar.current?.getBoundingClientRect().bottom ?? 0) + 6);
       setActive(headings.findLast(el => el && el.getBoundingClientRect().top <= marker)?.id ?? null);
     };
     onScroll();

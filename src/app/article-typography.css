@@ -169,7 +169,22 @@
   justify-content: center;
   max-inline-size: min(65%, 21rem);
 }
-.reading-title .section-label { color: white; }
+.reading-title .article-section-nav {
+  min-inline-size: 0;
+  overflow-y: hidden;
+}
+.reading-title .section-link {
+  inline-size: max-content;
+}
+.reading-title .section-label {
+  color: white;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-wrap: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .reading-title .section-badge { background-color: color-mix(in srgb, rgb(var(--section-accent)) 15%, rgb(10 32 46 / 0.92)); }
 .reading-title [aria-current] .section-badge { background-color: color-mix(in srgb, rgb(var(--section-accent)) 30%, #0c2636); }
 
