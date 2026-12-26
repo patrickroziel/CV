@@ -4006,3 +4006,20 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   }
   .notes-mobile-toolbar { align-items:center; }
 }
+
+/* Scope follows the validated Notes breakpoints, keeping the air palette. */
+.scope-desktop-rail { display:none; }
+.scope-mobile-categories { border-color:rgba(186,230,253,.2); background:rgba(8,21,39,.72); }
+.scope-feed-layout .publication-index-toolbar:has(.notes-feed-tools-slot):not(:has(details)) .notes-feed-tools-slot { margin-inline:auto; }
+@media (max-width:767px) {
+  body:has(.editorial-header[data-tools-in-feed="true"]) main:has(.scope-feed-layout) { padding-top:calc(var(--chrome-top) + .25rem) !important; }
+  .scope-feed-layout { row-gap:.65rem; }
+  .scope-feed-layout .scope-mobile-categories { margin-top:.35rem; }
+}
+@media (min-width:1200px) and (min-height:521px) {
+  .scope-feed-layout { grid-template-columns:220px minmax(0,760px); column-gap:3rem; align-items:start; }
+  .scope-desktop-rail { display:block; grid-column:1; grid-row:1; position:sticky; top:calc(var(--chrome-top) + .75rem); align-self:start; }
+  .scope-desktop-rail .universe-rail { position:static; }
+  .scope-feed-layout > section { grid-column:2; grid-row:1; }
+  .scope-mobile-categories { display:none !important; }
+}

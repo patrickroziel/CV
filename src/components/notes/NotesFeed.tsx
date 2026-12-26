@@ -1,5 +1,7 @@
 "use client";
 import { notesLabel } from "@/lib/notes-label";
+import { PublicationIndexToolbar } from "@/components/shared/PublicationIndexToolbar";
+import { PinnedPublicationCard } from "@/components/shared/PinnedPublicationCard";
 import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
@@ -172,17 +174,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
       </nav>
 
       <section className="mx-auto w-full min-w-0 max-w-[760px]">
-        <div className="notes-mobile-toolbar">
-        {articleIndex.length > 0 ? (
-          <details key={scope} className="notes-mobile-index card-section-index" data-section-tone="notes">
-            <summary><span><List size={14} aria-hidden /></span>{indexLabel} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
-            <nav aria-label={indexLabel} className="max-h-64 overflow-y-auto overscroll-contain">
-              {articleIndex.map(({ id, title }) => <Link key={id} href={`/notes/${id}`} className="block rounded-md px-2 py-1.5 text-sm leading-snug text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">{title}</Link>)}
-            </nav>
-          </details>
-        ) : null}
-        <div data-site-tools-slot className="site-tools-slot notes-feed-tools-slot" />
-        </div>
+        <PublicationIndexToolbar entries={articleIndex} label={indexLabel} route="/notes" tone="notes" selectionKey={scope} />
         {pinnedPosts.length > 0 ? (
           <div className="mb-7">
             <p className="mb-3 text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui("Posts épinglés")}</p>
@@ -193,20 +185,8 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
                 const visual = visibleCoverUrl(post)
                   || (post.featuredEmbed?.type === "image" ? post.featuredEmbed.url : null)
                   || (post.fileKind === "image" ? post.fileUrl : null);
-                return (
-                  <Link key={post.id} href={`/notes/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-white/10 bg-[rgba(3,16,20,0.72)] p-2 shadow-xl backdrop-blur-xl transition hover:border-cyan-100/25 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="relative h-16 w-full shrink-0 overflow-hidden rounded-xl bg-black/40 sm:h-14 sm:w-24">
-                      {visual ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={editorialCover(displayImageUrl(visual, 256), 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                      ) : null}
-                    </span>
-                    <span className="flex min-h-0 min-w-0 flex-1 flex-col">
-                      <span className="entry-title entry-title--card entry-title--plain line-clamp-2 break-words !text-sm sm:!text-base">{ui(title)}</span>
-                      {subtitle ? <span className="entry-subtitle entry-subtitle--mini line-clamp-2 break-words">{ui(subtitle)}</span> : null}
-                    </span>
-                  </Link>
-                );
+                return <PinnedPublicationCard key={post.id} href={`/notes/${post.id}`} title={ui(title)} subtitle={subtitle ? ui(subtitle) : undefined}
+                  imageUrl={visual ? editorialCover(displayImageUrl(visual, 256), 320) : null} onEdit={editMode ? ()=>setEditing(post) : undefined} />;
               })}
             </div>
           </div>

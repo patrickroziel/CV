@@ -1,5 +1,7 @@
 "use client";
-import { ScopeHeader, ScopeNavigation } from "./ScopeNavigation";
+import { ScopeHeader, ScopeNavigation, type ScopeNavEntry } from "./ScopeNavigation";
+import { PublicationIndexToolbar } from "@/components/shared/PublicationIndexToolbar";
+import { PinnedPublicationCard } from "@/components/shared/PinnedPublicationCard";
 import { openCardSurface } from "@/components/shared/openCardSurface";
 import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel, scopeRubricOf, scopeViewPath } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
@@ -29,7 +31,7 @@ import { choosePinToReplace } from "@/components/medias/pin-choice";
 import { PIN_LIMIT } from "@/lib/pinning";
 import { scopeRubrics } from "@/lib/scope";
 
-export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; view?:ScopeView }) {
+export function AirFeed({ seedPosts = [], navigationEntries = [], view }: { seedPosts?: SocialPost[]; navigationEntries?:ScopeNavEntry[]; view?:ScopeView }) {
   const ui = useEditionCopy();
   const { data, editMode, l, locale, addSocialPost, updateSocialPost, removeSocialPost, isHydrated } = usePortfolio();
   const [createOpen, setCreateOpen] = useState(false);
@@ -66,19 +68,20 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
       .filter((post) => post.pinned)
       .sort((a, b) => (b.pinnedAt || "").localeCompare(a.pinnedAt || ""))
   }, [visiblePosts]);
+  const railEntries = editMode ? (data.socialPosts ?? []).filter(p=>p.universe==="air" && p.visible!==false).map(p=>({id:p.id,title:ui(l(p.title).trim()||"Sans titre"),rubric:scopeRubricOf(p)})) : navigationEntries;
+  const articleIndex=visiblePosts.filter(p=>p.visible!==false).map(p=>({id:p.id,title:ui(l(p.title).trim()||"Sans titre")}));
+  if(!view || !("collection" in view)) articleIndex.sort((a,b)=>a.title.localeCompare(b.title,lang,{numeric:true,sensitivity:"base"}));
   const defaultScope=view && ("rubric" in view?{rubricId:view.rubric}:"work" in view?{workId:view.work,rubricId:catalog.works.find(w=>w.id===view.work)?.rubricId}:{collectionId:view.collection,rubricId:catalog.collections.find(c=>c.id===view.collection)?.rubricId});
   const publish = (values: SocialPostFormValues, replacePinnedId?: string) => {
     if (editing) updateSocialPost(editing.id,{...values,universe:"air"},replacePinnedId);
     else addSocialPost({...values,universe:"air",order:0},replacePinnedId);
     setCreateOpen(false); setEditing(null);
   };
-  return <div onClickCapture={feed.remember} className="mx-auto grid min-w-0 max-w-[1180px] gap-5 px-3 pb-28 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:pb-40 lg:grid-cols-[220px_minmax(0,760px)] lg:gap-16 lg:px-8">
-    <aside className="min-w-0 md:sticky md:top-[calc(var(--chrome-top)+0.75rem)] md:self-start">
-      {!view&&<h1 className="sr-only">Scope</h1>}
-      <ScopeNavigation catalog={catalog} locale={lang}/>
-    </aside>
-    <section aria-label="Scope" className="min-w-0">
-    <div data-site-tools-slot className="site-tools-slot section-site-tools" />
+  return <div onClickCapture={feed.remember} className="scope-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+    <ScopeNavigation catalog={catalog} locale={lang} view={view} entries={railEntries}/>
+    <section aria-label="Scope" className="mx-auto w-full min-w-0 max-w-[760px]">
+    {!view&&<h1 className="sr-only">Scope</h1>}
+    <PublicationIndexToolbar entries={articleIndex} label={ui("Liste des articles")} route="/air" tone="air" selectionKey={JSON.stringify([view,activeTag,independentOnly])} />
     {view&&<ScopeHeader catalog={catalog} locale={lang} view={view}/>}
     {editMode && <p className="mb-2 text-xs text-white/60">{view && "rubric" in view ? `${(data.socialPosts ?? []).filter(post => post.pinned && post.universe === "air" && scopeRubricOf(post) === view.rubric).length}/${PIN_LIMIT} ${lang === "en" ? "pinned in this category" : "épinglés dans cette catégorie"}` : scopeRubrics.map(rubric => `${copy[rubric]} ${(data.socialPosts ?? []).filter(post => post.pinned && post.universe === "air" && scopeRubricOf(post) === rubric).length}/${PIN_LIMIT}`).join(" · ")}</p>}
     {pinnedPosts.length > 0 ? (
@@ -88,15 +91,9 @@ export function AirFeed({ seedPosts = [], view }: { seedPosts?: SocialPost[]; vi
           {pinnedPosts.map((post) => {
             const title = l(post.title).trim() || "Sans titre";
             const photo = post.coverSource === "wip" ? null : getNoteSharePhoto(post);
-            return (
-              <Link key={post.id} href={`/air/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.06] p-2">
-                <span className="relative h-20 overflow-hidden rounded-xl bg-black/30 sm:h-24">
-                  {photo && !isHeldMediaUrl(photo) ? <img src={displayImageUrl(photo, 320)} alt="" className="h-full w-full object-cover" /> : null}
-                </span>
-                <span className="entry-title entry-title--card entry-title--plain line-clamp-2 !text-[0.82rem]">{ui(title)}</span>
-                {post.articleSubtitle ? <span className="entry-subtitle entry-subtitle--mini line-clamp-2">{l(post.articleSubtitle).trim()}</span> : null}
-              </Link>
-            );
+            const subtitle=post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
+            return <PinnedPublicationCard key={post.id} href={`/air/${post.id}`} title={ui(title)} subtitle={subtitle ? ui(subtitle) : undefined}
+              imageUrl={photo && !isHeldMediaUrl(photo) ? displayImageUrl(photo,320) : null} onEdit={editMode ? ()=>setEditing(post) : undefined} tone="air" />;
           })}
         </div>
       </div>

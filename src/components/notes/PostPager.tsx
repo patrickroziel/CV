@@ -10,7 +10,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostEditButton } from "@/components/medias/PostEditButton";
 import { DockReactions, DockShare } from "@/components/medias/PostActions";
 import { compareBookChapters } from "@/lib/book-order";
-import { scopeRubricOf, scopeCollectionOf } from "@/lib/scope";
+import { scopeRubricOf, scopeCollectionOf, ordinalPost } from "@/lib/scope";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import type { SocialPost } from "@/lib/types";
 
@@ -50,10 +50,10 @@ export function PostPager({
     if (current && coercePostCategory(current) === "Livre") {
       return list.filter((post) => coercePostCategory(post) === "Livre").sort(compareBookChapters);
     }
-    if (current && placement === "desktop") {
+    if (current && (placement === "desktop" || universe === "air")) {
       if (universe === "notes") return list.filter(post => coercePostCategory(post) === coercePostCategory(current));
       const collection = scopeCollectionOf(current);
-      if (collection) return list.filter(post => scopeCollectionOf(post) === collection);
+      if (collection) return list.filter(post => scopeCollectionOf(post) === collection).sort(ordinalPost);
       const rubric = scopeRubricOf(current);
       if (rubric) return list.filter(post => scopeRubricOf(post) === rubric);
     }
