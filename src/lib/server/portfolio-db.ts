@@ -71,7 +71,23 @@ async function loadPublicSnapshot(): Promise<Snapshot> {
       const response = await fetch("https://patrickroziel.com/api/portfolio",{cache:"no-store",signal:AbortSignal.timeout(12000)});
       if (response.ok) {
         const payload = await response.json() as {data?:PortfolioData};
-        if(payload.data?.profile && Array.isArray(payload.data.socialPosts))return {data:publicPortfolio(payload.data),revision:0,savedAt:0,writeSeq:0};
+        if(payload.data?.profile && Array.isArray(payload.data.socialPosts)){
+          const data=publicPortfolio(payload.data);
+          // TEST BRANCH ONLY: synthetic SEO entries in an isolated preview snapshot, no R2 writes.
+          if(preview){
+            const fixture:SocialPost={id:"fa0f6c30-1a2e-40a6-b274-000000000001",universe:"notes",title:{en:"SEO integration fixture",fr:"Vérification SEO de démonstration"},description:{en:"<p>Preview-only integration test.</p>",fr:"<p>Test d’intégration de préproduction.</p>"},date:"2026-12-26",youtubeUrl:null,fileUrl:null,fileKind:null,fileName:null,category:"Essais",tags:[],visible:true,order:-1000};
+            const scopeFixture:SocialPost={...fixture,id:"fa0f6c30-1a2e-40a6-b274-000000000002",universe:"air",category:"Parcours",title:{en:"SEO scope fixture",fr:"Démonstration SEO Scope"}};
+            const notes=applyArticleSeo(fixture,null,data.socialPosts);
+            const scope=applyArticleSeo(scopeFixture,null,[...data.socialPosts,notes]);
+            const existing=data.socialPosts.find(p=>p.id==="e8ab85b1-169d-48e5-9ed1-f078a475a4c9");
+            if(existing){
+              const edited=applyArticleSeo({...existing},existing,data.socialPosts,{slugEn:"angel-seo-fixture",slugFr:"ange-seo-fixture",titleEn:"SEO fixture title EN",titleFr:"Titre SEO de démonstration FR",descriptionEn:"SEO fixture description EN",descriptionFr:"Description SEO de démonstration FR"});
+              data.socialPosts=data.socialPosts.map(p=>p.id===edited.id?edited:p);
+            }
+            data.socialPosts.push(notes,scope);
+          }
+          return {data,revision:0,savedAt:0,writeSeq:0};
+        }
       }
     }
     throw new Error("Public portfolio unavailable.");
@@ -86,7 +102,7 @@ const readCachedPublicSnapshot = unstable_cache(
     const json = JSON.stringify(await loadPublicSnapshot());
     return (await compress(json, {level: 3})).toString("base64");
   },
-  ["portfolio-public-gzip-v2"],
+  ["portfolio-public-gzip-v2-seo-test-branch"],
   { revalidate: 300, tags: [PUBLIC_CACHE_TAG] }
 );
 
