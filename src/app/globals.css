@@ -4023,3 +4023,34 @@ html[data-universe="air"] .explanatory-notes { border-color: rgba(214,230,255,.3
   .scope-feed-layout > section { grid-column:2; grid-row:1; }
   .scope-mobile-categories { display:none !important; }
 }
+
+/* One Notes category menu at each breakpoint; preserve complete labels. */
+.notes-feed-layout .notes-mobile-categories {
+  width:100%;
+  max-width:100%;
+  justify-content:flex-start;
+  justify-content:safe center;
+  scroll-padding-inline:.6rem;
+}
+@media (min-width:640px) {
+  .notes-feed-layout .notes-mobile-categories {
+    flex-wrap:wrap;
+    overflow:visible;
+    border-radius:1.5rem;
+    scroll-snap-type:none;
+  }
+}
+@media (max-width:639px) {
+  .notes-feed-layout .notes-mobile-categories[data-scroll-end="true"] {
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 1rem),transparent);
+    mask-image:linear-gradient(to right,#000 calc(100% - 1rem),transparent);
+  }
+  .notes-feed-layout .notes-mobile-categories[data-scroll-start="true"] {
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 1rem);
+    mask-image:linear-gradient(to right,transparent,#000 1rem);
+  }
+  .notes-feed-layout .notes-mobile-categories[data-scroll-start="true"][data-scroll-end="true"] {
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 1rem,#000 calc(100% - 1rem),transparent);
+    mask-image:linear-gradient(to right,transparent,#000 1rem,#000 calc(100% - 1rem),transparent);
+  }
+}

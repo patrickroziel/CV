@@ -10,7 +10,6 @@ import { useLayoutEffect, useMemo, useState, useRef, Fragment } from "react";
 import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
 import { BookOpen, ChevronDown, Eye, Library, List, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
-import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SocialPostCard } from "@/components/medias/SocialPostCard";
 import dynamic from "next/dynamic";
@@ -64,6 +63,21 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [railIndex, setRailIndex] = useState<Scope | null>(null);
   const mobileCategoriesRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = mobileCategoriesRef.current;
+    if (!bar) return;
+    const update = () => {
+      const remaining = bar.scrollWidth - bar.clientWidth - bar.scrollLeft;
+      bar.dataset.scrollStart = bar.scrollLeft > 2 ? "true" : "false";
+      bar.dataset.scrollEnd = remaining > 2 ? "true" : "false";
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    for (const child of bar.children) observer.observe(child);
+    bar.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => { observer.disconnect(); bar.removeEventListener("scroll", update); };
+  }, [language, editMode]);
   useLayoutEffect(() => {
     const bar = mobileCategoriesRef.current;
     if (!bar || !bar.clientWidth) return;
@@ -285,28 +299,6 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
           ) : null}
         </DialogContent>
       </Dialog>
-      <SectionDock label={ui("Catégories Notes")} desktopHidden>
-        {FILTERS.map((item) => {
-          const active = item.id === scope;
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setScope(item.id);
-                setActiveTag(null);
-              }}
-              className={`dock-pill${active ? " is-on" : ""}`}
-              aria-pressed={active}
-              title={`${ui(notesLabel(item.id, language))} · ${count(item.id)}`}
-            >
-              <Icon aria-hidden />
-              <span translate="no">{ui(notesLabel(item.id, language))}</span>
-            </button>
-          );
-        })}
-      </SectionDock>
       <AirTagTicker
         tagLabel={tag => (tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag}
         tags={tags}
