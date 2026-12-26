@@ -12,6 +12,7 @@ import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
 import { NotesBottomNav, PostPager } from "@/components/notes/PostPager";
+import { ReaderCategoryRail } from "@/components/notes/ReaderCategoryRail";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
 import { shareExcerpt } from "@/lib/post-excerpt";
@@ -51,6 +52,7 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
     (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
+    <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="notes" title={title} />
     <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
     <article data-section-tone="notes" className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
       <div className="overflow-hidden rounded-t-[1.75rem]">

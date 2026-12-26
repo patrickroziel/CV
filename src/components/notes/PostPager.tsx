@@ -172,7 +172,7 @@ export function NotesBottomNav({ post, seedPosts = [] }: { post: SocialPost; see
   }, [post.id]);
   if (!slot) return null;
   return createPortal(
-    <div className="air-float-bar">
+    <div className="air-float-bar reader-mobile-dock">
       <PostPager
         postId={post.id}
         universe="notes"

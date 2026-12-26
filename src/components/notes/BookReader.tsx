@@ -13,6 +13,7 @@ import { PostActions } from "@/components/medias/PostActions";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
 import { NotesBottomNav, PostPager } from "@/components/notes/PostPager";
+import { ReaderCategoryRail } from "@/components/notes/ReaderCategoryRail";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { compareBookChapters } from "@/lib/book-order";
 import { coercePostCategory } from "@/lib/post-taxonomy";
@@ -84,7 +85,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
 
   return (
     <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
-
+      <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="notes" polish={polish} title={title} />
       {showNotice ? (
         <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.45} className="mt-6 editorial-notice text-[11px] italic leading-4 text-white/55" />
       ) : null}
@@ -103,15 +104,15 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
             {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
           </div>
 
-          {(polish || polishAvailable) && <nav aria-label="Français / English / Polski" className="chapter-language-switch mt-4 inline-flex max-w-full items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.03] p-0.5 text-[11px] text-cyan-100/70">
+          <div className="chapter-title-row">
+          <h1 id={`note-title-${post.id}`} className="entry-title max-w-full break-words">{ui(title)}</h1>
+          {(polish || polishAvailable) && <nav aria-label="Français / English / Polski" className="chapter-language-switch inline-flex max-w-full items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.03] p-0.5 text-[11px] text-cyan-100/70">
             {([["fr","Français"],["en","English"],["pl","Polski"]] as const).map(([code,label]) =>
               <a key={code} hrefLang={code} lang={code} aria-current={code===locale?"page":undefined}
                  className={`rounded-full px-2 py-1 transition-colors focus-visible:outline focus-visible:outline-cyan-200 ${code===locale?"bg-cyan-100/15 font-semibold text-cyan-50":"hover:bg-white/10 hover:text-cyan-50"}`}
                  href={`${code==="en"?"":"/"+code}/notes/${id}`} title={label} aria-label={label}>{code.toUpperCase()}</a>)}
           </nav>}
-          <h1 id={`note-title-${post.id}`} className="entry-title mt-4 max-w-full break-words">
-            {ui(title)}
-          </h1>
+          </div>
           {subtitle ? (
             <p className="entry-subtitle break-words">
               {ui(subtitle)}

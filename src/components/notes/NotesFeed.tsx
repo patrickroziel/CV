@@ -4,7 +4,7 @@ import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useFeedWindow } from "@/components/medias/useFeedWindow";
-import { useLayoutEffect, useMemo, useState, Fragment } from "react";
+import { useLayoutEffect, useMemo, useState, useRef, Fragment } from "react";
 import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
 import { BookOpen, ChevronDown, Eye, Library, List, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
@@ -61,6 +61,17 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [railIndex, setRailIndex] = useState<Scope | null>(null);
+  const mobileCategoriesRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = mobileCategoriesRef.current;
+    if (!bar || !bar.clientWidth) return;
+    const active = bar.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!active) return;
+    const offset = active.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+    if (offset < 0 || offset + active.offsetWidth > bar.clientWidth) {
+      bar.scrollLeft += offset - (bar.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [scope]);
 
   useLayoutEffect(() => {
     const saved = history.state?.feedWindow;
@@ -146,7 +157,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
           })}
         </nav>
       </aside>
-      <nav aria-label={ui("Catégories")} className="notes-mobile-categories section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
+      <nav ref={mobileCategoriesRef} aria-label={ui("Catégories")} className="notes-mobile-categories section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
         {FILTERS.map(({ id, icon: Icon }) => {
           const active = id === scope;
           return <button key={id} type="button" aria-pressed={active}
@@ -161,14 +172,17 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
       </nav>
 
       <section className="mx-auto w-full min-w-0 max-w-[760px]">
+        <div className="notes-mobile-toolbar">
         {articleIndex.length > 0 ? (
-          <details key={scope} className="notes-mobile-index card-section-index mb-3" data-section-tone="notes">
+          <details key={scope} className="notes-mobile-index card-section-index" data-section-tone="notes">
             <summary><span><List size={14} aria-hidden /></span>{indexLabel} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
             <nav aria-label={indexLabel} className="max-h-64 overflow-y-auto overscroll-contain">
               {articleIndex.map(({ id, title }) => <Link key={id} href={`/notes/${id}`} className="block rounded-md px-2 py-1.5 text-sm leading-snug text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">{title}</Link>)}
             </nav>
           </details>
         ) : null}
+        <div id="notes-feed-tools-slot" />
+        </div>
         {pinnedPosts.length > 0 ? (
           <div className="mb-7">
             <p className="mb-3 text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui("Posts épinglés")}</p>

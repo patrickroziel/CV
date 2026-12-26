@@ -14,6 +14,7 @@ import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostActions, DockReactions, DockShare } from "@/components/medias/PostActions";
 import { PostEditButton } from "@/components/medias/PostEditButton";
 import { PostPager } from "@/components/notes/PostPager";
+import { ReaderCategoryRail } from "@/components/notes/ReaderCategoryRail";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { getNoteSharePhotos } from "@/lib/notes-preview-image";
 import { coverMotionUrl } from "@/lib/cover-motion";
@@ -139,9 +140,10 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
   const showNotices = post.noticesHidden !== true && scopeNoticesVisible(post);
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
+    <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="air" title={title} />
     <PostPager postId={post.id} universe="air" seedPosts={seedPosts} placement="desktop" />
     {navSlot ? createPortal(
-      <div className="air-float-bar">
+      <div className="air-float-bar reader-mobile-dock">
         <PostPager
           postId={post.id}
           universe="air"
