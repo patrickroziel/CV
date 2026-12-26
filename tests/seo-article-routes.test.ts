@@ -18,7 +18,10 @@ test("manual edits preserve aliases; collisions and reserved paths are rejected"
   const a=applyArticleSeo(post("new-a","Mon titre"),null,[]);
   const b=applyArticleSeo(post("new-b","Other"),null,[a]);
   const edited=applyArticleSeo({...a},a,[a,b],{slugEn:"new-title",titleEn:"SEO title"});
-  assert.ok(edited.seo?.aliases?.includes("mon-titre")===false || edited.seo?.slugFr==="mon-titre");
+  assert.equal(edited.seo?.slugFr,"mon-titre");
+  const twice=applyArticleSeo({...edited},edited,[edited,b],{slugFr:"titre-francais"});
+  assert.ok(twice.seo?.aliases?.includes("mon-titre"));
+  assert.equal(articleId("notes","mon-titre",[twice]),a.id);
   assert.equal(publicArticlePath("/notes/mon-titre","en",articleRoutes([edited])),"/notes/new-title");
   assert.throws(()=>applyArticleSeo({...a},a,[a,b],{slugEn:"other"}),ArticleSeoError);
   assert.throws(()=>applyArticleSeo({...a},a,[a,b],{slugEn:"films"}),ArticleSeoError);

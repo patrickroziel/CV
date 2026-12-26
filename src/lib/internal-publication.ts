@@ -1,4 +1,5 @@
 import { articleRoutes, legacyArticleRoutes, type ArticleRoutes } from "@/lib/seo-article-routes";
+import { scopeViewForPath } from "@/lib/scope";
 import {unprefix, languageUrl} from "@/lib/editions/urls";
 import { getL } from "@/lib/i18n-content";
 import type { MaybeLocalized } from "@/lib/i18n-content";
@@ -40,7 +41,9 @@ export function internalPublicationRef(href: string,routes:ArticleRoutes=legacyA
   if (!own) return null;
   const ghost = unprefix(url.pathname,routes).match(/^\/g\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
   if (ghost?.[1]) return { kind: "ghost", slug: ghost[1] };
-  const post = unprefix(url.pathname,routes).match(/^\/(notes|air)\/([A-Za-z0-9_-]{1,128})\/?$/);
+  const path=unprefix(url.pathname,routes);
+  if(scopeViewForPath(path)||path.includes("/card-preview"))return null;
+  const post = path.match(/^\/(notes|air)\/([A-Za-z0-9_-]{1,128})\/?$/);
   if (!post?.[1] || !post[2]) return null;
   return { kind: post[1] as "notes" | "air", id: post[2] };
 }

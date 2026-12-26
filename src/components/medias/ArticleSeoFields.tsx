@@ -3,6 +3,7 @@ import type { ArticleSeo } from "@/lib/seo-article-routes";
 import { legacyArticleRoutes, suggestedArticleSlug } from "@/lib/seo-article-routes";
 import type { SocialPost } from "@/lib/types";
 import { getL } from "@/lib/i18n-content";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 export function ArticleSeoFields({id,universe,category,title,subtitle,value,onChange}:{id?:string;universe:"notes"|"air";category?:string;title:SocialPost["title"];subtitle?:SocialPost["subtitle"];value?:ArticleSeo;onChange:(value:ArticleSeo)=>void}){
@@ -21,6 +22,7 @@ export function ArticleSeoFields({id,universe,category,title,subtitle,value,onCh
           <Label htmlFor={"seo-slug-"+locale}>Adresse (slug)</Label>
           <Input id={"seo-slug-"+locale} value={value?.[slugKey]??""} maxLength={90} placeholder={suggested} onChange={e=>update(slugKey,e.target.value)}/>
           <p className="break-all text-xs text-zinc-400">patrickroziel.com/{locale==="fr"?"fr/":""}{section}/{slug}</p>
+          <Button type="button" variant="outline" size="sm" onClick={()=>update(slugKey,suggestedArticleSlug({title,subtitle,category:category as SocialPost["category"]},locale))}>Générer depuis le titre</Button>
           <Label htmlFor={"seo-title-"+locale}>Titre SEO</Label>
           <Input id={"seo-title-"+locale} maxLength={120} value={value?.[titleKey]??""} placeholder={getL(title,locale)} onChange={e=>update(titleKey,e.target.value)}/>
           <p className="text-xs text-zinc-500">{(value?.[titleKey]??"").length}/120 caractères (idéalement 50–60)</p>

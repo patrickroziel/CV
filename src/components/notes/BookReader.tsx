@@ -3,7 +3,7 @@ import { languageUrl } from "@/lib/editions/urls";
 import { polishArticlePath } from "@/lib/seo-article-routes";
 import { notesLabel, polishMemoirIds } from "@/lib/notes-label";
 
-import {useEditionLanguage} from "@/components/i18n/EditionLink";
+import {useEditionLanguage,useArticleRoutes} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
@@ -47,6 +47,7 @@ function formatDate(iso: string, language:string) {
 
 export function BookReader({ polish = false, polishAvailable = false, id, initialPost = null, seedPosts = [] }: { polish?: boolean; polishAvailable?: boolean; id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const language=useEditionLanguage();
+  const routes=useArticleRoutes();
   const ui = useEditionCopy();
   const { data, editMode, l, isHydrated, locale: siteLocale } = usePortfolio();
   const locale = polish ? "pl" : siteLocale;
@@ -113,7 +114,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
             {([["fr","Français"],["en","English"],["pl","Polski"]] as const).map(([code,label]) =>
               <a key={code} hrefLang={code} lang={code} aria-current={code===locale?"page":undefined}
                  className={`rounded-full px-2 py-1 transition-colors focus-visible:outline focus-visible:outline-cyan-200 ${code===locale?"bg-cyan-100/15 font-semibold text-cyan-50":"hover:bg-white/10 hover:text-cyan-50"}`}
-                 href={languageUrl("/notes/"+id,code)} title={label} aria-label={label}>{code.toUpperCase()}</a>)}
+                 href={languageUrl("/notes/"+id,code,routes)} title={label} aria-label={label}>{code.toUpperCase()}</a>)}
           </nav>}
           </div>
           {subtitle ? (
