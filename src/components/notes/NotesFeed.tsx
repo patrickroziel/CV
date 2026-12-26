@@ -180,7 +180,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
           <div>
             <p className="text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui(" Publications ")}</p>
             <h2 className="mt-1 break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {ui(activeTag ? `#${activeTag === "Livre" ? notesLabel(activeTag,language) : activeTag}` : notesLabel(scope, language))}
+              {ui(activeTag ? `#${(activeTag === "Livre" || (language === "en-US" && activeTag === "Book")) ? notesLabel("Livre",language) : activeTag}` : notesLabel(scope, language))}
             </h2>
             {activeTag ? (
               <button
@@ -291,7 +291,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
         })}
       </SectionDock>
       <AirTagTicker
-        tagLabel={tag => tag === "Livre" ? notesLabel(tag,language) : tag}
+        tagLabel={tag => (tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag}
         tags={tags}
         activeTag={activeTag}
         onClear={() => setActiveTag(null)}
