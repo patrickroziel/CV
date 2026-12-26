@@ -89,12 +89,12 @@ export function buildPublicSearchIndex(data: PortfolioData, locale: string): Sea
         }
       }
     }
-    add(universe, post.id, "/" + universe + "/" + slug(post.id), t(post.title), fields);
+    add(universe, post.id, "/" + (universe === "air" ? "scope" : universe) + "/" + slug(post.id), t(post.title), fields);
   }
   // Index only collections that actually contain a public publication.
   for (const collection of catalog.collections) {
     if (!posts.some(post => post.universe === "air" && scopeCollectionOf(post) === collection.id)) continue;
-    add("air", "collection:" + collection.id, "/air/collections/" + slug(collection.id), t(collection.title),
+    add("air", "collection:" + collection.id, "/scope/collections/" + slug(collection.id), t(collection.title),
       [[t(collection.subtitle), 80], [t(collection.description), 30]]);
   }
   if (section("experience")) for (const item of data.experiences ?? [])

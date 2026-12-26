@@ -267,8 +267,8 @@ try {
   {
     const { page, calls, context } = await open(browser, { locale: "sv-SE", languages: ["sv-SE"] });
     await waitForLanguage(page, "sv");
-    await page.locator("a[href='/air']").first().click();
-    await page.waitForURL(/\/air/, { timeout: 20000 });
+    await page.locator("a[href='/scope']").first().click();
+    await page.waitForURL(/\/scope/, { timeout: 20000 });
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.translationLanguage), "sv");
     results.push("navigation Scope");

@@ -10,7 +10,7 @@ import { firstPostLines } from "@/lib/post-excerpt";
 import { getNoteSharePhoto, getPublicNote } from "./notes-sharing";
 import { versionOf } from "./editorial/fingerprint";
 import { textKey } from "@/lib/editions/text";
-import { languageUrl, SITE_ORIGIN, type NativeLocale } from "@/lib/editions/urls";
+import { languageUrl, unprefix, SITE_ORIGIN, type NativeLocale } from "@/lib/editions/urls";
 import { sectionCopy, type SectionKind } from "@/lib/editions/sections";
 import { collectLightCards } from "@/lib/lights";
 import { youtubeVideoId } from "@/lib/utils";
@@ -29,6 +29,7 @@ const editionIndex = cache(async (locale: NativeLocale) =>
   new Map((await editionData(locale)).socialPosts.map(post => [post.id, post]))
 );
 export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Card|null> => {
+  path = unprefix(path);
   const section = staticKinds[path];
   if(section) {
     const [title,subtitle,description] = sectionCopy[section][locale];
@@ -114,7 +115,7 @@ export async function pageMetadata(path?:string):Promise<Metadata>{
   const url=SITE_ORIGIN+languageUrl(actual,locale);
   const title=card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
   const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
-  return {title,description:card.description,alternates:{canonical:url,languages:{en:SITE_ORIGIN+languageUrl(actual,"en"),fr:SITE_ORIGIN+languageUrl(actual,"fr"),"x-default":SITE_ORIGIN+actual}},
+  return {title,description:card.description,alternates:{canonical:url,languages:{en:SITE_ORIGIN+languageUrl(actual,"en"),fr:SITE_ORIGIN+languageUrl(actual,"fr"),"x-default":SITE_ORIGIN+languageUrl(actual,"en")}},
     robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,
     openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url:shareVariant?shareHref(card,locale):url,title,description:card.description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
     twitter:{card:"summary_large_image",title,description:card.description,images:[image]}};

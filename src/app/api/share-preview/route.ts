@@ -1,4 +1,4 @@
-import { languageUrl } from "@/lib/editions/urls";
+import { languageUrl, publicPath } from "@/lib/editions/urls";
 import { getNoteSharePhoto, getNoteShareText, getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
 import { localizedShareText, localizedShareUrl, openGraphLocale, requestedShareLanguage, shareImageUrl } from "@/lib/server/share-locale";
 
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     ? `${localized.title} — ${localized.subtitle}`
     : localized.title;
   const translatedDescription = kind === "notes" ? localized.subtitle || localized.description : localized.description;
-  const page = localizedShareUrl(`${NOTES_ORIGIN}/${kind}/${encodeURIComponent(id)}`, lang);
+  const page = localizedShareUrl(NOTES_ORIGIN + publicPath(`/${kind}/${encodeURIComponent(id)}`), lang);
   const image = shareImageUrl(id, lang, getNoteSharePhoto(post));
   const locale = openGraphLocale(lang);
   const site = kind === "air" ? "Patrick Roziel — Scope" : "Patrick Roziel — Notes";
