@@ -1,4 +1,5 @@
 "use client";
+import { notesLabel } from "@/lib/notes-label";
 import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
@@ -29,8 +30,8 @@ import { PIN_LIMIT } from "@/lib/pinning";
 type Scope = NotesCategory;
 
 const FILTERS: Array<{ id: NotesCategory; icon: typeof BookOpen }> = [
-  { id: "Réflexion humaine", icon: UserRound },
   { id: "Livre", icon: BookOpen },
+  { id: "Réflexion humaine", icon: UserRound },
   { id: "Musique", icon: Music },
   { id: "Essais", icon: PenLine },
   { id: "Spiritualité", icon: Sparkles },
@@ -43,7 +44,7 @@ function categoryOf(post: SocialPost): NotesCategory {
   return NOTES_CATEGORIES.includes(category as NotesCategory) ? category as NotesCategory : "Essais";
 }
 
-export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humaine" }: { seedPosts?: SocialPost[]; initialCategory?: NotesCategory }) {
+export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedPosts?: SocialPost[]; initialCategory?: NotesCategory }) {
   const ui = useEditionCopy();
   const language = useEditionLanguage();
   const {
@@ -129,7 +130,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
             onClick={() => { setScope(id); setActiveTag(null); }}
             className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors ${active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
             <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
-            <span>{ui(id)}</span>
+            <span translate="no">{ui(notesLabel(id, language))}</span>
             <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
             {editMode && <span className="text-[11px] tabular-nums text-cyan-100/70">{posts.filter(post => post.pinned && categoryOf(post) === id).length}/{PIN_LIMIT}</span>}
           </button>;
@@ -179,7 +180,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
           <div>
             <p className="text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui(" Publications ")}</p>
             <h2 className="mt-1 break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {ui(activeTag ? `#${activeTag}` : scope)}
+              {ui(activeTag ? `#${activeTag}` : notesLabel(scope, language))}
             </h2>
             {activeTag ? (
               <button
@@ -281,10 +282,10 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
               }}
               className={`dock-pill${active ? " is-on" : ""}`}
               aria-pressed={active}
-              title={ui(`${item.id} · ${count(item.id)}`)}
+              title={`${ui(notesLabel(item.id, language))} · ${count(item.id)}`}
             >
               <Icon aria-hidden />
-              <span>{ui(item.id)}</span>
+              <span>{ui(notesLabel(item.id, language))}</span>
             </button>
           );
         })}

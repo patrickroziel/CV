@@ -1,4 +1,6 @@
 "use client";
+import { polishMemoirIds } from "@/lib/notes-label";
+
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
@@ -95,7 +97,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
 
         <div className="min-w-0 p-4 sm:p-8 md:p-10">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] tracking-[0.04em] text-cyan-100/50">
-            <span>{polish ? "Książka" : ui("Livre")}</span>
+            <span>{polish ? "Wspomnienia" : locale === "en" ? "Memoir" : "Récit de vie"}</span>
             <span aria-hidden>·</span>
             <time dateTime={post.date}>{polish ? new Date(post.date).toLocaleDateString("pl-PL",{dateStyle:"long"}) : ui(formatDate(post.date,language))}</time>
             {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
@@ -125,7 +127,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
                   href={polish ? "/pl/notes/"+id : "/notes"}
                   className="max-w-full break-words rounded-full border border-cyan-300/15 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-50/80"
                 >
-                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Książka","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui(tag)}
+                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Wspomnienia","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui(tag)}
                 </Link>
               ))}
             </div>
@@ -174,7 +176,11 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
       </article>
       {!teaser && <ExplanatoryNotes polish={polish} post={post} body={body} />}
       </div>
-      {polish ? <nav className="my-10 flex flex-wrap gap-4 text-sm text-cyan-100" aria-label="Spis treści książki"><a href="/pl/notes/883f3417-e81c-4909-8754-9a996b94cb43" aria-current={id==="883f3417-e81c-4909-8754-9a996b94cb43"?"page":undefined}>Przedmowa</a><a href="/pl/notes/4d8afaca-a15f-4dd7-b5b8-61f4dcda3447" aria-current={id==="4d8afaca-a15f-4dd7-b5b8-61f4dcda3447"?"page":undefined}>Prolog</a><a href="/pl/notes/b68c0fb8-7587-4590-b273-6e8dde141bdd" aria-current={id==="b68c0fb8-7587-4590-b273-6e8dde141bdd"?"page":undefined}>Rozdział 0</a><a href="/pl/notes/bd82da90-a940-4a0b-ae6e-9203b124b6fd" aria-current={id==="bd82da90-a940-4a0b-ae6e-9203b124b6fd"?"page":undefined}>Rozdział 1</a><a href="/pl/notes/876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c" aria-current={id==="876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c"?"page":undefined}>Rozdział 2</a><a href="/pl/notes/fc80bdec-655d-423d-928d-33c674cab38e" aria-current={id==="fc80bdec-655d-423d-928d-33c674cab38e"?"page":undefined}>Rozdział 3</a><a href="/pl/notes/5248200a-a477-48cf-8fed-475fa4f04bce" aria-current={id==="5248200a-a477-48cf-8fed-475fa4f04bce"?"page":undefined}>Rozdział 4</a></nav> : <NotesBottomNav post={post} seedPosts={seedPosts} />}
+      {polish ? <nav className="my-10 flex flex-wrap gap-4 text-sm text-cyan-100" aria-label="Spis treści książki">
+        {polishMemoirIds.map((chapter, index) => <a key={chapter} href={"/pl/notes/"+chapter} aria-current={id===chapter?"page":undefined}>
+          {index===0 ? "Przedmowa" : index===1 ? "Prolog" : "Rozdział "+(index-2)}
+        </a>)}
+      </nav> : <NotesBottomNav post={post} seedPosts={seedPosts} />}
     </div>
   );
 }

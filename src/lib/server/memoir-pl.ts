@@ -1,3 +1,4 @@
+import { polishMemoirIds } from "@/lib/notes-label";
 import "server-only";
 import type { SocialPost, Translatable } from "@/lib/types";
 import { isTeaserPost } from "@/lib/post-publication";
@@ -51,7 +52,7 @@ function field(value?: Translatable) {
 export async function approvedPolish(post?: SocialPost) {
   if (!post || post.category !== "Livre" || post.universe === "air" ||
       post.visible === false || post.contentHidden || isTeaserPost(post)) return;
-  if (!["883f3417-e81c-4909-8754-9a996b94cb43","4d8afaca-a15f-4dd7-b5b8-61f4dcda3447","b68c0fb8-7587-4590-b273-6e8dde141bdd","bd82da90-a940-4a0b-ae6e-9203b124b6fd","876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c","fc80bdec-655d-423d-928d-33c674cab38e","5248200a-a477-48cf-8fed-475fa4f04bce","e40e042f-fcf5-4ff4-948f-5d1949891e8d"].includes(post.id)) return;
+  if (!polishMemoirIds.includes(post.id)) return;
   try {post=await supplement(post)} catch {console.error("Memoir PL: edition unavailable",post.id);return;}
   const title = field(post.title);
   const body = field(post.description);

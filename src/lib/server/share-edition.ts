@@ -17,7 +17,7 @@ import { youtubeVideoId } from "@/lib/utils";
 import type { EnglishPost } from "@/lib/editions/content";
 
 export type Card = { kind:SectionKind; path:string; title:string; subtitle:string; description:string; label:string; photo?:string|null; version?:string; pending?:boolean; article?:boolean };
-const categories: Record<string,string> = {"Réflexion humaine":"Human reflections", "Essais":"Essays","Musique":"Music","Spiritualité":"Spirituality","Symbolisme":"Symbolism","Livre":"Book","Parcours":"Experiences","Travail":"Work","Droits":"Rights","Fictions":"Fiction"};
+const categories: Record<string,string> = {"Réflexion humaine":"Human reflections", "Essais":"Essays","Musique":"Music","Spiritualité":"Spirituality","Symbolisme":"Symbolism","Livre":"Memoir","Parcours":"Experiences","Travail":"Work","Droits":"Rights","Fictions":"Fiction"};
 const plain = (s:string) => stripHtml(s).replace(/\[\[NOTE:[a-zA-Z0-9_-]{8,80}\]\]/g, "").replace(/\s+/g," ").trim();
 const excerpt = (s:string) => {const t=firstPostLines(s,4).join(" ");return t.length>225 ? t.slice(0,222).replace(/\s+\S*$/,"")+"…" : t;};
 const staticKinds:Record<string,keyof typeof sectionCopy> = {"/":"home","/notes":"notes","/work":"work","/air":"air","/lights":"lights","/projets":"projects","/plan-du-site":"map"};
@@ -54,7 +54,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"A publication by Patrick Roziel.":"Une publication de Patrick Roziel.");
     const cat=post.category || "Notes";
     const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
-    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
+    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat==="Livre"?"Récit de vie":cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true};
   }
   if(kind==="g"){
     const page=data.ghostPages?.find(p=>p.slug===id && p.visible);

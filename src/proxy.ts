@@ -1,3 +1,4 @@
+import { polishMemoirIds } from "@/lib/notes-label";
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalSiteLanguage } from "@/lib/site-translation";
 import { languageOfUrl, languageUrl, publicPage, unprefix } from "@/lib/editions/urls";
@@ -49,7 +50,7 @@ export function proxy(request: NextRequest) {
   const path = unprefix(current.pathname);
   if (!publicPage.test(path)) return NextResponse.next();
   const query = canonicalSiteLanguage(current.searchParams.get("lang"));
-  if (query === "pl" && path === "/notes/e40e042f-fcf5-4ff4-948f-5d1949891e8d") {
+  if (query === "pl" && polishMemoirIds.some(id => path === "/notes/"+id)) {
     const next = current.clone();
     next.pathname = "/pl" + path;
     next.searchParams.delete("lang");

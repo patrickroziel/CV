@@ -1,4 +1,5 @@
 "use client";
+import { notesLabel } from "@/lib/notes-label";
 import { chapterNavigation } from "@/lib/chapter-navigation";
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
@@ -50,7 +51,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 {!onCategoryClick && <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-100/15 bg-cyan-100/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-100/75">
-                  {isBook && <BookOpen className="h-3 w-3" />} {ui(category)}
+                  {isBook && <BookOpen className="h-3 w-3" />} {ui(notesLabel(category,language))}
                 </span>}
                 <time dateTime={post.date} className="text-[11px] font-medium text-zinc-500">{ui(formatDate(post.date,language))}</time>
                 {editMode && !post.visible && (
@@ -118,15 +119,15 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
           {onCategoryClick ? <div className="scope-card-footer notes-card-footer border-t border-white/10 pt-3">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
             <nav aria-label={isBook ? chapterNavigation(language).classification : language === "en-US" ? "Article classification" : "Classement de l’article"} className="scope-card-classification">
-              <button type="button" className="scope-card-category" onClick={onCategoryClick}>{ui(category)}</button>
+              <button type="button" className="scope-card-category" onClick={onCategoryClick}>{ui(notesLabel(category,language))}</button>
               {isBook && title && <button type="button" className="scope-card-series" onClick={onCategoryClick}>{ui(title)}</button>}
             </nav>
             <Link href={`/notes/${post.id}`} className="notes-card-open text-[13px] font-medium text-white/80 hover:text-white">
-              {ui(isBook ? "Lire le chapitre" : "Ouvrir")}
+              {language === "pl" && isBook ? "Czytaj rozdział" : ui(isBook ? "Lire le chapitre" : "Ouvrir")}
             </Link>
           </div> : <div className="flex flex-col gap-3 border-t border-white/10 pt-3">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
-            <Link href={`/notes/${post.id}`} className="self-end text-[13px] font-medium text-white/80 hover:text-white">{ui(isBook ? "Lire le chapitre" : "Ouvrir")}</Link>
+            <Link href={`/notes/${post.id}`} className="self-end text-[13px] font-medium text-white/80 hover:text-white">{language === "pl" && isBook ? "Czytaj rozdział" : ui(isBook ? "Lire le chapitre" : "Ouvrir")}</Link>
           </div>}
         </div>
       </GlassCard>
