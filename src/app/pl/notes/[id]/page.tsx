@@ -1,3 +1,5 @@
+import { languageUrl } from "@/lib/editions/urls";
+import { polishArticlePath } from "@/lib/seo-article-routes";
 import { notFound } from "next/navigation";
 import { editionData } from "@/lib/server/english-data";
 import { approvedPolish } from "@/lib/server/memoir-pl";
@@ -11,7 +13,7 @@ async function chapter({params}:Props) {
 export async function generateMetadata(props: Props) {
   const {title,post:{id}} = await chapter(props);
   const path = "/notes/"+id;
-  return {title, alternates:{canonical:"/pl"+path,languages:{pl:"/pl"+path,fr:"/fr"+path,en:path}}};
+  return {title, alternates:{canonical:polishArticlePath(id),languages:{pl:polishArticlePath(id),fr:languageUrl(path,"fr"),en:languageUrl(path,"en"),"x-default":languageUrl(path,"en")}}};
 }
 export default async function PolishBook(props:Props) {
   const {post} = await chapter(props);

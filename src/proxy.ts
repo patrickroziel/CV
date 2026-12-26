@@ -1,3 +1,4 @@
+import { isMigratedArticle, polishArticlePath, polishInternalId } from "@/lib/seo-article-routes";
 import { polishMemoirIds } from "@/lib/notes-label";
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalSiteLanguage } from "@/lib/site-translation";
@@ -43,14 +44,25 @@ export function proxy(request: NextRequest) {
   const renamed = publicPath(current.pathname);
   if (renamed !== current.pathname && !current.pathname.includes("/card-preview")) {
     const next = current.clone();
-    next.pathname = renamed;
+    const path = unprefix(current.pathname);
+    const lang = languageOfUrl(current.pathname, current.searchParams.get("lang"));
+    next.pathname = isMigratedArticle(path) ? new URL(languageUrl(path,lang),current.origin).pathname : renamed;
+    if (isMigratedArticle(path) && (lang === "fr" || lang === "en-US")) next.searchParams.delete("lang");
     return NextResponse.redirect(next, 308);
   }
   if (current.pathname.startsWith("/pl/notes/")) {
+    const key = current.pathname.slice("/pl/notes/".length);
+    const id = polishInternalId(key);
+    const canonical = polishArticlePath(id);
+    if (canonical !== current.pathname && polishMemoirIds.includes(id)) {
+      const next = current.clone(); next.pathname = canonical;
+      return NextResponse.redirect(next, 308);
+    }
     const headers = new Headers(request.headers);
-    headers.set("x-pr-path", current.pathname);
+    const internal = current.clone(); internal.pathname = "/pl/notes/" + id;
+    headers.set("x-pr-path", internal.pathname);
     headers.set("x-pr-language","fr");
-    const result = NextResponse.next({request:{headers}});
+    const result = internal.pathname === current.pathname ? NextResponse.next({request:{headers}}) : NextResponse.rewrite(internal,{request:{headers}});
     result.headers.set("Content-Language","pl");
     return result;
   }
@@ -59,13 +71,23 @@ export function proxy(request: NextRequest) {
   const query = canonicalSiteLanguage(current.searchParams.get("lang"));
   if (query === "pl" && polishMemoirIds.some(id => path === "/notes/"+id)) {
     const next = current.clone();
-    next.pathname = "/pl" + path;
+    next.pathname = polishArticlePath(path.slice("/notes/".length));
     next.searchParams.delete("lang");
-    return NextResponse.redirect(next);
+    return NextResponse.redirect(next, 308);
   }
   const language = languageOfUrl(current.pathname, query);
+  if (isMigratedArticle(path)) {
+    const canonical = new URL(languageUrl(path,language),current.origin);
+    if (canonical.pathname !== current.pathname) {
+      const next = current.clone(); next.pathname = canonical.pathname;
+      if (query === "fr" || query === "en-US") next.searchParams.delete("lang");
+      return NextResponse.redirect(next, 308);
+    }
+  }
   if (query === "fr" || query === "en-US" || /^\/en(?:\/|$)/.test(current.pathname)) {
-    const next = new URL(languageUrl(path + current.search, language), current.origin);
+    const next = current.clone();
+    next.pathname = new URL(languageUrl(path,language),current.origin).pathname;
+    next.searchParams.delete("lang");
     return NextResponse.redirect(next, 308);
   }
   if (path === "/portfolio" || path === "/medias") {
@@ -87,7 +109,7 @@ export function proxy(request: NextRequest) {
   // Keep the existing route handlers and internal "air" data model, while
   // the browser and search engines see only the public /scope address.
   const internal = current.clone();
-  internal.pathname = current.pathname.replace(/^(\/(?:fr|en))?\/scope(?=\/|$)/, "$1/air");
+  internal.pathname = isMigratedArticle(path) ? (/^\/fr(?:\/|$)/.test(current.pathname) ? "/fr" : "") + path : current.pathname.replace(/^(\/(?:fr|en))?\/scope(?=\/|$)/, "$1/air");
   const response = internal.pathname !== current.pathname
     ? NextResponse.rewrite(internal,{request:{headers}})
     : NextResponse.next({request:{headers}});

@@ -1,3 +1,4 @@
+import { languageUrl } from "@/lib/editions/urls";
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields } from "@/lib/server/scope-validation";
 import {trackEnglishReviews} from "../english-review";
 import { migrateReferenceExplanatoryNote, validateExplanatoryNotes } from "@/lib/explanatory-notes";
@@ -90,7 +91,7 @@ export type PrepareInput = z.infer<typeof prepareSchema>;
 export type MediaReplacement = z.infer<typeof replacementSchema>;
 export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
 export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
-export const pathOf = (post: SocialPost) => `/${post.universe === "air" ? "scope" : "notes"}/${post.id}`;
+export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale);
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
 
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|(?:rgb|rgba|hsl|hsla|lab|lch|oklab|oklch)\([0-9a-zA-Z%\s.,/+-]+\))$/;

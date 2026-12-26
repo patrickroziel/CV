@@ -1,3 +1,4 @@
+import { languageUrl } from "@/lib/editions/urls";
 import { parseDocument } from "htmlparser2";
 import type { PortfolioData, Translatable, NavItemId } from "@/lib/types";
 import { concealHiddenPost } from "@/lib/post-publication";
@@ -89,7 +90,7 @@ export function buildPublicSearchIndex(data: PortfolioData, locale: string): Sea
         }
       }
     }
-    add(universe, post.id, "/" + (universe === "air" ? "scope" : universe) + "/" + slug(post.id), t(post.title), fields);
+    add(universe, post.id, languageUrl("/" + (universe === "air" ? "scope" : universe) + "/" + slug(post.id), locale), t(post.title), fields);
   }
   // Index only collections that actually contain a public publication.
   for (const collection of catalog.collections) {

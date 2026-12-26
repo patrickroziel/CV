@@ -54,7 +54,7 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
     const locales=["fr","en"] as const;
     for(const locale of locales){
       const localizedPost=(locale==="fr"?stored.value.data:englishData).socialPosts.find(item=>item.id===post.id);
-      const route=`${locale==="fr"?"/fr":""}${pathOf(post)}`;
+      const route=pathOf(post,locale);
       const page=await fetch(`${base}${route}?editorial_verify=${Date.now()}`,fetchOptions);
       const html=await page.text();
       type Node={type:string;name?:string;attribs?:Record<string,string>;children?:Node[]};
