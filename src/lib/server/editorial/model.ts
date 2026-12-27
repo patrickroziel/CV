@@ -50,7 +50,7 @@ const explanatoryNote = z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/)
 const explanatoryNotes = z.object({ fr:z.array(explanatoryNote).max(100).optional(),en:z.array(explanatoryNote).max(100).optional(),pl:z.array(explanatoryNote).max(100).optional(),es:z.array(explanatoryNote).max(100).optional() }).strict();
 export const changesSchema = z.object({
   ...scopePlacementFields,
-  seo: z.object({slugEn:z.string().max(90).optional(),slugFr:z.string().max(90).optional(),titleEn:z.string().max(120).optional(),titleFr:z.string().max(120).optional(),descriptionEn:z.string().max(320).optional(),descriptionFr:z.string().max(320).optional()}).strict().optional().describe("SEO : slugs EN/FR stables, titre et description facultatifs. Modifier explicitement un slug conserve les anciennes adresses."),
+  seo: z.object({slugPl:z.string().max(90).optional(),titlePl:z.string().max(120).optional(),descriptionPl:z.string().max(320).optional(),slugEn:z.string().max(90).optional(),slugFr:z.string().max(90).optional(),titleEn:z.string().max(120).optional(),titleFr:z.string().max(120).optional(),descriptionEn:z.string().max(320).optional(),descriptionFr:z.string().max(320).optional()}).strict().optional().describe("SEO : slugs EN/FR/PL stables, chaîne vide pour régénérer, titre et description facultatifs. Modifier explicitement un slug conserve les anciennes adresses."),
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   noticeIntro: localized.optional().describe("Mention introductive personnalisée par langue ; chaîne vide pour le défaut de cette langue."),
   noticeReply: localized.optional().describe("Droit de réponse personnalisé par langue ; chaîne vide pour le défaut de cette langue."),
@@ -93,6 +93,17 @@ export type PrepareInput = z.infer<typeof prepareSchema>;
 export type MediaReplacement = z.infer<typeof replacementSchema>;
 export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
 export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
+export function seoInfo(post:SocialPost){
+  const routes=articleRoutes([post]),route=routes[post.id];
+  const urls:Record<string,string>={};
+  if(statusOf(post)==="published"){
+    for(const locale of ["fr","en"] as const){
+      if(typeof post.title==="string"?locale==="fr":post.title[locale]?.trim())urls[locale]=editorialBase()+pathOf(post,locale);
+    }
+    if(route?.pl)urls.pl=editorialBase()+"/pl/notes/"+route.pl;
+  }
+  return {urls,seo:{...post.seo,slugEn:route?.en??post.seo?.slugEn,slugFr:route?.fr??post.seo?.slugFr,slugPl:route?.pl??post.seo?.slugPl,aliases:route?.aliases??post.seo?.aliases}};
+}
 export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale,articleRoutes([post]));
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
 

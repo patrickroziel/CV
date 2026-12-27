@@ -117,7 +117,7 @@ export async function pageMetadata(path?:string):Promise<Metadata>{
   if(!card)return {title:locale==="en"?"Page unavailable":"Page indisponible",robots:{index:false,follow:false}};
   const routes=articleRoutes((await editionData(locale)).socialPosts);
   const url=SITE_ORIGIN+languageUrl(card.path,locale,routes);
-  const title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
+  const title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.kind==="book"?[card.title,card.subtitle,"Patrick Roziel"].filter(Boolean).join(" — "):card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
   const description=card.seoDescription||card.description;
   const languages:Record<string,string>={en:SITE_ORIGIN+languageUrl(card.path,"en",routes),fr:SITE_ORIGIN+languageUrl(card.path,"fr",routes),"x-default":SITE_ORIGIN+languageUrl(card.path,"en",routes)};
   if(card.kind==="book"&&card.path.startsWith("/notes/")&&await approvedPolish(await getPublicNote(card.path.slice(7))??undefined))languages.pl=SITE_ORIGIN+polishArticlePath(card.path.slice(7),routes);

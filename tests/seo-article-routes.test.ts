@@ -40,3 +40,31 @@ test("existing article routes remain stable and historical slugs resolve",()=>{
   assert.equal(languageUrl("/notes/"+p.id,"fr",articleRoutes([b])),"/fr/notes/un-ange");
   assert.equal(suggestedArticleSlug({title:"Chapitre 1",subtitle:"Le départ",category:"Livre"},"fr"),"chapitre-1-le-depart");
 });
+
+test("late translation promotes only a provisional address",()=>{
+  const a=applyArticleSeo(post("late",{fr:"Été"}),null,[]);
+  assert.equal(a.seo?.modeEn,"provisional");
+  const b=applyArticleSeo({...a,title:{fr:"Été",en:"Summer"}},a,[a],a.seo);
+  assert.equal(b.seo?.slugEn,"summer");
+  assert.equal(b.seo?.modeEn,"auto");
+  assert.equal(articleId("notes","ete",[b]),a.id);
+  const c=applyArticleSeo({...a},a,[a],{slugEn:"personal"});
+  assert.equal(applyArticleSeo({...c,title:b.title},c,[c]).seo?.slugEn,"personal");
+  assert.equal(applyArticleSeo({...c,title:b.title},c,[c],{slugEn:""}).seo?.slugEn,"summer");
+});
+test("approved Polish chapters retain historical routes",()=>{
+  const routes=articleRoutes();
+  for(let n=0;n<=6;n++){
+    const id=articleId("notes","rozdzial-"+n,[]);
+    assert.ok(routes[id]?.pl?.startsWith("rozdzial-"+n+"-"));
+    assert.equal(articleId("notes",routes[id]!.pl!,[]),id);
+  }
+  assert.equal(publicArticlePath("/notes/preface-thinking-too-much-adapting-searching-for-peace","en"),"/notes/preface-why-do-we-try-to-understand-everything");
+});
+test("English first and trilingual book",()=>{
+  const a=applyArticleSeo(post("tri",{en:"Chapter 8"},{category:"Livre",subtitle:{en:"Why?"}}),null,[]);
+  const b=applyArticleSeo({...a,title:{fr:"Chapitre 8",en:"Chapter 8",pl:"Rozdział 8"},subtitle:{fr:"Pourquoi ?",en:"Why?",pl:"Dlaczego?"}},a,[a]);
+  assert.equal(b.seo?.slugFr,"chapitre-8-pourquoi");
+  assert.equal(b.seo?.slugPl,"rozdzial-8-dlaczego");
+  assert.equal(articleRoutes([b]).tri.pl,undefined);
+});

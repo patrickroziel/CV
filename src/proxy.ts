@@ -53,14 +53,9 @@ export function proxy(request: NextRequest) {
   if (current.pathname.startsWith("/pl/notes/")) {
     const key = current.pathname.slice("/pl/notes/".length);
     const id = polishInternalId(key);
-    const canonical = polishArticlePath(id);
-    if (canonical !== current.pathname && polishMemoirIds.includes(id)) {
-      const next = current.clone(); next.pathname = canonical;
-      return NextResponse.redirect(next, 308);
-    }
     const headers = new Headers(request.headers);
-    const internal = current.clone(); internal.pathname = "/pl/notes/" + id;
-    headers.set("x-pr-path", internal.pathname);
+    const internal = current.clone(); internal.pathname = current.pathname;
+    headers.set("x-pr-path", "/pl/notes/" + id);
     headers.set("x-pr-language","fr");
     const result = internal.pathname === current.pathname ? NextResponse.next({request:{headers}}) : NextResponse.rewrite(internal,{request:{headers}});
     result.headers.set("Content-Language","pl");
