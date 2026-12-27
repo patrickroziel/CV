@@ -40,3 +40,12 @@ test("existing article routes remain stable and historical slugs resolve",()=>{
   assert.equal(languageUrl("/notes/"+p.id,"fr",articleRoutes([b])),"/fr/notes/un-ange");
   assert.equal(suggestedArticleSlug({title:"Chapitre 1",subtitle:"Le départ",category:"Livre"},"fr"),"chapitre-1-le-depart");
 });
+
+test("chapter 7 preserves historical paths and switches to the Polish edition",()=>{
+  const path="/notes/e26e805d-ff72-4f82-a684-43da8a7f6df7";
+  const urls={fr:"/fr/notes/chapitre-7-quest-ce-qui-nous-met-en-mouvement",en:"/notes/chapitre-7-quest-ce-qui-nous-met-en-mouvement",pl:"/pl/notes/rozdzial-7"};
+  for(const from of Object.values(urls)) {
+    for(const [lang,to] of Object.entries(urls)) assert.equal(languageUrl(from,lang),to);
+  }
+  assert.equal(internalArticlePath(urls.en),path);
+});
