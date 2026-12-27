@@ -21,7 +21,7 @@ import { compareBookChapters } from "@/lib/book-order";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { isTeaserPost, TEASER_LABEL, TEASER_PUBLIC_LINE } from "@/lib/post-publication";
 import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
-import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
+import { orderedNotes, withNoteCalls, notesForDisplayedBody } from "@/lib/explanatory-notes";
 import { shareExcerpt } from "@/lib/post-excerpt";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { RichHtml } from "@/components/shared/RichHtml";
@@ -82,8 +82,8 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
   const body = read(post.description);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
-  const article = prepareArticleParts(teaser ? "" : withNoteCalls(body, post.explanatoryNotes?.[locale] ?? [], post.id), bodyId, false, true);
-  const hasNotes = !teaser && orderedNotes(body, post.explanatoryNotes?.[locale] ?? []).length > 0;
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(body, notesForDisplayedBody(post, body, locale), post.id), bodyId, false, true);
+  const hasNotes = !teaser && orderedNotes(body, notesForDisplayedBody(post, body, locale)).length > 0;
   const showNotice = post.noticesHidden !== true;
 
   return (
