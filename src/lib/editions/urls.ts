@@ -6,7 +6,8 @@ export const publicPage = /^\/(?:$|(?:notes|air|scope|work|lights|projets|portfo
 export function unprefix(path: string, routes: ArticleRoutes = legacyArticleRoutes) {
   const polish = path.match(/^\/pl\/notes\/([\w-]+)\/?$/);
   if (polish) return "/notes/" + polishInternalId(polish[1], routes);
-  return internalArticlePath((path.replace(/^\/(?:fr|en)(?=\/|$)/, "") || "/").replace(/^\/scope(?=\/|$)/, "/air"), routes);
+  const internal=internalArticlePath((path.replace(/^\/(?:fr|en)(?=\/|$)/, "") || "/").replace(/^\/scope(?=\/|$)/, "/air"), routes);
+  return originals.get(internal)??internal;
 }
 /** Keep the historical storage/routing key private; expose the Scope brand. */
 export function publicPath(path: string) {
@@ -18,7 +19,8 @@ export function languageUrl(href: string, language: string, routes: ArticleRoute
   const path = unprefix(url.pathname, routes);
   if (!publicPage.test(path) || path.includes("card-preview")) return href;
   const lang = canonicalSiteLanguage(language);
-  const destination = publicPath(publicArticlePath(path, lang === "fr" ? "fr" : "en", routes));
+  const locale=lang==="fr"?"fr":"en";
+  const destination = publicPath(pageNames[path]?.[locale]??publicArticlePath(path,locale,routes));
   url.pathname = lang === "fr" ? (destination === "/" ? "/fr" : "/fr" + destination) : destination;
   url.searchParams.delete("lang");
   url.searchParams.delete("share");
@@ -30,3 +32,20 @@ export function languageUrl(href: string, language: string, routes: ArticleRoute
 export function languageOfUrl(path: string, query?: string | null) {
   return canonicalSiteLanguage(query) || (/^\/fr(?:\/|$)/.test(path) ? "fr" : "en-US");
 }
+
+
+// These are the approved public names of existing portfolio and catalog pages.
+// Internal page parameters stay unchanged, even after an editorial title edit.
+const pageNames:Record<string,{en:string;fr:string}>={
+  "/projets":{en:"/work/projects",fr:"/work/projets"},
+  "/projets/proj-showreel":{en:"/work/projects/showreel-2024",fr:"/work/projets/showreel-2024"},
+  "/projets/proj-motion":{en:"/work/projects/motion-brand-package",fr:"/work/projets/motion-brand-package"},
+  "/projets/proj-social":{en:"/work/projects/influencer-social-cuts",fr:"/work/projets/social-cuts-influenceurs"},
+  "/projets/proj-corporate":{en:"/work/projects/corporate-capture-interviews",fr:"/work/projets/captation-interview-corporate"},
+  "/air/collections/france-desillusion":{en:"/air/collections/france-the-land-of-disillusionment",fr:"/air/collections/la-france-pays-de-la-desillusion"},
+  "/air/collections/discours-influence":{en:"/air/collections/discourse-influence-how-opinions-are-shaped",fr:"/air/collections/discours-influence-la-fabrique-de-lopinion"},
+  "/air/collections/servant":{en:"/air/collections/servant-anatomy-of-a-family",fr:"/air/collections/servant-anatomie-dune-famille"},
+  "/plan-du-site":{en:"/sitemap",fr:"/plan-du-site"}
+};
+const originals=new Map(Object.entries(pageNames).flatMap(([key,names])=>Object.values(names).map(path=>[path,key] as const)));
+export function namedPage(path:string){return Object.hasOwn(pageNames,path);}

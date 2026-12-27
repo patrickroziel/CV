@@ -68,3 +68,16 @@ test("English first and trilingual book",()=>{
   assert.equal(b.seo?.slugPl,"rozdzial-8-dlaczego");
   assert.equal(articleRoutes([b]).tri.pl,undefined);
 });
+test("chapter 7 preserves historical paths and switches to the Polish edition",()=>{
+  const path="/notes/e26e805d-ff72-4f82-a684-43da8a7f6df7";
+  const urls={fr:"/fr/notes/chapitre-7-quest-ce-qui-nous-met-en-mouvement",en:"/notes/chapter-7-what-sets-us-in-motion",pl:"/pl/notes/rozdzial-7-co-wprawia-nas-w-ruch"};
+  for(const from of [...Object.values(urls),"/pl/notes/rozdzial-7",urls.fr.slice(3)]) {
+    for(const [lang,to] of Object.entries(urls)) assert.equal(languageUrl(from,lang),to);
+  }
+  assert.equal(internalArticlePath(urls.en),path);
+});
+test("portfolio and collections resolve both ways",()=>{
+  assert.equal(languageUrl("/fr/work/projets/social-cuts-influenceurs#video","en"),"/work/projects/influencer-social-cuts#video");
+  assert.equal(languageUrl("/air/collections/servant","fr"),"/fr/scope/collections/servant-anatomie-dune-famille");
+  assert.equal(languageUrl("/sitemap","fr"),"/fr/plan-du-site");
+});

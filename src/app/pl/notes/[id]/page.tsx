@@ -1,4 +1,4 @@
-import { languageUrl } from "@/lib/editions/urls";
+import { SITE_ORIGIN, languageUrl } from "@/lib/editions/urls";
 import { polishInternalId, articleRoutes, polishArticlePath } from "@/lib/seo-article-routes";
 import { notFound, permanentRedirect } from "next/navigation";
 import { editionData } from "@/lib/server/english-data";
@@ -19,8 +19,9 @@ export async function generateMetadata(props: Props) {
   const subtitle=typeof post.subtitle==="object"?post.subtitle?.pl:"";
   const title=post.seo?.titlePl||[label,subtitle].filter(Boolean).join(" — ");
   const description=post.seo?.descriptionPl||subtitle;
-  const url=polishArticlePath(id,routes);
-  return {title,description,openGraph:{title,description,url,locale:"pl_PL",type:"article"},twitter:{title,description,card:"summary_large_image"}, alternates:{canonical:polishArticlePath(id,routes),languages:{pl:polishArticlePath(id,routes),fr:languageUrl(path,"fr",routes),en:languageUrl(path,"en",routes),"x-default":languageUrl(path,"en",routes)}}};
+  const images=post.bookCoverUrl?[{url:post.bookCoverUrl,alt:title}]:[];
+  const url=SITE_ORIGIN+polishArticlePath(id,routes);
+  return {title,description,openGraph:{images,siteName:"Patrick Roziel",title,description,url,locale:"pl_PL",type:"article"},twitter:{images,title,description,card:"summary_large_image"}, alternates:{canonical:polishArticlePath(id,routes),languages:{pl:polishArticlePath(id,routes),fr:languageUrl(path,"fr",routes),en:languageUrl(path,"en",routes),"x-default":languageUrl(path,"en",routes)}}};
 }
 export default async function PolishBook(props:Props) {
   const {post} = await chapter(props);

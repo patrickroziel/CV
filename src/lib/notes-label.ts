@@ -16,5 +16,6 @@ export const polishMemoirIds: readonly string[] = [
   "fc80bdec-655d-423d-928d-33c674cab38e",
   "5248200a-a477-48cf-8fed-475fa4f04bce",
   "e40e042f-fcf5-4ff4-948f-5d1949891e8d",
-  "a6e3d208-8f76-4cd7-9661-37dcdf85fd15"
+  "a6e3d208-8f76-4cd7-9661-37dcdf85fd15",
+  "e26e805d-ff72-4f82-a684-43da8a7f6df7"
 ];

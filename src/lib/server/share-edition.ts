@@ -57,7 +57,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"A publication by Patrick Roziel.":"Une publication de Patrick Roziel.");
     const cat=post.category || "Notes";
     const cardKind=cat==="Livre"?"book":kind==="air"?"air":post.fileKind==="pdf"?"document":post.featuredEmbed?.type==="video"||post.featuredEmbed?.type==="youtube"?"video":post.fileKind==="image"?"image":"notes";
-    return {kind:cardKind,path,title,subtitle,description,label:kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat==="Livre"?"Récit de vie":cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true,...(original.seo?{seoTitle:plain(locale==="en"?original.seo.titleEn??"":original.seo.titleFr??"")||undefined,seoDescription:original.contentHidden?undefined:plain(locale==="en"?original.seo.descriptionEn??"":original.seo.descriptionFr??"")||undefined}:{})};
+    return {kind:cardKind,path,title,subtitle,description,label:original.id==="e26e805d-ff72-4f82-a684-43da8a7f6df7" ? (locale==="en"?"Shaped":"Modelé") : kind==="air"?"Scope"+(scopeRubricOf(post)?" / "+scopeCopy[locale][scopeRubricOf(post)!]:"")+(post.episode?"  /  "+(locale==="en"?"Episode ":"Épisode ")+post.episode.replace(/^épisode\s*/i,""):""):(locale==="en"?categories[cat]||cat:cat==="Livre"?"Récit de vie":cat),photo:getNoteSharePhoto(original),version:versionOf(original),pending,article:true,...(original.seo?{seoTitle:plain(locale==="en"?original.seo.titleEn??"":original.seo.titleFr??"")||undefined,seoDescription:original.contentHidden?undefined:plain(locale==="en"?original.seo.descriptionEn??"":original.seo.descriptionFr??"")||undefined}:{})};
   }
   if(kind==="g"){
     const page=data.ghostPages?.find(p=>p.slug===id && p.visible);
@@ -121,6 +121,11 @@ export async function pageMetadata(path?:string):Promise<Metadata>{
   const description=card.seoDescription||card.description;
   const languages:Record<string,string>={en:SITE_ORIGIN+languageUrl(card.path,"en",routes),fr:SITE_ORIGIN+languageUrl(card.path,"fr",routes),"x-default":SITE_ORIGIN+languageUrl(card.path,"en",routes)};
   if(card.kind==="book"&&card.path.startsWith("/notes/")&&await approvedPolish(await getPublicNote(card.path.slice(7))??undefined))languages.pl=SITE_ORIGIN+polishArticlePath(card.path.slice(7),routes);
+  if(/^\/(notes|air)\/[^/]+$/.test(card.path)){
+    const id=card.path.split("/")[2];
+    const english:EnglishPost|undefined=(await editionIndex("en")).get(id);
+    if(english?.editionState==="pending"){delete languages.en;languages["x-default"]=languages.fr;}
+  }
   const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
   return {title,description,alternates:{canonical:url,languages},
     robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,

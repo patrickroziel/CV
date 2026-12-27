@@ -58,7 +58,17 @@ export async function approvedPolish(post?: SocialPost) {
   const body = field(post.description);
   if (!/^(?:Rozdział \d+\.?|Przedmowa|Prolog)$/.test(title) || !field(post.subtitle) || !body) return;
   const notes = post.explanatoryNotes;
-  if ((notes?.fr?.length ?? 0) !== (notes?.pl?.length ?? 0)) return;
+  if (post.id === "e26e805d-ff72-4f82-a684-43da8a7f6df7") {
+    // Additional Polish context notes must be complete and referenced exactly once.
+    const calls = Array.from(body.matchAll(/\[\[NOTE:([\w-]+)\]\]/g), m => m[1]);
+    const translated = notes?.pl ?? [];
+    const originals = new Set(notes?.fr?.map(n => n.id));
+    if (!originals.size || calls.length !== translated.length ||
+        new Set(calls).size !== calls.length ||
+        new Set(translated.map(n => n.id)).size !== translated.length ||
+        translated.some(n => !n.body.trim() || !calls.includes(n.id) ||
+          (!originals.has(n.id) && !n.id.startsWith("ch07-context-")))) return;
+  } else if ((notes?.fr?.length ?? 0) !== (notes?.pl?.length ?? 0)) return;
   if (notes?.fr?.some(n => !notes.pl?.some(p => p.id === n.id && p.body.trim() && body.includes("[[NOTE:"+p.id+"]]")))) return;
   const media = post.inlineMedia ?? [];
   const source = typeof post.description === "string" ? post.description : post.description.fr ?? "";

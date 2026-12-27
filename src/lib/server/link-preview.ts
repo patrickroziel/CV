@@ -4,10 +4,11 @@ import { ghostSlugFromHref } from "@/lib/ghost-href";
 import { internalPublicationRef, previewFromPublication } from "@/lib/internal-publication";
 import { getPublicGhost, ghostShareText } from "@/lib/server/ghost-pages";
 import { getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
-import type { ArticleRoutes } from "@/lib/seo-article-routes";
+import { articleRoutes, type ArticleRoutes } from "@/lib/seo-article-routes";
 import type { SocialPost } from "@/lib/types";
 
-export type LinkPreview = { url: string; host: string; title: string; description: string; image: string; ghost: boolean; category?: string; universe?: "notes" | "air" };
+export type LinkPreview = {
+  urls?:Record<string,string>; url: string; host: string; title: string; description: string; image: string; ghost: boolean; category?: string; universe?: "notes" | "air" };
 type Lookup = (hostname: string) => Promise<{ address: string }[]>;
 export type PreviewIo = {
   fetch?: typeof fetch;
@@ -99,11 +100,18 @@ export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promi
     }
     const matches = Boolean(post) && (publication.kind === "air" ? post?.universe === "air" : post?.universe !== "air") && post?.visible !== false;
     if (!matches || !post) return { ok: false, status: 422, error: "Publication non disponible" };
+    const requested=new URL(href).pathname;
+    const routes=articleRoutes([post]);
     const preview = previewFromPublication(post);
+    const locale=requested.startsWith("/fr/")?"fr":requested.startsWith("/pl/")&&routes[post.id]?.pl?"pl":"en";
+    const {languageUrl,SITE_ORIGIN}=await import("@/lib/editions/urls");
+    const path="/"+publication.kind+"/"+post.id;
+    const urls:Record<string,string>={};
+    for(const l of ["en","fr",...(routes[post.id]?.pl?["pl"]:[])])urls[l]=SITE_ORIGIN+languageUrl(path,l,routes);
     return {
       ok: true,
       preview: {
-        url: preview.url,
+        url: urls[locale],urls,
         host: preview.host,
         title: preview.title,
         description: preview.description,
