@@ -7,7 +7,7 @@ import {useEditionLanguage,useArticleRoutes} from "@/components/i18n/EditionLink
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
-import { ArrowLeft, ChevronLeft, ChevronRight, FileDown } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, FileDown, PenLine } from "lucide-react";
 import { useMemo } from "react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostCover } from "@/components/media/PostCover";
@@ -25,7 +25,7 @@ import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
 import { shareExcerpt } from "@/lib/post-excerpt";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { RichHtml } from "@/components/shared/RichHtml";
-import { BOOK_NOTICE, airNoticeHtml } from "@/lib/air-notices";
+import { BOOK_NOTICE, BOOK_NOTICE_LABEL, airNoticeHtml } from "@/lib/air-notices";
 import type { SocialPost } from "@/lib/types";
 
 function sortBookPosts(posts: SocialPost[]) {
@@ -90,12 +90,8 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
     <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
       <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="notes" polish={polish} title={title} />
       <div data-site-tools-slot className="site-tools-slot reader-site-tools" />
-      {showNotice ? (
-        <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.45} className="mt-6 editorial-notice text-[11px] italic leading-4 text-white/55" />
-      ) : null}
-
-      <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
-      <article data-section-tone="notes" className={`${hasNotes ? "mt-0" : showNotice ? "mt-4" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>
+      <div className={hasNotes ? "explanatory-note-frame mt-6" : ""}>
+      <article data-section-tone="notes" className={`${hasNotes ? "mt-0" : "mt-6"} min-w-0 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl sm:rounded-[2rem]`}>
         <div className="overflow-hidden rounded-t-[1.7rem] sm:rounded-t-[1.95rem]">
           <PostCover post={post} className="border-b border-white/10" />
         </div>
@@ -121,6 +117,15 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
             <p className="entry-subtitle break-words">
               {ui(subtitle)}
             </p>
+          ) : null}
+          {showNotice ? (
+            <aside className="mt-4 flex min-w-0 items-start gap-2 border-t border-white/[0.07] pt-3" aria-label={BOOK_NOTICE_LABEL[locale]}>
+              <PenLine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-100/65" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className="mb-1 text-xs font-medium text-cyan-100/80">{BOOK_NOTICE_LABEL[locale]}</p>
+                <RichHtml html={airNoticeHtml(post.noticeIntro, BOOK_NOTICE, locale)} lockLineHeight={1.5} className="break-words text-xs italic text-white/70 sm:text-[13px] [&_*]:text-inherit" />
+              </div>
+            </aside>
           ) : null}
           {!teaser ? <ReadingTitle book polish={polish} tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={subtitle} /> : null}
 
