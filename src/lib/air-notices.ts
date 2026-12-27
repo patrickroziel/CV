@@ -26,7 +26,11 @@ function normalizedNotice(text: string) {
 
 export function airNoticeHtml(value: MaybeLocalized, fallback: string, locale: Locale = "fr") {
   const text = liftToLocalized(value)[locale]?.trim();
-  if (fallback === BOOK_NOTICE && text && normalizedNotice(text) === normalizedNotice(translations[LEGACY_BOOK_NOTICE][locale])) {
+  const historicalBookNotices: Partial<Record<Locale, string>> = {
+    en: "I share here, as they write, the chapters of an ongoing book, halfway between personal narrative and reflection. Without being an autobiography, this project relies on my experiences to explore, question and try to decipher what a life is.",
+    pl: "W miarę pisania dzielę się tutaj kolejnymi rozdziałami powstającej książki, która łączy osobistą opowieść z refleksją. Choć nie jest autobiografią, wyrasta z moich doświadczeń. To od nich wychodzę, żeby zadawać pytania i próbować odczytać, czym jest ludzkie życie.",
+  };
+  if (fallback === BOOK_NOTICE && text && [translations[LEGACY_BOOK_NOTICE][locale], historicalBookNotices[locale]].some(previous => previous && normalizedNotice(text) === normalizedNotice(previous))) {
     return `<p>${translations[BOOK_NOTICE][locale]}</p>`;
   }
   return text || `<p>${translations[fallback]?.[locale] ?? fallback}</p>`;
