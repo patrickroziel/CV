@@ -58,7 +58,7 @@ test("the reference article moves only its exact English note and keeps the orig
  const body="<p>Texte [[NOTE:sel-pharma-fr]]</p>";
  const fr={id:"sel-pharma-fr",body:"Source française"};
  const post={description:{fr:body,en:"<p>Independent English text.</p>"},explanatoryNotes:{fr:[fr]}};
- for(const locale of ["fr","pl","es"] as const){const shown=getL(post.description,locale);const notes=notesForDisplayedBody(post,shown,locale);assert.deepEqual(notes,[fr]);assert.match(withNoteCalls(shown,notes,id),/explanatory-note-call/);assert.doesNotMatch(withNoteCalls(shown,notes,id),/\\[\\[NOTE:/);}
+ for(const locale of ["fr","pl","es"] as const){const shown=getL(post.description,locale);const notes=notesForDisplayedBody(post,shown,locale);assert.deepEqual(notes,[fr]);assert.match(withNoteCalls(shown,notes,id),/explanatory-note-call/);assert.equal(withNoteCalls(shown,notes,id).includes("[[NOTE:"),false);}
  assert.deepEqual(notesForDisplayedBody(post,post.description.en,"en"),[]);
  assert.deepEqual(notesForDisplayedBody(post,"<p>Excerpt [[NOTE:sel-pharma-fr]]</p>","en"),[fr]);
  });
