@@ -3,7 +3,10 @@
     "section": "notes",
     "en": "chapter-1-what-do-we-start-out-with-in-life",
     "fr": "chapitre-1-avec-quoi-commence-t-on-dans-la-vie",
-    "pl": "rozdzial-1"
+    "pl": "rozdzial-1-z-czym-zaczynamy-zycie",
+    "aliases": [
+      "rozdzial-1"
+    ]
   },
   "92e54d6a-048a-4b40-ae7d-f9213b012a23": {
     "section": "notes",
@@ -24,7 +27,10 @@
     "section": "notes",
     "en": "chapter-0-what-shapes-us-even-before-we-are-born",
     "fr": "chapitre-0-quest-ce-qui-nous-faconne-avant-meme-notre-naissance",
-    "pl": "rozdzial-0"
+    "pl": "rozdzial-0-co-nas-ksztaltuje-zanim-jeszcze-przyjdziemy-na-swiat",
+    "aliases": [
+      "rozdzial-0"
+    ]
   },
   "6b1f00d7-9d92-4e61-b4df-7c1c299f0b57": {
     "section": "notes",
@@ -75,13 +81,21 @@
     "section": "notes",
     "en": "prologue-what-makes-us-who-we-are",
     "fr": "prologue-quest-ce-qui-fait-de-nous-ce-que-nous-sommes",
-    "pl": "prolog"
+    "pl": "prolog-co-sprawia-ze-jestesmy-tym-kim-jestesmy",
+    "aliases": [
+      "prolog"
+    ]
   },
   "883f3417-e81c-4909-8754-9a996b94cb43": {
     "section": "notes",
-    "en": "preface-thinking-too-much-adapting-searching-for-peace",
-    "fr": "preface-penser-trop-sadapter-chercher-le-calme",
-    "pl": "przedmowa"
+    "en": "preface-why-do-we-try-to-understand-everything",
+    "fr": "preface-pourquoi-cherchons-nous-a-tout-comprendre",
+    "pl": "przedmowa-dlaczego-probujemy-wszystko-zrozumiec",
+    "aliases": [
+      "przedmowa",
+      "preface-thinking-too-much-adapting-searching-for-peace",
+      "preface-penser-trop-sadapter-chercher-le-calme"
+    ]
   },
   "584e1f27-ee0a-42fc-8262-d9eba8d831ad": {
     "section": "notes",
@@ -137,7 +151,10 @@
     "section": "notes",
     "en": "chapter-2-how-can-we-know-what-we-dont-yet-know",
     "fr": "chapitre-2-comment-savoir-ce-que-lon-ne-sait-pas-encore",
-    "pl": "rozdzial-2"
+    "pl": "rozdzial-2-skad-wiedziec-to-czego-sie-jeszcze-nie-wie",
+    "aliases": [
+      "rozdzial-2"
+    ]
   },
   "8c29a6d4-1307-4e56-9a1f-37f8d2b04c65": {
     "section": "scope",
@@ -478,36 +495,54 @@
     "section": "notes",
     "en": "chapter-3-what-do-we-do-with-the-riches-we-receive",
     "fr": "chapitre-3-que-faisons-nous-des-richesses-que-nous-recevons",
-    "pl": "rozdzial-3"
+    "pl": "rozdzial-3-co-robimy-z-bogactwem-ktore-otrzymujemy",
+    "aliases": [
+      "rozdzial-3"
+    ]
   },
   "5248200a-a477-48cf-8fed-475fa4f04bce": {
     "section": "notes",
     "en": "chapter-4-how-can-we-become-sovereign-over-our-own-lives",
     "fr": "chapitre-4-comment-devenir-souverain-de-sa-propre-existence",
-    "pl": "rozdzial-4"
+    "pl": "rozdzial-4-jak-stac-sie-panem-wlasnego-zycia",
+    "aliases": [
+      "rozdzial-4"
+    ]
   },
   "e40e042f-fcf5-4ff4-948f-5d1949891e8d": {
     "section": "notes",
     "en": "chapter-5-do-institutions-uphold-the-values-they-teach-us",
     "fr": "chapitre-5-les-institutions-respectent-elles-les-valeurs-quelles-nous-enseignent",
-    "pl": "rozdzial-5"
+    "pl": "rozdzial-5-czy-instytucje-przestrzegaja-wartosci-ktorych-nas-ucza",
+    "aliases": [
+      "rozdzial-5"
+    ]
   },
   "a6e3d208-8f76-4cd7-9661-37dcdf85fd15": {
     "section": "notes",
     "en": "chapter-6-when-do-we-truly-become-two",
     "fr": "chapitre-6-a-partir-de-quand-sommes-nous-reellement-deux",
-    "pl": "rozdzial-6"
+    "pl": "rozdzial-6-od-kiedy-naprawde-jestesmy-we-dwoje",
+    "aliases": [
+      "rozdzial-6"
+    ]
   },
   "e26e805d-ff72-4f82-a684-43da8a7f6df7": {
     "section": "notes",
-    "en": "chapitre-7-quest-ce-qui-nous-met-en-mouvement",
+    "en": "chapter-7-what-sets-us-in-motion",
     "fr": "chapitre-7-quest-ce-qui-nous-met-en-mouvement",
-    "pl": "rozdzial-7"
+    "pl": "rozdzial-7-co-wprawia-nas-w-ruch",
+    "aliases": [
+      "rozdzial-7"
+    ]
   },
   "a06e5c7f-4234-4dcf-9e45-19e1f06b39a2": {
     "section": "notes",
-    "en": "epilogue-et-si-ce-netait-pas-a-nous-de-tout-comprendre",
+    "en": "epilogue-what-if-it-wasnt-up-to-us-to-understand-everything",
     "fr": "epilogue-et-si-ce-netait-pas-a-nous-de-tout-comprendre",
-    "pl": "epilog"
+    "pl": "epilog-a-co-jesli-nie-do-nas-nalezy-zrozumienie-wszystkiego",
+    "aliases": [
+      "epilog"
+    ]
   }
 }

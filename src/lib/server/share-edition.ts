@@ -51,7 +51,7 @@ export const cardFor = cache(async (path:string,locale:NativeLocale):Promise<Car
     const post:EnglishPost|undefined=(await editionIndex(locale)).get(id);
     const original=await getPublicNote(id);
     if(!post || !original || (post.universe==="air") !== (kind==="air"))return null;
-    const pending=locale==="en" && post.editionState==="pending";
+    const pending=locale==="en" && post.editionState==="pending" && !post.nativeEnglish;
     const title=plain(getL(post.title,locale)) || "Patrick Roziel";
     const subtitle=(kind==="air"?plain(getL(post.articleSubtitle,locale)):"") || plain(getL(post.subtitle,locale));
     const description=subtitle || excerpt(getL(post.description,locale)) || (locale==="en"?"A publication by Patrick Roziel.":"Une publication de Patrick Roziel.");
@@ -117,10 +117,15 @@ export async function pageMetadata(path?:string):Promise<Metadata>{
   if(!card)return {title:locale==="en"?"Page unavailable":"Page indisponible",robots:{index:false,follow:false}};
   const routes=articleRoutes((await editionData(locale)).socialPosts);
   const url=SITE_ORIGIN+languageUrl(card.path,locale,routes);
-  const title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
+  const title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.kind==="book"?[card.title,card.subtitle,"Patrick Roziel"].filter(Boolean).join(" — "):card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
   const description=card.seoDescription||card.description;
   const languages:Record<string,string>={en:SITE_ORIGIN+languageUrl(card.path,"en",routes),fr:SITE_ORIGIN+languageUrl(card.path,"fr",routes),"x-default":SITE_ORIGIN+languageUrl(card.path,"en",routes)};
   if(card.kind==="book"&&card.path.startsWith("/notes/")&&await approvedPolish(await getPublicNote(card.path.slice(7))??undefined))languages.pl=SITE_ORIGIN+polishArticlePath(card.path.slice(7),routes);
+  if(/^\/(notes|air)\/[^/]+$/.test(card.path)){
+    const id=card.path.split("/")[2];
+    const english:EnglishPost|undefined=(await editionIndex("en")).get(id);
+    if(english?.editionState==="pending" && !english.nativeEnglish){delete languages.en;languages["x-default"]=languages.fr;}
+  }
   const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
   return {title,description,alternates:{canonical:url,languages},
     robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,

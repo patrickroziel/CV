@@ -2,7 +2,7 @@ import { isMigratedArticle, polishArticlePath, polishInternalId } from "@/lib/se
 import { polishMemoirIds } from "@/lib/notes-label";
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalSiteLanguage } from "@/lib/site-translation";
-import { languageOfUrl, languageUrl, publicPage, publicPath, unprefix } from "@/lib/editions/urls";
+import { namedPage, languageOfUrl, languageUrl, publicPage, publicPath, unprefix } from "@/lib/editions/urls";
 import { gateTranslateRequest, type TranslateBucket } from "@/lib/translate-guard";
 import { scopeViewForPath } from "@/lib/scope";
 
@@ -46,23 +46,22 @@ export function proxy(request: NextRequest) {
     const next = current.clone();
     const path = unprefix(current.pathname);
     const lang = languageOfUrl(current.pathname, current.searchParams.get("lang"));
-    next.pathname = isMigratedArticle(path) ? new URL(languageUrl(path,lang),current.origin).pathname : renamed;
+    next.pathname = namedPage(path)||isMigratedArticle(path) ? new URL(languageUrl(path,lang),current.origin).pathname : renamed;
     if (isMigratedArticle(path) && (lang === "fr" || lang === "en-US")) next.searchParams.delete("lang");
     return NextResponse.redirect(next, 308);
   }
   if (current.pathname.startsWith("/pl/notes/")) {
     const key = current.pathname.slice("/pl/notes/".length);
     const id = polishInternalId(key);
-    const canonical = polishArticlePath(id);
-    if (canonical !== current.pathname && polishMemoirIds.includes(id)) {
-      const next = current.clone(); next.pathname = canonical;
-      return NextResponse.redirect(next, 308);
-    }
     const headers = new Headers(request.headers);
-    const internal = current.clone(); internal.pathname = "/pl/notes/" + id;
-    headers.set("x-pr-path", internal.pathname);
+    if(polishMemoirIds.includes(id)&&key!==polishArticlePath(id).split("/").pop()){
+      const next=current.clone();
+      next.pathname=polishArticlePath(id);
+      return NextResponse.redirect(next,308);
+    }
+    headers.set("x-pr-path", "/pl/notes/" + id);
     headers.set("x-pr-language","fr");
-    const result = internal.pathname === current.pathname ? NextResponse.next({request:{headers}}) : NextResponse.rewrite(internal,{request:{headers}});
+    const result = NextResponse.next({request:{headers}});
     result.headers.set("Content-Language","pl");
     return result;
   }
@@ -76,7 +75,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(next, 308);
   }
   const language = languageOfUrl(current.pathname, query);
-  if (isMigratedArticle(path)) {
+  if (namedPage(path)||isMigratedArticle(path)) {
     const canonical = new URL(languageUrl(path,language),current.origin);
     if (canonical.pathname !== current.pathname) {
       const next = current.clone(); next.pathname = canonical.pathname;
@@ -110,7 +109,7 @@ export function proxy(request: NextRequest) {
   // Keep the existing route handlers and internal "air" data model, while
   // the browser and search engines see only the public /scope address.
   const internal = current.clone();
-  internal.pathname = isMigratedArticle(path) ? (/^\/fr(?:\/|$)/.test(current.pathname) ? "/fr" : "") + path : current.pathname.replace(/^(\/(?:fr|en))?\/scope(?=\/|$)/, "$1/air");
+  internal.pathname = namedPage(path)||isMigratedArticle(path) ? (/^\/fr(?:\/|$)/.test(current.pathname) ? "/fr" : "") + path : current.pathname.replace(/^(\/(?:fr|en))?\/scope(?=\/|$)/, "$1/air");
   const response = internal.pathname !== current.pathname
     ? NextResponse.rewrite(internal,{request:{headers}})
     : NextResponse.next({request:{headers}});
@@ -118,5 +117,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
-  matcher: ["/pl/notes/:id", "/", "/fr/:path*", "/en/:path*", "/work/:path*", "/notes/:path*", "/air/:path*", "/scope/:path*", "/lights/:path*", "/projets/:path*", "/g/:path*", "/medias/:path*", "/devis/:path*", "/portfolio", "/plan-du-site", "/api/translate"],
+  matcher: ["/pl/notes/:id", "/", "/fr/:path*", "/en/:path*", "/work/:path*", "/notes/:path*", "/air/:path*", "/scope/:path*", "/lights/:path*", "/projets/:path*", "/g/:path*", "/medias/:path*", "/devis/:path*", "/portfolio", "/plan-du-site", "/sitemap", "/api/translate"],
 };

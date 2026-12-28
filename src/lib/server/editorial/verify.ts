@@ -3,7 +3,7 @@ import type { SocialPost } from "@/lib/types";
 import { concealHiddenPost } from "@/lib/post-publication";
 import { editorialService } from "./adapter";
 import { editorialBase, EditorialError, requireScope, type Principal } from "./config";
-import { pathOf, stableJson, statusOf, versionOf } from "./model";
+import { seoInfo, pathOf, stableJson, statusOf, versionOf } from "./model";
 import { parseDocument } from "htmlparser2";
 import { coercePostCategory } from "@/lib/post-taxonomy";
 import { lookupEnglish, readEnglishMemory } from "@/lib/server/english-data";
@@ -77,5 +77,5 @@ export async function verifyPublication(principal:Principal,args:{id:string;expe
   const media:{url:string;accessible:boolean;expectedPublic:boolean;verified:boolean}[]=[];
   for(let i=0;i<hosted.length;i+=8)media.push(...await Promise.all(hosted.slice(i,i+8).map(async(url)=>{const internal=new URL(url).origin===base,expectedPublic=!internal||publicPostJson.includes(url);const probe=await probeHostedMedia(url);return {url,accessible:probe.accessible,status:probe.status,expectedPublic,verified:expectedPublic?probe.accessible:probe.status===404||probe.status===405};})));
   const verified=storageVerified&&publicVerified&&pageVerified&&media.every((m)=>m.verified);
-  return {id:post.id,url:`${base}${pathOf(post)}`,status:statusOf(post),storageVerified,publicVerified,pageVerified,renderedLocales,media,externalEmbeds:"Les références externes sont conservées ; la lecture vidéo externe ne peut pas être garantie par un test HTTP.",verified,result:verified?"verified":"verification_pending_or_failed",instruction:verified?"Résultat vérifié.":"Ne pas annoncer une publication vérifiée. Relancer editorial_verify ; ne pas recréer le contenu."};
+  return {...seoInfo(post),id:post.id,url:`${base}${pathOf(post)}`,status:statusOf(post),storageVerified,publicVerified,pageVerified,renderedLocales,media,externalEmbeds:"Les références externes sont conservées ; la lecture vidéo externe ne peut pas être garantie par un test HTTP.",verified,result:verified?"verified":"verification_pending_or_failed",instruction:verified?"Résultat vérifié.":"Ne pas annoncer une publication vérifiée. Relancer editorial_verify ; ne pas recréer le contenu."};
 }
