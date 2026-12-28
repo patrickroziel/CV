@@ -1,3 +1,16 @@
+## 28 décembre 2026 — reprise après interruption
+
+Branche architecture/modular-shadow-v1. 1b17b0e désactive les previews Vercel sur les branches Cloudflare. Dernière preview observée 9161e232, aucune sur 742615b0 et fb08ff9. Conserver les déploiements de production et de retour arrière. Aucun espace récupéré par suppression.
+
+Build Cloudflare 29b38e20-8497-44af-8ae2-4d0aa106963c réussi, version 5a1e1681-84af-450a-bf9e-62a1bf985135. 332 objets R2, 342 modules, 101 publications, 297 routes avec blocage des origines Vercel dans les processus Next. Le contrôle ne couvre pas le navigateur. Capture séparée échouée au contrôle HTTP 500. Nouvelle tentative cc0fb608, build 809b6d7c-09fa-4d65-be7d-73db07cc01d7. MEDIA_CAPTURE_ONCE remis à 0. Ne pas renouveler les clés du coffre. /ready confirme seulement la révision. Ne jamais ignorer une révocation ou activer une liste partielle. Lancer node --test scripts/isolation.test.mjs pour tester localement le lecteur, le coffre et le blocage réseau.
+
+### Bascule suspendue
+
+1. Vérifier les 113 HEAD via scripts/verify-vault.mjs sur une copie de travail .shadow après restauration et contrôle de parité. Ce script réécrit uniquement les URL absolues dans la copie locale. Vérifier les pages Lights suivantes et les URL relatives. Rejouer sans import, bloquer les origines Vercel dans le navigateur, contrôler FR EN PL ES, redirections, miniatures, médias et interactions.
+2. Tester publication et retrait avec identités sandbox, index et révocation, puis commentaires, modération et restauration avant toute ouverture des écritures. Garder un seul écrivain et rapprocher les révisions avant et après bascule.
+3. Exporter les enregistrements racine et www, TTL, proxy et routes. Vérifier TLS, canonicals et suppression du noindex uniquement sur la cible finale. Obtenir accord DNS explicite. Conserver le secours bbdcb930 et main a69f3f9.
+4. Si erreur ou divergence, figer les écritures, conserver le journal et restaurer routes et DNS exportés si Vercel répond. Sinon proposer le secours en lecture seule après accord. Réconcilier les écritures avant réouverture.
+
 ## Record verified Cloudflare preview and remaining release gates
 
 28 décembre 2026. https://patrickroziel-dynamic-sandbox.patrickroziel.workers.dev/fr/notes • code bb443dbc • build bd52a3c6-8499-4ce2-bfb8-a69746712a0e • version 082bb11c-1eb5-4329-9445-3d1216934b03 à 100 %. 297 pages, zéro repli HTML. Secours bbdcb930 inchangé à 100 %. Aucune modification de main, DNS ou abonnement.

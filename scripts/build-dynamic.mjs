@@ -14,21 +14,18 @@ await mkdir(out);
 await mkdir(".shadow");
 const revision="b4cf53e9290f6b236a74762ba3812ac02e57d2d8fff892c2e0a25db3a9d5f50e";
 execFileSync("node",["--import","tsx","scripts/restore-sandbox.ts"],{stdio:"inherit"});
-if(process.env.MEDIA_CAPTURE_ONCE==="1"){
-  try {execFileSync("node",["scripts/capture-approved.mjs"],{stdio:"inherit"})}
-  catch {console.log("Capture unavailable, do not switch media origins")}
-}
 delete env.MEDIA_IMPORT_SECRET;
 delete process.env.MEDIA_IMPORT_SECRET;
 delete env.SANDBOX_READER_KEY;
 delete process.env.SANDBOX_READER_KEY;
 env.NODE_OPTIONS=((env.NODE_OPTIONS||"")+" --require="+process.cwd()+"/scripts/no-vercel.cjs").trim();
 execFileSync("node",["--import","tsx","scripts/check-modular.ts",".shadow/public.json",".shadow/files.json"],{env,stdio:"inherit"});
+if(config.vars.MEDIA_STAGE==="vault")execFileSync("node",["scripts/verify-vault.mjs"],{env,stdio:"inherit"});
 const {entries,objects}=JSON.parse(await readFile(".shadow/files.json","utf8"));
 const all=new Map(objects);
 for(const lang of ["fr","en"]){
   const read=k=>JSON.parse(all.get("patrick-roziel/sandbox/projection-v2/"+entries["lights/"+lang+"/"+k]));
-  await writeFile(".shadow/lights-"+lang+".json",JSON.stringify({lang,revision,...read("index"),first:read("0")}));
+  await writeFile(".shadow/lights-"+lang+".json",JSON.stringify({lang,revision,...read("index"),first:read("0")}).replaceAll("https://patrickroziel.com/api/editorial/assets/",config.vars.MEDIA_STAGE==="vault"?"https://patrickroziel-media-sandbox.patrickroziel.workers.dev/api/editorial/assets/":"https://patrickroziel.com/api/editorial/assets/"));
 }
 execFileSync("node",["node_modules/next/dist/bin/next","build","--turbopack"],{env,stdio:"inherit"});
 const local="http://localhost:3219";

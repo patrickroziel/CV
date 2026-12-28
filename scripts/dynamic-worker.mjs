@@ -5,6 +5,10 @@ export default {
     const {pathname}=new URL(request.url);
     const error=status=>new Response(null,{status,headers});
     if(!["GET","HEAD"].includes(request.method))return error(405);
+    const vault="https://patrickroziel-media-sandbox.patrickroziel.workers.dev";
+    if(env.MEDIA_STAGE==="vault" && /^\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(pathname)){
+      return new Response(null,{status:307,headers:{Location:vault+pathname,"Cache-Control":"private, no-store"}});
+    }
     const light=pathname.match(/^(\/(?:fr\/)?lights)\/.+$/);
     if(light && env.ASSETS) {
       const feed=new URL(request.url);
@@ -28,6 +32,10 @@ export default {
       if(!hash || !/^[a-f0-9]{64}$/.test(hash))return error(404);
       const item=await env.SHADOW.get(prefix+hash);
       if(!item)return error(503);
+      if(env.MEDIA_STAGE==="vault"){
+        const body=(await item.text()).replaceAll("https://patrickroziel.com/api/editorial/assets/",vault+"/api/editorial/assets/");
+        return new Response(request.method==="HEAD"?null:body,{headers:{...headers,"X-Shadow-Revision":String(revision)}});
+      }
       return new Response(request.method==="HEAD"?null:item.body,{headers:{...headers,"X-Shadow-Revision":String(revision),"Content-Length":String(item.size)}});
     } catch {return error(503)}
   }
