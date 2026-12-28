@@ -1,5 +1,6 @@
 import "server-only";
-import { publicationReadLabel } from "@/lib/internal-publication";
+import { articleRoutes, legacyArticleRoutes, type ArticleRoutes } from "@/lib/seo-article-routes";
+import { internalPublicationRef, publicationReadLabel } from "@/lib/internal-publication";
 import { stripHtml } from "@/lib/sanitize-html";
 import type { SocialPost } from "@/lib/types";
 import { assertEnabled, EditorialError, requireScope, type Principal } from "./config";
@@ -68,7 +69,9 @@ export async function editorialLinkPreview(principal: Principal, input: { url: s
   return { ...result.preview, image, html, imageDisplayed: Boolean(image), instruction: "Pour l’insérer sans réécrire l’article, rappeler cet outil avec id, expectedVersion et afterParagraph. Sinon, copier html tel quel. Ne pas réécrire les balises." };
 }
 
-function canonicalKey(href: string) {
+function canonicalKey(href: string,routes:ArticleRoutes=legacyArticleRoutes) {
+  const ref=internalPublicationRef(href,routes);
+  if(ref&&ref.kind!=="ghost")return `patrickroziel.com/${ref.kind}/${ref.id}`;
   try {
     const url = new URL(href, "https://patrickroziel.com");
     return `${url.hostname.toLowerCase().replace(/^www\./, "")}${url.pathname.replace(/\/+$/, "") || "/"}`;
@@ -95,14 +98,14 @@ function locateParagraph(spans: { start: number; end: number; text: string }[], 
 }
 
 /** Insert canonical cards after the named paragraphs. Every other byte stays as stored. */
-export function placeLinkCards(html: string, anchors: string[], cards: { url: string; html: string }[]) {
+export function placeLinkCards(html: string, anchors: string[], cards: { url: string; html: string }[],routes:ArticleRoutes=legacyArticleRoutes) {
   if (anchors.length !== cards.length) throw new EditorialError("link_card_anchor", "Chaque URL doit avoir le paragraphe qui la précède.");
-  const existing = new Set([...html.matchAll(/href\s*=\s*(["'])([^"']+)\1/gi)].map((match) => canonicalKey(match[2] ?? "")));
+  const existing = new Set([...html.matchAll(/href\s*=\s*(["'])([^"']+)\1/gi)].map((match) => canonicalKey(match[2] ?? "",routes)));
   const seen = new Set<string>();
   const spans = paragraphSpans(html);
   const placements: { end: number; html: string; index: number }[] = [];
   cards.forEach((card, index) => {
-    const key = canonicalKey(card.url);
+    const key = canonicalKey(card.url,routes);
     if (seen.has(key) || existing.has(key)) throw new EditorialError("duplicate_reference", "Cette publication est déjà référencée. Aucun texte n’a été modifié.", 409);
     seen.add(key);
     const span = locateParagraph(spans, anchors[index] ?? "");
@@ -139,14 +142,15 @@ export async function prepareLinkCardInsertion(
   if (!post) throw new EditorialError("not_found", "Publication introuvable.", 404);
   const html = frenchDescription(post);
   if (!html.trim()) throw new EditorialError("body", "Texte français introuvable. Aucun texte n’a été modifié.");
+  const routes=articleRoutes(current.value.data.socialPosts);
   const readPost = async (id: string) => current.value.data.socialPosts.find((item) => item.id === id) ?? null;
   const cards = [];
   for (const url of input.urls) {
-    const card = await editorialLinkPreview(principal, { url }, { ...io, readPost });
-    if (canonicalKey(card.url).endsWith(`/${input.id}`)) throw new EditorialError("duplicate_reference", "Une publication ne peut pas se référencer elle-même.", 409);
+    const card = await editorialLinkPreview(principal, { url }, { ...io, readPost, routes });
+    if (canonicalKey(card.url,routes).endsWith(`/${input.id}`)) throw new EditorialError("duplicate_reference", "Une publication ne peut pas se référencer elle-même.", 409);
     cards.push(card);
   }
-  const next = placeLinkCards(html, anchors, cards.map((card) => ({ url: card.url, html: card.html })));
+  const next = placeLinkCards(html, anchors, cards.map((card) => ({ url: card.url, html: card.html })),routes);
   const plan = await service.prepare(principal, { operation: "update", id: input.id, expectedVersion: input.expectedVersion, changes: { description: { fr: next } } });
   return {
     ...plan,

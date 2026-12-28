@@ -26,7 +26,7 @@ import {
 import { hasTranslatableProse } from "@/lib/translation-shield";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { languageUrl } from "@/lib/editions/urls";
-import { useEditionLanguage } from "@/components/i18n/EditionLink";
+import { useEditionLanguage, useArticleRoutes } from "@/components/i18n/EditionLink";
 import { cn } from "@/lib/utils";
 
 function readBrowserLanguages() {
@@ -57,7 +57,7 @@ function isAutomatedVisitor() {
 }
 
 function publishLanguage(code: string) {
-  document.documentElement.lang = documentLanguage(code);
+  document.documentElement.lang = window.location.pathname.startsWith("/pl/notes/") ? "pl" : documentLanguage(code);
   document.documentElement.dataset.translationLanguage = code;
 }
 
@@ -403,6 +403,7 @@ async function translateBatches({
 export function SiteTranslator({ className, tone = "site" }: { className?: string; tone?: "site" | "ghost" }) {
   const pathname = usePathname();
   const routeLanguage = useEditionLanguage();
+  const routes = useArticleRoutes();
   const native = routeLanguage === "fr" || routeLanguage === "en-US";
   const { setLocale, editMode } = usePortfolio();
   const [languageCode, setLanguageCode] = useState(routeLanguage);
@@ -467,8 +468,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         return;
       }
 
-      if (!quiet) setBusy(true);
-      setError(null);
+      if (!quiet) { setBusy(true); setError(null); }
       translatingRef.current = true;
 
       try {
@@ -523,6 +523,17 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
     },
     []
   );
+
+  // The English shell is native. Only request missing article text.
+  useEffect(() => {
+    if (routeLanguage !== "en-US" || editMode || isAutomatedVisitor()) return;
+    setError(null);
+    const timer = window.setTimeout(() => {
+      const blocks = Array.from(document.querySelectorAll('[data-auto-article="en"]'));
+      if (blocks.length) void translateTargets(collectTargetsFromRoots(blocks), routeLanguage);
+    }, 80);
+    return () => { window.clearTimeout(timer); abortRef.current?.abort(); };
+  }, [pathname, routeLanguage, editMode, translateTargets]);
 
   const translateCurrentPage = useCallback(
     async (target: string, quiet = false) => {
@@ -629,7 +640,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         }).code;
     writePreference(manual ? { mode: "manual", code: resolved } : { mode: "auto" });
     const current = window.location;
-    window.location.assign(languageUrl(current.pathname + current.search + current.hash, resolved));
+    window.location.assign(languageUrl(current.pathname + current.search + current.hash, resolved,routes));
   };
 
   const menuTone = tone === "ghost" ? "focus:bg-[#e7d3ae]/10" : "focus:bg-cyan-100/[0.08]";
@@ -637,7 +648,12 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   return (
     <div className={cn("relative", className)} data-no-translate="true" translate="no" data-language-mode={preferenceMode} data-language={languageCode}>
-      <noscript><a href={languageUrl(pathname, "en")} hrefLang="en">English</a> · <a href={languageUrl(pathname,"fr")} hrefLang="fr">Français</a></noscript>
+      {error && !editMode && <div role="status" className="fixed inset-x-3 bottom-4 z-[110] mx-auto max-w-md rounded-xl bg-zinc-950 px-4 py-3 text-center text-xs text-amber-100 pointer-events-none">
+        {languageCode === "pl" ? "Tłumaczenie jest niepełne. Część tekstu może być po francusku." :
+         languageCode === "es" ? "Traducción incompleta. Parte del texto puede aparecer en francés." :
+         "Translation incomplete. Some text may appear in French."}
+      </div>}
+      <noscript><a href={languageUrl(pathname, "en",routes)} hrefLang="en">English</a> · <a href={languageUrl(pathname,"fr",routes)} hrefLang="fr">Français</a></noscript>
       {partialNotice && !editMode && (
         <p
           role="status"
@@ -666,11 +682,9 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
           >
             {busy ? (
               <LoaderCircle className={cn("h-3.5 w-3.5 animate-spin", tone === "ghost" ? "text-[#e7d3ae]" : "text-cyan-200")} />
-            ) : (
-              <Languages className={cn(tone === "ghost" ? "h-3.5 w-3.5 text-[#e7d3ae]" : "h-3 w-3 text-cyan-200 sm:h-3.5 sm:w-3.5")} />
-            )}
+            ) : tone === "ghost" ? <Languages className="h-3.5 w-3.5 text-[#e7d3ae]" /> : null}
             <span aria-hidden className="text-[13px] leading-none">{language.flag}</span>
-            <span className={cn("max-w-[7.5rem] truncate", tone === "ghost" ? "inline" : "hidden sm:inline")}>
+            <span className={cn("max-w-[7.5rem] truncate", tone === "ghost" ? "inline" : "site-language-label inline")}>
               {tone === "ghost" && languageCode === "fr" && preferenceMode !== "auto" ? "Traduire" : language.nativeLabel}
             </span>
           </button>

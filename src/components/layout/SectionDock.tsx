@@ -25,12 +25,12 @@ export function useDockSlot(enabled = true) {
   return slot;
 }
 
-export function SectionDock({ label, children }: { label: string; children: ReactNode }) {
+export function SectionDock({ label, children, desktopHidden = false }: { label: string; children: ReactNode; desktopHidden?: boolean }) {
   const ui = useEditionCopy();
   const slot = useDockSlot();
   if (!slot) return null;
   return createPortal(
-    <nav className="air-float-bar section-dock" aria-label={ui(label)}>
+    <nav className={`air-float-bar section-dock${desktopHidden ? " notes-mobile-dock" : ""}`} aria-label={ui(label)}>
       {ui(children)}
     </nav>,
     slot,

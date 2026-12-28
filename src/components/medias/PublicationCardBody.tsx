@@ -9,20 +9,20 @@ import { PostRichBody } from "./PostRichBody";
 import { CardPartNav } from "./ArticlePartNav";
 import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
 import { publicationExcerpt } from "@/lib/publication-excerpt";
-import { withNoteCalls } from "@/lib/explanatory-notes";
+import { withNoteCalls, notesForDisplayedBody } from "@/lib/explanatory-notes";
 import type { SocialPost } from "@/lib/types";
 
 export function PublicationCardBody({ section, post, html, title, indexOnly = false }: {
-  section: "air" | "notes"; post: SocialPost; html: string; title: string; indexOnly?: boolean;
+  section: "air" | "notes"; post: SocialPost & { previewParts?: import("@/lib/article-parts").ArticleSection[] }; html: string; title: string; indexOnly?: boolean;
 }) {
   const { locale } = usePortfolio();
   const ui = useEditionCopy();
   const [expanded, setExpanded] = useState(false);
   const scope = section === "air";
   const path = `/${section}/${post.id}`;
-  const article = useMemo(() => prepareArticleParts(html, articleBodyId(section, post.id), true), [html, section, post.id]);
-  const excerpt = useMemo(() => indexOnly ? null : publicationExcerpt(article.html, scope ? 420 : 315), [article.html, indexOnly, scope]);
-  const expandedHtml = expanded ? withNoteCalls(article.html, post.explanatoryNotes?.[locale] ?? [], post.id)
+  const article = useMemo(() => post.previewParts ? { html, parts: post.previewParts } : prepareArticleParts(html, articleBodyId(section, post.id), true, indexOnly), [html, section, post.id, post.previewParts, indexOnly]);
+  const excerpt = useMemo(() => indexOnly ? null : post.previewParts ? { html, hasMore: false } : publicationExcerpt(article.html, scope ? 420 : 315), [article.html, indexOnly, scope, post.previewParts, html]);
+  const expandedHtml = expanded ? withNoteCalls(article.html, notesForDisplayedBody(post, article.html, locale), post.id)
     .replace(/href="#(ex-note-[\w-]+)"/g, `href="${path}#$1"`) : "";
   return <div data-section-tone={section} className="min-w-0">
     {excerpt && <div className={scope ? "scope-excerpt-link" : undefined}>
@@ -38,6 +38,6 @@ export function PublicationCardBody({ section, post, html, title, indexOnly = fa
             {ui(" Lire plus... ")}
           </button>}
     </div>}
-    <CardPartNav parts={article.parts} tone={section} path={path} />
+    <CardPartNav parts={article.parts} tone={section} path={path} book={indexOnly} />
   </div>;
 }

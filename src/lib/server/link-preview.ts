@@ -1,12 +1,14 @@
 import { lookup } from "node:dns/promises";
 import { hostLabel, safeHref, safeImageSrc } from "@/lib/safe-href";
 import { ghostSlugFromHref } from "@/lib/ghost-href";
-import { internalPublicationRef, previewFromPublication, canonicalPublicationUrl } from "@/lib/internal-publication";
+import { internalPublicationRef, previewFromPublication } from "@/lib/internal-publication";
 import { getPublicGhost, ghostShareText } from "@/lib/server/ghost-pages";
 import { getPublicNote, NOTES_ORIGIN } from "@/lib/server/notes-sharing";
+import { articleRoutes, type ArticleRoutes } from "@/lib/seo-article-routes";
 import type { SocialPost } from "@/lib/types";
 
-export type LinkPreview = { url: string; host: string; title: string; description: string; image: string; ghost: boolean; category?: string; universe?: "notes" | "air" };
+export type LinkPreview = {
+  urls?:Record<string,string>; url: string; host: string; title: string; description: string; image: string; ghost: boolean; category?: string; universe?: "notes" | "air" };
 type Lookup = (hostname: string) => Promise<{ address: string }[]>;
 export type PreviewIo = {
   fetch?: typeof fetch;
@@ -14,6 +16,7 @@ export type PreviewIo = {
   readGhost?: (slug: string) => Promise<{ title: string; description: string } | null>;
   readPost?: (id: string) => Promise<SocialPost | null>;
   httpsOnly?: boolean;
+  routes?: ArticleRoutes;
 };
 
 function isPublicAddress(ip: string) {
@@ -87,21 +90,28 @@ async function fetchHtml(start: URL, io: PreviewIo) {
 export async function resolveLinkPreview(raw: string, io: PreviewIo = {}): Promise<{ ok: true; preview: LinkPreview } | { ok: false; status: 400 | 422; error: string }> {
   const href = safeHref(raw);
   if (!href || (io.httpsOnly ? !/^https:\/\//i.test(href) : !/^https?:\/\//i.test(href))) return { ok: false, status: 400, error: "Adresse invalide" };
-  const publication = internalPublicationRef(href);
+  const publication = internalPublicationRef(href,io.routes);
   if (publication?.kind === "notes" || publication?.kind === "air") {
     let post: SocialPost | null = null;
     try {
-      post = io.readPost ? await io.readPost(publication.id) : await getPublicNote(publication.id);
+      post = io.readPost ? await io.readPost(publication.id) : await getPublicNote(publication.id,publication.kind);
     } catch {
       post = null;
     }
     const matches = Boolean(post) && (publication.kind === "air" ? post?.universe === "air" : post?.universe !== "air") && post?.visible !== false;
     if (!matches || !post) return { ok: false, status: 422, error: "Publication non disponible" };
+    const requested=new URL(href).pathname;
+    const routes=articleRoutes([post]);
     const preview = previewFromPublication(post);
+    const locale=requested.startsWith("/fr/")?"fr":requested.startsWith("/pl/")&&routes[post.id]?.pl?"pl":"en";
+    const {languageUrl,SITE_ORIGIN}=await import("@/lib/editions/urls");
+    const path="/"+publication.kind+"/"+post.id;
+    const urls:Record<string,string>={};
+    for(const l of ["en","fr",...(routes[post.id]?.pl?["pl"]:[])])urls[l]=SITE_ORIGIN+languageUrl(path,l,routes);
     return {
       ok: true,
       preview: {
-        url: canonicalPublicationUrl(publication),
+        url: urls[locale],urls,
         host: preview.host,
         title: preview.title,
         description: preview.description,

@@ -1,9 +1,12 @@
 "use client";
+import { notesLabel } from "@/lib/notes-label";
+import { chapterNavigation } from "@/lib/chapter-navigation";
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import Link from "@/components/i18n/EditionLink";
-import { motion } from "framer-motion";
+import { openCardSurface } from "@/components/shared/openCardSurface";
+
 import { BookOpen, EyeOff, FileDown, Pencil, Pin, Trash2 } from "lucide-react";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { Button } from "@/components/ui/button";
@@ -41,20 +44,15 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ?? (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.2) }}
-      className="min-w-0"
-    >
+    <article className="min-w-0 cursor-pointer" onClick={openCardSurface}>
       <GlassCard glow className={cn("min-w-0 overflow-hidden p-0 ring-1 ring-cyan-300/10", !post.visible && "opacity-70")}>
-        <PostCover post={post} />
+        <PostCover post={post} priority={index === 0} feed />
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
           <header className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 {!onCategoryClick && <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-100/15 bg-cyan-100/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-100/75">
-                  {isBook && <BookOpen className="h-3 w-3" />} {ui(category)}
+                  {isBook && <BookOpen className="h-3 w-3" />} {ui(notesLabel(category,language))}
                 </span>}
                 <time dateTime={post.date} className="text-[11px] font-medium text-zinc-500">{ui(formatDate(post.date,language))}</time>
                 {editMode && !post.visible && (
@@ -68,7 +66,7 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
                 )}
               </div>
               <h3 className="entry-title entry-title--card entry-title--plain break-words">
-                <Link href={`/notes/${post.id}`} className="hover:text-[#f3e6cf]">{ui(title)}</Link>
+                <Link href={`/notes/${post.id}`} data-card-primary className="hover:text-[#f3e6cf]">{ui(title)}</Link>
               </h3>
               {post.subtitle && <p className="entry-subtitle entry-subtitle--card entry-subtitle--plain break-words">{l(post.subtitle)}</p>}
             </div>
@@ -101,13 +99,13 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
 
           {teaser ? (
             <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p>
-          ) : description ? (
+          ) : description || isBook ? (
             <PublicationCardBody section="notes" post={post} html={description} title={title} indexOnly={isBook} />
           ) : null}
 
           {post.tags?.length ? <ul className="flex min-w-0 flex-wrap gap-1.5">
             {post.tags.map(tag => <li key={tag}><button type="button" onClick={() => onTagClick?.(tag)}
-              className="break-words rounded-full border border-white/10 px-2 py-0.5 text-left text-[11px] text-white/55 hover:text-white">{ui(tag)}</button></li>)}
+              className="break-words rounded-full border border-white/10 px-2 py-0.5 text-left text-[11px] text-white/55 hover:text-white">{ui((tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag)}</button></li>)}
           </ul> : null}
 
           {!teaser && post.fileKind === "pdf" && post.fileUrl && <a href={post.fileUrl} target="_blank" rel="noopener noreferrer"
@@ -121,19 +119,19 @@ export function SocialPostCard({ post, index, onEdit, onTagClick, onCategoryClic
 
           {onCategoryClick ? <div className="scope-card-footer notes-card-footer border-t border-white/10 pt-3">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
-            <nav aria-label={language === "en-US" ? "Article classification" : "Classement de l’article"} className="scope-card-classification">
-              <button type="button" className="scope-card-category" onClick={onCategoryClick}>{ui(category)}</button>
+            <nav aria-label={isBook ? chapterNavigation(language).classification : language === "en-US" ? "Article classification" : "Classement de l’article"} className="scope-card-classification">
+              <button type="button" className="scope-card-category" onClick={onCategoryClick}>{ui(notesLabel(category,language))}</button>
               {isBook && title && <button type="button" className="scope-card-series" onClick={onCategoryClick}>{ui(title)}</button>}
             </nav>
             <Link href={`/notes/${post.id}`} className="notes-card-open text-[13px] font-medium text-white/80 hover:text-white">
-              {ui(isBook ? "Lire le chapitre" : "Ouvrir")}
+              {language === "pl" && isBook ? "Czytaj rozdział" : ui(isBook ? "Lire le chapitre" : "Ouvrir")}
             </Link>
           </div> : <div className="flex flex-col gap-3 border-t border-white/10 pt-3">
             <PostActions postId={post.id} title={ui(title)} visible={post.visible !== false} card />
-            <Link href={`/notes/${post.id}`} className="self-end text-[13px] font-medium text-white/80 hover:text-white">{ui(isBook ? "Lire le chapitre" : "Ouvrir")}</Link>
+            <Link href={`/notes/${post.id}`} className="self-end text-[13px] font-medium text-white/80 hover:text-white">{language === "pl" && isBook ? "Czytaj rozdział" : ui(isBook ? "Lire le chapitre" : "Ouvrir")}</Link>
           </div>}
         </div>
       </GlassCard>
-    </motion.article>
+    </article>
   );
 }

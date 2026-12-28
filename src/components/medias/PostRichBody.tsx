@@ -7,6 +7,7 @@ import { getL } from "@/lib/i18n-content";
 import { inlineMediaForLocale } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
+import { NativeInfographic, nativeInfographicData } from "@/components/medias/NativeInfographic";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
 import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic, Episode10Infographic, episode10InfographicData, Episode9Infographic, episode9InfographicData, Episode8Infographic, episode8InfographicData, Episode67Infographic, episode67InfographicData, Episode35Infographic, episode35InfographicData, Episode12Infographic, episode12InfographicData } from "@/components/medias/AliceInfographic";
 import { DiscourseInfographic, discourseInfographicData, GaslightingInfographic, gaslightingInfographicData, Discourse34Infographic, discourse34InfographicData, Discourse56Infographic, discourse56InfographicData, ServantInfographic, servantInfographicData } from "@/components/medias/AliceInfographic";
@@ -72,6 +73,7 @@ function EmbeddedItem({ item, title, locale, media }: { item: InlinePostMedia; t
     if (discourse34InfographicData(item)) return <Discourse34Infographic item={item} />;
     if (discourse56InfographicData(item)) return <Discourse56Infographic item={item} />;
     if (servantInfographicData(item)) return <ServantInfographic item={item} />;
+    if (nativeInfographicData(item)) return <NativeInfographic item={item} />;
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {
@@ -102,17 +104,17 @@ function isEditorialPreview(item: InlinePostMedia | undefined, posts: Parameters
 
 const MEDIA_BLOCK = /<p>\s*\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]\s*<\/p>|\[\[MEDIA:([a-zA-Z0-9_-]{8,80})\]\]/g;
 
-export function PostRichBody({ html, inlineMedia, title, className, recommendation = false }: {
-  html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string; recommendation?: boolean;
+export function PostRichBody({ polish=false, html, inlineMedia, title, className, recommendation = false }: {
+  polish?: boolean; html: string; inlineMedia?: InlinePostMedia[]; title: string; className?: string; recommendation?: boolean;
 }) {
   const ui = useEditionCopy();
   const portfolio = useOptionalPortfolio();
   const posts = portfolio?.data.socialPosts ?? [];
-  const locale = portfolio?.locale ?? "fr";
+  const locale = polish ? "pl" : portfolio?.locale ?? "fr";
   const translate = portfolio?.l;
   const slotClass = (item: InlinePostMedia | undefined) =>
     isEditorialPreview(item, posts, locale, translate) ? "editorial-preview-slot min-w-0" : "min-w-0";
-  const embeds = inlineMediaForLocale(inlineMedia, portfolio?.locale ?? "fr");
+  const embeds = inlineMediaForLocale(inlineMedia, locale);
   const consumedImageIds = new Set(embeds.filter(isAliceInfographic).flatMap(item => aliceInfographicImageIds(item.id)));
   // Existing posts without inline media remain unchanged.
   if (!embeds.length && !recommendation) return <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />;
@@ -147,7 +149,14 @@ export function PostRichBody({ html, inlineMedia, title, className, recommendati
   // The former editor (Oct 19) sometimes saved the media in inlineMedia but
   // rejected its position marker. Render these orphaned assets after the text,
   // rather than silently losing existing videos or photos.
-  const unplaced = embeds.filter(media => !located.has(media.id));
+  const localizedBlocks = new Set<string>();
+  const family = (id: string) => id.replace(/-(fr|en|pl|es)$/, "");
+  for (const media of embeds) {
+    if (media.type === "text" && located.has(media.id) && family(media.id) !== media.id)
+      localizedBlocks.add(family(media.id));
+  }
+  const unplaced = embeds.filter(media => !located.has(media.id) &&
+    !(media.type === "text" && family(media.id) !== media.id && localizedBlocks.has(family(media.id))));
   if (!located.size && !recommendation) {
     return <div className="min-w-0 space-y-5">
       <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />

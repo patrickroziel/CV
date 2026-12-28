@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { pinOnlyChanges } from "../src/lib/pin-save";
+const date="2026-12-25T21:00:00.000Z";
+const old={version:1,socialPosts:[{id:"2",title:"Chapter 2",pinned:true,pinnedAt:date},{id:"4",title:"Chapter 4",pinned:true,pinnedAt:date},{id:"6",title:"Chapter 6"}]};
+const next={...old,socialPosts:[{...old.socialPosts[0],pinned:false,pinnedAt:null},old.socialPosts[1],{...old.socialPosts[2],pinned:true,pinnedAt:date}]};
+const diff=(a:unknown,b:unknown)=>pinOnlyChanges(JSON.stringify(a),JSON.stringify(b));
+test("pin swap sends two changes only",()=>assert.deepEqual(diff(old,next),[{id:"2",pinned:false,pinnedAt:null},{id:"6",pinned:true,pinnedAt:date}]));
+test("does not discard other edits",()=>{assert.equal(diff(old,{...next,version:2}),null);assert.equal(diff(old,{...next,socialPosts:next.socialPosts.map(p=>p.id==="6"?{...p,title:"New"}:p)}),null);assert.equal(diff(old,old),null);});
+test("rejects malformed delta",()=>assert.equal(diff(old,{...next,socialPosts:next.socialPosts.map(p=>p.id==="6"?{...p,pinnedAt:null}:p)}),null));

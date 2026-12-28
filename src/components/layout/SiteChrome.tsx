@@ -68,7 +68,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <BlobMediaGuard />
       <ScrollProgress />
       <Header />
-      <div className="relative z-10">{ui(children)}</div>
+      <div className="site-content relative z-10">
+        <div id="site-tools-fallback" className="site-tools-fallback no-print" />
+        {ui(children)}
+      </div>
       <Footer />
       <SupportBar />
       <CvPrintView />

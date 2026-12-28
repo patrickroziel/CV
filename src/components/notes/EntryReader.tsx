@@ -6,12 +6,13 @@ import { ArrowLeft, FileDown } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
-import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
+import { orderedNotes, withNoteCalls, notesForDisplayedBody } from "@/lib/explanatory-notes";
 import { BookReader } from "@/components/notes/BookReader";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
 import { PostActions } from "@/components/medias/PostActions";
-import { NotesBottomNav } from "@/components/notes/PostPager";
+import { NotesBottomNav, PostPager } from "@/components/notes/PostPager";
+import { ReaderCategoryRail } from "@/components/notes/ReaderCategoryRail";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { articleBodyId, prepareArticleParts } from "@/lib/article-parts";
 import { shareExcerpt } from "@/lib/post-excerpt";
@@ -27,7 +28,7 @@ function formatDate(iso: string, language:string) {
   });
 }
 
-export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
+export function EntryReader({ polishAvailable = false, id, initialPost = null, seedPosts = [] }: { polishAvailable?: boolean; id: string; initialPost?: SocialPost | null; seedPosts?: SocialPost[] }) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { data, editMode, l, isHydrated, locale } = usePortfolio();
@@ -39,18 +40,32 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
     <Link href="/notes" className="text-sm text-cyan-100">{ui("← Retour à Notes")}</Link>
     <p className="mt-6 text-sm text-zinc-400">{ui("Cette publication n’est pas disponible.")}</p>
   </div>;
-  if (post.category === "Livre" || coercePostCategory(post) === "Livre") return <BookReader id={id} initialPost={post} seedPosts={seedPosts} />;
+  if (post.category === "Livre" || coercePostCategory(post) === "Livre") return <BookReader polishAvailable={polishAvailable} id={id} initialPost={post} seedPosts={seedPosts} />;
 
-  const title = l(post.title).trim() || (editMode ? "Brouillon" : "");
+  const field = (value: SocialPost["title"] | undefined, key: "pl" | "es" | "fr") =>
+    typeof value === "object" ? value?.[key]?.trim() : key === "fr" ? value : undefined;
+  const target = !editMode && (language === "pl" || language === "es") ? language : null;
+  const translated = target && field(post.description,target);
+  const editorial = !!(target && translated && translated !== field(post.description,"fr") &&
+    field(post.title,target) && (!field(post.subtitle,"fr") || field(post.subtitle,target)) &&
+    [...translated.matchAll(/\[\[NOTE:([^\]]+)\]\]/g)].every(m=>post.explanatoryNotes?.[target]?.some(n=>n.id===m[1])) &&
+    [...translated.matchAll(/\[\[MEDIA:([^\]]+)\]\]/g)].every(m=>post.inlineMedia?.some(n=>n.id===m[1])));
+  const display = (value: SocialPost["title"]) => editorial && target ? field(value,target) || l(value) : l(value);
+  const state = post as SocialPost & { editionState?: string; nativeEnglish?: boolean };
+  const fallback = !editMode && language === "en-US" && state.editionState === "pending" && !state.nativeEnglish ? "en" : undefined;
+  const protect = editorial ? "no" as const : undefined;
+  const title = display(post.title).trim() || (editMode ? "Brouillon" : "");
   const category = coercePostCategory(post);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
-  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
-  const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(display(post.description), notesForDisplayedBody(post, display(post.description), locale), post.id), bodyId);
+  const hasNotes = !teaser && orderedNotes(display(post.description),notesForDisplayedBody(post, display(post.description), locale)).length > 0;
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ??
     (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
   return <div className="mx-auto min-w-0 max-w-3xl px-3 sm:px-6">
+    <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="notes" title={title} />
+    <div data-site-tools-slot className="site-tools-slot reader-site-tools" />
     <div className={hasNotes ? "explanatory-note-frame mt-3" : ""}>
     <article data-section-tone="notes" className="mt-3 overflow-visible rounded-[1.75rem] border border-white/10 bg-[rgba(3,16,20,0.72)] shadow-2xl backdrop-blur-2xl">
       <div className="overflow-hidden rounded-t-[1.75rem]">
@@ -58,10 +73,10 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
       </div>
       <div className="min-w-0 px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7 md:px-10 md:pb-10">
         <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date,language))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
-        <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
-        {post.subtitle && <p className="entry-subtitle break-words">{l(post.subtitle)}</p>}
-        {!teaser && <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={post.subtitle ? l(post.subtitle) : ""} />}
-        <div id={bodyId} className="mt-6 min-w-0 space-y-6">
+        <h1 translate={protect} data-auto-article={fallback} id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
+        {post.subtitle && <p translate={protect} data-auto-article={fallback} className="entry-subtitle break-words">{display(post.subtitle)}</p>}
+        {!teaser && <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={post.subtitle ? display(post.subtitle) : ""} />}
+        <div translate={protect} data-auto-article={fallback} id={bodyId} className="mt-6 min-w-0 space-y-6">
         {teaser ? <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav parts={article.parts} tone="notes" />
         <FeaturedMedia media={featured} title={ui(title)} />
@@ -73,12 +88,13 @@ export function EntryReader({ id, initialPost = null, seedPosts = [] }: { id: st
           <FileDown className="h-4 w-4" /> {post.fileName || "Télécharger le document"}
         </a>}
         </>}
-        <PostActions postId={post.id} title={ui(title)} summary={ui(teaser ? "" : shareExcerpt(l(post.description)))} visible={post.visible !== false} comments dock />
+        <PostActions postId={post.id} title={ui(title)} summary={ui(teaser ? "" : shareExcerpt(display(post.description)))} visible={post.visible !== false} comments dock />
         </div>
       </div>
     </article>
-    {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
+    {!teaser && <div className="contents" translate={protect} data-auto-article={fallback}><ExplanatoryNotes post={post} body={display(post.description)} /></div>}
     </div>
+    <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />
     <NotesBottomNav post={post} seedPosts={seedPosts} />
   </div>;
 }

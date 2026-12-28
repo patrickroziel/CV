@@ -35,7 +35,7 @@ test("an internal publication is read locally and is not fetched over the networ
   assert.equal(result.preview.title, "La vertu sur ordonnance");
   assert.equal(result.preview.description, "Série visible");
   assert.equal(result.preview.image, "https://media.patrickroziel.com/cover.jpg");
-  assert.equal(result.preview.url, "https://patrickroziel.com/air/abcdefgh");
+  assert.equal(result.preview.url, "https://patrickroziel.com/scope/abcdefgh");
   assert.equal(result.preview.ghost, false);
 });
 

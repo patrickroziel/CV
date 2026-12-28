@@ -9,11 +9,12 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { UniversesWidget } from "@/components/notes/UniversesWidget";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
-import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
+import { orderedNotes, withNoteCalls, notesForDisplayedBody } from "@/lib/explanatory-notes";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostActions, DockReactions, DockShare } from "@/components/medias/PostActions";
 import { PostEditButton } from "@/components/medias/PostEditButton";
 import { PostPager } from "@/components/notes/PostPager";
+import { ReaderCategoryRail } from "@/components/notes/ReaderCategoryRail";
 import { ArticlePartNav, ReadingTitle } from "@/components/medias/ArticlePartNav";
 import { getNoteSharePhotos } from "@/lib/notes-preview-image";
 import { coverMotionUrl } from "@/lib/cover-motion";
@@ -46,7 +47,7 @@ function ArticleCover({ sources, videoUrl }: { sources: string[]; videoUrl?: str
           <img
             src={displayImageUrl(src, 1200)}
             alt=""
-            loading="lazy"
+            loading="eager" fetchPriority="high"
             decoding="async"
             className="block h-full w-full object-cover object-center"
             onError={() => setIndex((current) => current + 1)}
@@ -125,7 +126,7 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
   const lead = post.articleSubtitle ? l(post.articleSubtitle).trim() : "";
   const bodyId = articleBodyId("air", post.id);
   const teaser = isTeaserPost(post);
-  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), notesForDisplayedBody(post, l(post.description), locale), post.id), bodyId);
   // Preserve genuine legacy orphan media, but never append a media item that
   // is explicitly placed only in a different language edition.
   const activeDescription = l(post.description);
@@ -136,11 +137,14 @@ export function AirArticle({ id, initialPost = null, seedPosts = [] }: { id: str
     const marker = `[[MEDIA:${media.id}]]`;
     return activeDescription.includes(marker) || !allDescriptions.some(description => description.includes(marker));
   });
-  const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
+  const hasNotes = !teaser && orderedNotes(l(post.description),notesForDisplayedBody(post, l(post.description), locale)).length > 0;
   const showNotices = post.noticesHidden !== true && scopeNoticesVisible(post);
   return <div ref={pageRef} className="mx-auto max-w-3xl px-3 pb-24 sm:px-6">
+    <ReaderCategoryRail post={post} seedPosts={seedPosts} universe="air" title={title} />
+    <div data-site-tools-slot className="site-tools-slot reader-site-tools" />
+    <PostPager postId={post.id} universe="air" seedPosts={seedPosts} placement="desktop" />
     {navSlot ? createPortal(
-      <div className="air-float-bar">
+      <div className="air-float-bar reader-mobile-dock">
         <PostPager
           postId={post.id}
           universe="air"

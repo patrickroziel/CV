@@ -1,3 +1,5 @@
+import { applyArticleSeo, articleRoutes, ArticleSeoError } from "@/lib/seo-article-routes";
+import { languageUrl } from "@/lib/editions/urls";
 import { normalizeScopePlacement, ScopeValidationError, scopePlacementFields } from "@/lib/server/scope-validation";
 import {trackEnglishReviews} from "../english-review";
 import { migrateReferenceExplanatoryNote, validateExplanatoryNotes } from "@/lib/explanatory-notes";
@@ -48,6 +50,7 @@ const explanatoryNote = z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/)
 const explanatoryNotes = z.object({ fr:z.array(explanatoryNote).max(100).optional(),en:z.array(explanatoryNote).max(100).optional(),pl:z.array(explanatoryNote).max(100).optional(),es:z.array(explanatoryNote).max(100).optional() }).strict();
 export const changesSchema = z.object({
   ...scopePlacementFields,
+  seo: z.object({slugPl:z.string().max(90).optional(),titlePl:z.string().max(120).optional(),descriptionPl:z.string().max(320).optional(),slugEn:z.string().max(90).optional(),slugFr:z.string().max(90).optional(),titleEn:z.string().max(120).optional(),titleFr:z.string().max(120).optional(),descriptionEn:z.string().max(320).optional(),descriptionFr:z.string().max(320).optional()}).strict().optional().describe("SEO : slugs EN/FR/PL stables, chaîne vide pour régénérer, titre et description facultatifs. Modifier explicitement un slug conserve les anciennes adresses."),
   title: localized.optional(), subtitle: localized.optional(), articleSubtitle: localized.optional(), description: localized.optional(),
   noticeIntro: localized.optional().describe("Mention introductive personnalisée par langue ; chaîne vide pour le défaut de cette langue."),
   noticeReply: localized.optional().describe("Droit de réponse personnalisé par langue ; chaîne vide pour le défaut de cette langue."),
@@ -69,7 +72,7 @@ export const prepareSchema = z.object({
   operation: z.enum(["create", "update"]),
   id: z.string().uuid().describe("ID existant pour update ; UUID stable choisi une seule fois pour create."),
   expectedVersion: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Version renvoyée par editorial_get, obligatoire pour une mise à jour."),
-  section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ historique air et à ses URL /air/."),
+  section: z.enum(["notes", "scope"]).optional().describe("Scope correspond au champ interne historique air et aux URL publiques /scope/."),
   status: z.enum(["draft", "published", "wip"]).optional().describe("wip publie un teaser et garde le corps privé."),
   removeInlineMedia: z.array(z.string()).optional().describe("Tableau d’identifiants à supprimer. Le serveur retire aussi leurs marqueurs."),
   replaceInlineMedia: z.array(replacementSchema).optional().describe("Remplacements. Le même identifiant et le même marqueur sont conservés."),
@@ -90,7 +93,22 @@ export type PrepareInput = z.infer<typeof prepareSchema>;
 export type MediaReplacement = z.infer<typeof replacementSchema>;
 export const statusOf = (post: SocialPost) => post.visible === false ? "draft" : post.contentHidden ? "wip" : "published";
 export const sectionOf = (post: SocialPost) => post.universe === "air" ? "scope" : "notes";
-export const pathOf = (post: SocialPost) => `/${post.universe === "air" ? "air" : "notes"}/${post.id}`;
+export function seoInfo(post:SocialPost){
+  const routes=articleRoutes([post]),route=routes[post.id];
+  const urls:Record<string,string>={};
+  if(statusOf(post)==="published"){
+    for(const locale of ["fr","en"] as const){
+      if(typeof post.title==="string"?locale==="fr":post.title[locale]?.trim())urls[locale]=editorialBase()+pathOf(post,locale);
+    }
+    if(route?.pl)urls.pl=editorialBase()+"/pl/notes/"+route.pl;
+  }
+  return {urls,seo:{...post.seo,
+    modeEn:post.seo?.modeEn??(typeof post.title==="object"&&post.title.en?"auto":"provisional"),
+    modeFr:post.seo?.modeFr??(typeof post.title==="string"||post.title.fr?"auto":"provisional"),
+    modePl:post.seo?.modePl??(route?.pl?"auto":undefined),
+    slugEn:route?.en??post.seo?.slugEn,slugFr:route?.fr??post.seo?.slugFr,slugPl:route?.pl??post.seo?.slugPl,aliases:route?.aliases??post.seo?.aliases}};
+}
+export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale,articleRoutes([post]));
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});
 
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|(?:rgb|rgba|hsl|hsla|lab|lch|oklab|oklch)\([0-9a-zA-Z%\s.,/+-]+\))$/;
@@ -305,5 +323,7 @@ const base: SocialPost = before ?? { id: input.id, universe: input.section === "
     const patch = input.changes[field];
     return typeof patch === "object" && !!patch.en?.trim();
   });
+  try { after=applyArticleSeo(after,before,data.socialPosts,input.changes.seo); }
+  catch(error) { if(error instanceof ArticleSeoError)throw new EditorialError("seo",error.message,422); throw error; }
   return { before, after:trackEnglishReviews(before,after,explicitEnglish) };
 }

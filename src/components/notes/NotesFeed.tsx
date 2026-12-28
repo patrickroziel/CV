@@ -1,17 +1,20 @@
 "use client";
+import { notesLabel } from "@/lib/notes-label";
+import { PublicationIndexToolbar } from "@/components/shared/PublicationIndexToolbar";
+import { PinnedPublicationCard } from "@/components/shared/PinnedPublicationCard";
+import { chapterNavigation } from "@/lib/chapter-navigation";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import { useMemo, useState, Fragment } from "react";
+import { useFeedWindow } from "@/components/medias/useFeedWindow";
+import { useLayoutEffect, useMemo, useState, useRef, Fragment } from "react";
 import Link, { useEditionLanguage } from "@/components/i18n/EditionLink";
 import { BookOpen, ChevronDown, Eye, Library, List, Music, PenLine, Plus, Sparkles, UserRound } from "lucide-react";
 import { AirTagTicker } from "@/components/air/AirTagTicker";
-import { SectionDock } from "@/components/layout/SectionDock";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SocialPostCard } from "@/components/medias/SocialPostCard";
-import {
-  SocialPostForm,
-  type SocialPostFormValues,
-} from "@/components/medias/SocialPostForm";
+import dynamic from "next/dynamic";
+import type { SocialPostFormValues } from "@/components/medias/SocialPostForm";
+const SocialPostForm = dynamic(() => import("@/components/medias/SocialPostForm").then(m => m.SocialPostForm));
 import {
   Dialog,
   DialogContent,
@@ -19,7 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { SocialPost } from "@/lib/types";
-import { displayImageUrl } from "@/lib/display-image";
+import { displayImageUrl, editorialCover } from "@/lib/display-image";
 import { visibleCoverUrl } from "@/lib/post-publication";
 import { NOTES_CATEGORIES, coercePostCategory, collectPostTags, type NotesCategory } from "@/lib/post-taxonomy";
 import { compareBookChapters } from "@/lib/book-order";
@@ -28,8 +31,8 @@ import { PIN_LIMIT } from "@/lib/pinning";
 type Scope = NotesCategory;
 
 const FILTERS: Array<{ id: NotesCategory; icon: typeof BookOpen }> = [
-  { id: "Réflexion humaine", icon: UserRound },
   { id: "Livre", icon: BookOpen },
+  { id: "Réflexion humaine", icon: UserRound },
   { id: "Musique", icon: Music },
   { id: "Essais", icon: PenLine },
   { id: "Spiritualité", icon: Sparkles },
@@ -42,7 +45,7 @@ function categoryOf(post: SocialPost): NotesCategory {
   return NOTES_CATEGORIES.includes(category as NotesCategory) ? category as NotesCategory : "Essais";
 }
 
-export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humaine" }: { seedPosts?: SocialPost[]; initialCategory?: NotesCategory }) {
+export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedPosts?: SocialPost[]; initialCategory?: NotesCategory }) {
   const ui = useEditionCopy();
   const language = useEditionLanguage();
   const {
@@ -58,6 +61,41 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SocialPost | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [railIndex, setRailIndex] = useState<Scope | null>(null);
+  const mobileCategoriesRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = mobileCategoriesRef.current;
+    if (!bar) return;
+    const update = () => {
+      const remaining = bar.scrollWidth - bar.clientWidth - bar.scrollLeft;
+      bar.dataset.scrollStart = bar.scrollLeft > 2 ? "true" : "false";
+      bar.dataset.scrollEnd = remaining > 2 ? "true" : "false";
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    for (const child of bar.children) observer.observe(child);
+    bar.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => { observer.disconnect(); bar.removeEventListener("scroll", update); };
+  }, [language, editMode]);
+  useLayoutEffect(() => {
+    const bar = mobileCategoriesRef.current;
+    if (!bar || !bar.clientWidth) return;
+    const active = bar.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!active) return;
+    const offset = active.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+    if (offset < 0 || offset + active.offsetWidth > bar.clientWidth) {
+      bar.scrollLeft += offset - (bar.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [scope]);
+
+  useLayoutEffect(() => {
+    const saved = history.state?.feedWindow;
+    if (saved?.url !== location.href || typeof saved.key !== "string") return;
+    const [selection, tag] = JSON.parse(saved.key);
+    if (NOTES_CATEGORIES.includes(selection)) setScope(selection);
+    if (typeof tag === "string") setActiveTag(tag);
+  }, []);
 
   const posts = useMemo(() => {
     const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
@@ -80,19 +118,22 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
     );
   }, [scopedPosts, activeTag]);
 
+  const feed = useFeedWindow(visiblePosts.length, editMode, JSON.stringify([scope, activeTag, language]));
   const pinnedPosts = useMemo(() => {
     return [...visiblePosts]
       .filter((post) => post.pinned)
       .sort((a, b) => (b.pinnedAt || "").localeCompare(a.pinnedAt || ""))
   }, [visiblePosts]);
 
+  const indexLabel = scope === "Livre" ? chapterNavigation(language).list : (language === "en-US" ? "Article list" : "Liste des articles");
   const articleIndex = useMemo(() => {
     const collator = new Intl.Collator(language === "en-US" ? "en" : "fr", { sensitivity: "base", numeric: true });
-    return scopedPosts.filter((post) => post.visible !== false).map((post) => ({
+    const entries = scopedPosts.filter((post) => post.visible !== false).map((post) => ({
       id: post.id,
       title: ui(l(post.title).trim() || "Sans titre"),
-    })).sort((a, b) => collator.compare(a.title, b.title));
-  }, [scopedPosts, language, l, ui]);
+    }));
+    return scope === "Livre" ? entries : entries.sort((a, b) => collator.compare(a.title, b.title));
+  }, [scopedPosts, scope, language, l, ui]);
 
   const count = (filter: Scope) => posts.filter((post) => categoryOf(post) === filter).length;
 
@@ -109,15 +150,37 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
   };
 
   return (
-    <div className="mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
-      <nav aria-label={ui("Catégories")} className="section-menu-bar mt-3 min-w-0">
+    <div onClickCapture={feed.remember} className="notes-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+      <aside className="notes-desktop-rail min-w-0">
+        <nav className="universe-rail space-y-0.5" aria-label={ui("Catégories")}>
+          {FILTERS.map(({id, icon: Icon}) => {
+            const active = id === scope;
+            const entries = posts.filter(post => categoryOf(post) === id && post.visible !== false);
+            if (id === "Livre") entries.sort(compareBookChapters);
+            else entries.sort((a,b) => l(a.title).localeCompare(l(b.title), language === "en-US" ? "en" : "fr", {numeric:true,sensitivity:"base"}));
+            const expanded = railIndex === id;
+            return <div key={id} onMouseEnter={() => setRailIndex(id)} onMouseLeave={() => setRailIndex(current => current === id ? null : current)}
+              onFocus={() => setRailIndex(id)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setRailIndex(current => current === id ? null : current); }}>
+              <button type="button" aria-pressed={active} onClick={() => {setScope(id);setActiveTag(null);setRailIndex(id);}}
+                className={`flex w-full min-h-10 items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors ${active?"bg-white/15 text-white":"text-white/75 hover:bg-white/10 hover:text-white"}`}>
+                <span className="inline-flex min-w-0 items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden/><span translate="no">{ui(notesLabel(id, language))}</span></span>
+                <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
+              </button>
+              {expanded && entries.length>0 && <div className="ml-3 max-h-[45vh] overflow-y-auto overscroll-contain border-l border-cyan-100/15 py-1 pl-2">
+                {entries.map(post => <Link key={post.id} href={`/notes/${post.id}`} prefetch={false} className="block rounded-lg px-2 py-1.5 text-xs leading-snug text-white/65 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-cyan-200">{ui(l(post.title).trim() || "Sans titre")}</Link>)}
+              </div>}
+            </div>;
+          })}
+        </nav>
+      </aside>
+      <nav ref={mobileCategoriesRef} aria-label={ui("Catégories")} className="notes-mobile-categories section-menu-bar mt-3 min-w-0 lg:mx-auto lg:w-fit lg:max-w-full">
         {FILTERS.map(({ id, icon: Icon }) => {
           const active = id === scope;
           return <button key={id} type="button" aria-pressed={active}
             onClick={() => { setScope(id); setActiveTag(null); }}
             className={`inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors ${active ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
             <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
-            <span>{ui(id)}</span>
+            <span translate="no">{ui(notesLabel(id, language))}</span>
             <span className="text-[11px] tabular-nums text-white/40">{count(id)}</span>
             {editMode && <span className="text-[11px] tabular-nums text-cyan-100/70">{posts.filter(post => post.pinned && categoryOf(post) === id).length}/{PIN_LIMIT}</span>}
           </button>;
@@ -125,14 +188,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
       </nav>
 
       <section className="mx-auto w-full min-w-0 max-w-[760px]">
-        {articleIndex.length > 0 ? (
-          <details key={scope} className="card-section-index mb-3" data-section-tone="notes">
-            <summary><span><List size={14} aria-hidden /></span>{language === "en-US" ? "Article list" : "Liste des articles"} ({articleIndex.length})<ChevronDown size={14} aria-hidden /></summary>
-            <nav aria-label={language === "en-US" ? "Article list" : "Liste des articles"} className="max-h-64 overflow-y-auto overscroll-contain">
-              {articleIndex.map(({ id, title }) => <Link key={id} href={`/notes/${id}`} className="block rounded-md px-2 py-1.5 text-sm leading-snug text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">{title}</Link>)}
-            </nav>
-          </details>
-        ) : null}
+        <PublicationIndexToolbar entries={articleIndex} label={indexLabel} route="/notes" tone="notes" selectionKey={scope} />
         {pinnedPosts.length > 0 ? (
           <div className="mb-7">
             <p className="mb-3 text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui("Posts épinglés")}</p>
@@ -143,20 +199,8 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
                 const visual = visibleCoverUrl(post)
                   || (post.featuredEmbed?.type === "image" ? post.featuredEmbed.url : null)
                   || (post.fileKind === "image" ? post.fileUrl : null);
-                return (
-                  <Link key={post.id} href={`/notes/${post.id}`} onClick={event => { if (editMode) { event.preventDefault(); setEditing(post); } }} className="flex aspect-square min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-white/10 bg-[rgba(3,16,20,0.72)] p-2 shadow-xl backdrop-blur-xl transition hover:border-cyan-100/25 sm:aspect-auto sm:flex-row sm:items-center sm:gap-3">
-                    <span className="relative h-16 w-full shrink-0 overflow-hidden rounded-xl bg-black/40 sm:h-14 sm:w-24">
-                      {visual ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={displayImageUrl(visual, 256)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                      ) : null}
-                    </span>
-                    <span className="flex min-h-0 min-w-0 flex-1 flex-col">
-                      <span className="entry-title entry-title--card entry-title--plain line-clamp-2 break-words !text-sm sm:!text-base">{ui(title)}</span>
-                      {subtitle ? <span className="entry-subtitle entry-subtitle--mini line-clamp-2 break-words">{ui(subtitle)}</span> : null}
-                    </span>
-                  </Link>
-                );
+                return <PinnedPublicationCard key={post.id} href={`/notes/${post.id}`} title={ui(title)} subtitle={subtitle ? ui(subtitle) : undefined}
+                  imageUrl={visual ? editorialCover(displayImageUrl(visual, 256), 320) : null} onEdit={editMode ? ()=>setEditing(post) : undefined} />;
               })}
             </div>
           </div>
@@ -167,7 +211,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
           <div>
             <p className="text-[10px] uppercase tracking-[0.24em] text-cyan-100/50">{ui(" Publications ")}</p>
             <h2 className="mt-1 break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {ui(activeTag ? `#${activeTag}` : scope)}
+              {ui(activeTag ? `#${(activeTag === "Livre" || (language === "en-US" && activeTag === "Book")) ? notesLabel("Livre",language) : activeTag}` : notesLabel(scope, language))}
             </h2>
             {activeTag ? (
               <button
@@ -190,7 +234,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
 
         {visiblePosts.length > 0 ? (
           <div className="space-y-5">
-            {visiblePosts.filter(post => !post.pinned).map((post, index) => (
+            {visiblePosts.slice(0, feed.size).map((post, index) => (
               <Fragment key={post.id}>
                 <SocialPostCard
                   post={post}
@@ -208,6 +252,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
                 />
               </Fragment>
             ))}
+          {feed.size < visiblePosts.length && <div ref={feed.end} className="relative !mt-0 h-0" />}
           </div>
         ) : (
           <div className="rounded-[1.6rem] border border-white/[0.08] bg-white/[0.025] p-8 text-center backdrop-blur-xl sm:p-12">
@@ -254,29 +299,8 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Réflexion humain
           ) : null}
         </DialogContent>
       </Dialog>
-      <SectionDock label={ui("Catégories Notes")}>
-        {FILTERS.map((item) => {
-          const active = item.id === scope;
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setScope(item.id);
-                setActiveTag(null);
-              }}
-              className={`dock-pill${active ? " is-on" : ""}`}
-              aria-pressed={active}
-              title={ui(`${item.id} · ${count(item.id)}`)}
-            >
-              <Icon aria-hidden />
-              <span>{ui(item.id)}</span>
-            </button>
-          );
-        })}
-      </SectionDock>
       <AirTagTicker
+        tagLabel={tag => (tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag}
         tags={tags}
         activeTag={activeTag}
         onClear={() => setActiveTag(null)}

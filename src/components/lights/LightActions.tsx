@@ -1,7 +1,7 @@
 "use client";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Heart, MessageCircle } from "lucide-react";
 import { ShareButton } from "@/components/medias/PostActions";
 
@@ -30,8 +30,23 @@ export function LightActions({
   const [body, setBody] = useState("");
   const [note, setNote] = useState("");
 
+  const root = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
   useEffect(() => {
-    if (!reactId) return;
+    if (!reactId || near) return;
+    if (!root.current || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setNear(true);
+    }, {rootMargin: "900px"});
+    observer.observe(root.current);
+    return () => observer.disconnect();
+  }, [near, reactId]);
+
+  useEffect(() => {
+    if (!reactId || !near) return;
     let active = true;
     fetch(`/api/notes/${encodeURIComponent(reactId)}/likes`, { cache: "no-store" })
       .then((response) => response.ok ? response.json() as Promise<LikeState> : Promise.reject())
@@ -43,7 +58,7 @@ export function LightActions({
       })
       .catch(() => { if (active) setEnabled(false); });
     return () => { active = false; };
-  }, [reactId]);
+  }, [reactId, near]);
 
   useEffect(() => {
     if (!reactId || !open) return;
@@ -100,7 +115,7 @@ export function LightActions({
   }
 
   return (
-    <div className="mt-3">
+    <div ref={root} onFocus={() => setNear(true)} className="mt-3">
       <div className="flex items-center gap-3">
         <ShareButton url={shareUrl} title={ui(title)} summary={ui(text)} />
         {reactId && (

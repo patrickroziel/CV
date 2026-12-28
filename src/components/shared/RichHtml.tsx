@@ -1,6 +1,6 @@
 "use client";
 
-import {useEditionLanguage} from "@/components/i18n/EditionLink";
+import {useEditionLanguage,useArticleRoutes} from "@/components/i18n/EditionLink";
 import {languageUrl,SITE_ORIGIN} from "@/lib/editions/urls";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -119,6 +119,7 @@ export function RichHtml({
     [html, isHtml]
   );
   const language=useEditionLanguage();
+  const routes=useArticleRoutes();
   const portfolio = useOptionalPortfolio();
   const posts = portfolio?.data.socialPosts;
   const resolveText = portfolio?.l;
@@ -126,7 +127,7 @@ export function RichHtml({
   const editing = portfolio?.editMode;
   const safe = useMemo(
     () => (isHtml ? shrinkHostedImages(publicRichText(body, (href) => {
-      const ref = internalPublicationRef(href);
+      const ref = internalPublicationRef(href,routes);
       if (!ref || ref.kind === "ghost" || !posts || !resolveText) return undefined;
       const post = posts.find((item) => item.id === ref.id && item.visible !== false && (ref.kind === "air" ? item.universe === "air" : item.universe !== "air"));
       if (!post) return editing ? undefined : null;
@@ -135,9 +136,9 @@ export function RichHtml({
       if(!href.startsWith("/") && !href.startsWith(SITE_ORIGIN+"/") && !href.startsWith("https://www.patrickroziel.com/"))return whole;
       const url=new URL(href.replaceAll("&amp;","&"),SITE_ORIGIN);
       if(![SITE_ORIGIN,"https://www.patrickroziel.com"].includes(url.origin))return whole;
-      return prefix+languageUrl(url.pathname+url.search+url.hash,language).replaceAll("&","&amp;").replaceAll('"',"&quot;")+suffix;
+      return prefix+languageUrl(url.pathname+url.search+url.hash,language,routes).replaceAll("&","&amp;").replaceAll('"',"&quot;")+suffix;
     }) : body),
-    [body, isHtml, language, posts, resolveText, currentLocale, editing, Tag]
+    [body, isHtml, language, routes, posts, resolveText, currentLocale, editing, Tag]
   );
   const rootRef = useRef<HTMLElement>(null);
   const portfolioRef = useRef(portfolio);
@@ -165,7 +166,7 @@ export function RichHtml({
     root.querySelectorAll<HTMLElement>("blockquote.rich-link-card").forEach((card) => {
       card.querySelectorAll(".rich-link-card-host").forEach((host) => host.setAttribute("translate", "no"));
       const href = card.querySelector("a")?.getAttribute("href") || "";
-      const ref = internalPublicationRef(href);
+      const ref = internalPublicationRef(href,routes);
       if (ref?.kind === "notes" || ref?.kind === "air") {
         const post = posts.find((item) => item.id === ref.id);
         const published = post && post.visible !== false && (ref.kind === "air" ? post.universe === "air" : post.universe !== "air");

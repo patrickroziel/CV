@@ -11,6 +11,13 @@ test("destination language survives links, fragments and legacy query parameters
   assert.equal(languageUrl("/notes/id?lang=en&share=1#part","fr"),"/fr/notes/id#part");
   assert.equal(languageUrl("/fr/notes/id#part","en"),"/notes/id#part");
   assert.equal(languageUrl("/notes/id","el"),"/notes/id?lang=el");
+  assert.equal(languageUrl("/air/films","en"),"/scope/films");
+  assert.equal(languageUrl("/air/abcdefgh#part","fr"),"/fr/scope/abcdefgh#part");
+  assert.equal(languageUrl("/fr/scope/abcdefgh","en"),"/scope/abcdefgh");
+  assert.equal(languageUrl("/scope/abcdefgh","el"),"/scope/abcdefgh?lang=el");
+  const article="/notes/e8ab85b1-169d-48e5-9ed1-f078a475a4c9";
+  assert.equal(languageUrl(article,"en"),"/notes/an-angel-among-the-living");
+  assert.equal(languageUrl("/notes/an-angel-among-the-living","fr"),"/fr/notes/un-ange-parmi-les-vivants");
 });
 test("translation preserves heading structure, URLs and media references",()=>{
   const text='<h2 id="part-1">Mon titre</h2><p>[[MEDIA:original-1]] <a href="/notes/exemple">Lire</a></p>';
@@ -57,4 +64,10 @@ test("public article pages do not display a redundant edition notice",()=>{
   const notice=readFileSync(new URL("../src/components/i18n/EditionNotice.tsx",import.meta.url),"utf8");
   assert.match(notice,/return null/);
   assert.doesNotMatch(notice,/Read the French original/);
+});
+test("an untranslated tag does not suppress a native edition; stale body and missing notes do",()=>{
+ const p={title:{en:"Book",fr:"Livre"},description:{en:"English",fr:"Français"},tags:["écriture"]} as unknown as SocialPost;
+ assert.equal(englishPost(p,()=>undefined).nativeEnglish,true);
+ assert.equal(englishPost({...p,englishSources:{description:textKey("Old")}},()=>undefined).nativeEnglish,false);
+ assert.equal(englishPost({...p,description:{en:"Text [[NOTE:missing-note]]",fr:"Texte"}},()=>undefined).nativeEnglish,false);
 });

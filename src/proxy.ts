@@ -1,6 +1,8 @@
+import { isMigratedArticle, polishArticlePath, polishInternalId } from "@/lib/seo-article-routes";
+import { polishMemoirIds } from "@/lib/notes-label";
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalSiteLanguage } from "@/lib/site-translation";
-import { languageOfUrl, languageUrl, publicPage, unprefix } from "@/lib/editions/urls";
+import { namedPage, languageOfUrl, languageUrl, publicPage, publicPath, unprefix } from "@/lib/editions/urls";
 import { gateTranslateRequest, type TranslateBucket } from "@/lib/translate-guard";
 import { scopeViewForPath } from "@/lib/scope";
 
@@ -38,12 +40,53 @@ export function proxy(request: NextRequest) {
   }
 
   const current = request.nextUrl;
+  // Permanent legacy redirects preserve the query (including share card versions).
+  const renamed = publicPath(current.pathname);
+  if (renamed !== current.pathname && !current.pathname.includes("/card-preview")) {
+    const next = current.clone();
+    const path = unprefix(current.pathname);
+    const lang = languageOfUrl(current.pathname, current.searchParams.get("lang"));
+    next.pathname = namedPage(path)||isMigratedArticle(path) ? new URL(languageUrl(path,lang),current.origin).pathname : renamed;
+    if (isMigratedArticle(path) && (lang === "fr" || lang === "en-US")) next.searchParams.delete("lang");
+    return NextResponse.redirect(next, 308);
+  }
+  if (current.pathname.startsWith("/pl/notes/")) {
+    const key = current.pathname.slice("/pl/notes/".length);
+    const id = polishInternalId(key);
+    const headers = new Headers(request.headers);
+    if(polishMemoirIds.includes(id)&&key!==polishArticlePath(id).split("/").pop()){
+      const next=current.clone();
+      next.pathname=polishArticlePath(id);
+      return NextResponse.redirect(next,308);
+    }
+    headers.set("x-pr-path", "/pl/notes/" + id);
+    headers.set("x-pr-language","fr");
+    const result = NextResponse.next({request:{headers}});
+    result.headers.set("Content-Language","pl");
+    return result;
+  }
   const path = unprefix(current.pathname);
   if (!publicPage.test(path)) return NextResponse.next();
   const query = canonicalSiteLanguage(current.searchParams.get("lang"));
+  if (query === "pl" && polishMemoirIds.some(id => path === "/notes/"+id)) {
+    const next = current.clone();
+    next.pathname = polishArticlePath(path.slice("/notes/".length));
+    next.searchParams.delete("lang");
+    return NextResponse.redirect(next, 308);
+  }
   const language = languageOfUrl(current.pathname, query);
+  if (namedPage(path)||isMigratedArticle(path)) {
+    const canonical = new URL(languageUrl(path,language),current.origin);
+    if (canonical.pathname !== current.pathname) {
+      const next = current.clone(); next.pathname = canonical.pathname;
+      if (query === "fr" || query === "en-US") next.searchParams.delete("lang");
+      return NextResponse.redirect(next, 308);
+    }
+  }
   if (query === "fr" || query === "en-US" || /^\/en(?:\/|$)/.test(current.pathname)) {
-    const next = new URL(languageUrl(path + current.search, language), current.origin);
+    const next = current.clone();
+    next.pathname = new URL(languageUrl(path,language),current.origin).pathname;
+    next.searchParams.delete("lang");
     return NextResponse.redirect(next, 308);
   }
   if (path === "/portfolio" || path === "/medias") {
@@ -60,12 +103,19 @@ export function proxy(request: NextRequest) {
   }
   const headers = new Headers(request.headers);
   headers.set("x-pr-path", path);
+  headers.set("x-pr-requested-path",current.pathname);
   headers.set("x-pr-language", language);
   headers.set("x-pr-share-variant",current.searchParams.get("card") || "");
-  const response = NextResponse.next({request:{headers}});
+  // Keep the existing route handlers and internal "air" data model, while
+  // the browser and search engines see only the public /scope address.
+  const internal = current.clone();
+  internal.pathname = namedPage(path)||isMigratedArticle(path) ? (/^\/fr(?:\/|$)/.test(current.pathname) ? "/fr" : "") + path : current.pathname.replace(/^(\/(?:fr|en))?\/scope(?=\/|$)/, "$1/air");
+  const response = internal.pathname !== current.pathname
+    ? NextResponse.rewrite(internal,{request:{headers}})
+    : NextResponse.next({request:{headers}});
   response.headers.set("Content-Language", language === "en-US" ? "en" : language);
   return response;
 }
 export const config = {
-  matcher: ["/", "/fr/:path*", "/en/:path*", "/work/:path*", "/notes/:path*", "/air/:path*", "/lights/:path*", "/projets/:path*", "/g/:path*", "/medias/:path*", "/devis/:path*", "/portfolio", "/plan-du-site", "/api/translate"],
+  matcher: ["/pl/notes/:id", "/", "/fr/:path*", "/en/:path*", "/work/:path*", "/notes/:path*", "/air/:path*", "/scope/:path*", "/lights/:path*", "/projets/:path*", "/g/:path*", "/medias/:path*", "/devis/:path*", "/portfolio", "/plan-du-site", "/sitemap", "/api/translate"],
 };

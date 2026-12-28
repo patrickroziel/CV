@@ -3,11 +3,13 @@ import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 export function AirTagTicker({
   tags,
+  tagLabel,
   activeTag,
   onToggle,
   onClear,
 }: {
   tags: string[];
+  tagLabel?: (tag:string)=>string;
   activeTag: string | null;
   onToggle: (tag: string) => void;
   onClear: () => void;
@@ -52,7 +54,7 @@ export function AirTagTicker({
                       : "border-white/15 bg-white/[0.04] text-zinc-200 hover:border-white/28 hover:bg-white/[0.08]"
                   }`}
                 >
-                  {ui(tag)}
+                  {ui(tagLabel?.(tag) ?? tag)}
                 </button>
               );
             })}

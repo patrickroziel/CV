@@ -8,7 +8,7 @@ import type { StoredContent } from "@/lib/server/portfolio-db";
 import { applyLightQuote, type LightQuoteInput } from "@/lib/lights";
 import { EditorialError, requireScope, type Principal } from "./config";
 import { sha256 } from "./crypto";
-import { buildPost, contentHash, pathOf, prepareSchema, stableJson, statusOf, versionOf, type PrepareInput } from "./model";
+import { buildPost, contentHash, seoInfo, pathOf, prepareSchema, stableJson, statusOf, versionOf, type PrepareInput } from "./model";
 
 import { buildLightPublication, type LightPublicationInput } from "./light-publication";
 
@@ -46,7 +46,7 @@ export class EditorialService {
     const id = randomUUID();
     const plan: Plan = { id, clientId: principal.clientId, expiresAt: Date.now() + 60*60*1000, input, beforeVersion: before ? versionOf(before) : null, after, contentSha256: contentHash(after) };
     await this.store.write(`editorial-plan-${id}`, plan, null);
-    return { planId: id, expiresAt: new Date(plan.expiresAt).toISOString(), id: after.id, path: pathOf(after), status: statusOf(after), beforeVersion: plan.beforeVersion, afterVersion: versionOf(after), contentSha256: plan.contentSha256, changedFields: Object.keys(after).filter((k) => stableJson(after[k as keyof SocialPost]) !== stableJson(before?.[k as keyof SocialPost])), mediaPreserved: true };
+    return { ...seoInfo(after), planId: id, expiresAt: new Date(plan.expiresAt).toISOString(), id: after.id, path: pathOf(after), status: statusOf(after), beforeVersion: plan.beforeVersion, afterVersion: versionOf(after), contentSha256: plan.contentSha256, changedFields: Object.keys(after).filter((k) => stableJson(after[k as keyof SocialPost]) !== stableJson(before?.[k as keyof SocialPost])), mediaPreserved: true };
   }
   async commit(principal: Principal, args: { planId: string; contentSha256: string; requestId: string }) {
     requireScope(principal, "editorial:write"); this.canWrite();
@@ -96,7 +96,7 @@ export class EditorialService {
     if (!post || versionOf(post) !== args.expectedVersion) throw new EditorialError("version_conflict", "Relire la publication avant de la restaurer.", 409);
     const restored=args.fields?.length
       ? {...post,...Object.fromEntries(args.fields.map(field=>[field,backup.before?.[field]]))} as SocialPost
-      : backup.before;
+      : {...backup.before,...(post.seo?{seo:post.seo}:{})};
     try { normalizeScopePlacement(restored,restored,current.value.data.scopeCatalog,current.value.data.socialPosts); }
     catch(error) {
       if(error instanceof ScopeValidationError)throw new EditorialError("scope_placement",error.message,409);

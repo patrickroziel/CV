@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Pencil } from "lucide-react";
-import { SocialPostForm, type SocialPostFormValues } from "@/components/medias/SocialPostForm";
+import dynamic from "next/dynamic";
+import type { SocialPostFormValues } from "@/components/medias/SocialPostForm";
+const SocialPostForm = dynamic(() => import("@/components/medias/SocialPostForm").then(m => m.SocialPostForm));
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import type { SocialPost } from "@/lib/types";

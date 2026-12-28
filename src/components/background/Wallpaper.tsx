@@ -86,11 +86,6 @@ export function Wallpaper() {
   const [alphaVisible, setAlphaVisible] = useState(false);
 
   useEffect(() => {
-    const image = new Image();
-    image.src = NOTES_BACKGROUND.url;
-  }, []);
-
-  useEffect(() => {
     if (!isHydrated) return;
     const list = normalizeBackgroundImages(
       data.backgroundImages,
@@ -171,7 +166,7 @@ export function Wallpaper() {
           src={displayImageUrl(img.url, 1920)}
           alt=""
           loading={opts.visible ? "eager" : "lazy"}
-          fetchPriority={opts.visible ? "high" : "low"}
+          fetchPriority="low"
           decoding="async"
           className={`${isAir ? "air-wallpaper-breathe" : "wallpaper-kenburns"} absolute inset-0 h-full w-full object-cover`}
           style={{ opacity: op, objectPosition: isAir ? "center 30%" : undefined }}
@@ -207,7 +202,7 @@ export function Wallpaper() {
   if (isLights) {
     return (
       <div className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#04101c]" aria-hidden="true">
-        <img src="/lights-bg.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+        <img fetchPriority="low" src="/lights-bg.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
         <div className="absolute inset-0 bg-gradient-to-b from-[#02060c]/25 via-transparent to-[#02060c]/72" />
       </div>
     );
@@ -223,7 +218,7 @@ export function Wallpaper() {
         })}
       {isAir ? (
         <div className="absolute inset-0 z-[1]" aria-hidden="true">
-          <img src="/IMG_6076.jpeg" alt="" className="air-wallpaper-breathe absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
+          <img fetchPriority="low" src="/IMG_6076.jpeg" alt="" className="air-wallpaper-breathe absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
         </div>
       ) : renderLayer(active, {
         visible: fadeIn,

@@ -9,8 +9,8 @@ const fixture = (posts: SocialPost[], overrides: Partial<PortfolioData> = {}) =>
 test("search is accent insensitive, supports compounds and ranks titles", () => {
   const data = fixture([post("a"), post("b", { title: "Autre", description: "education publique" })]);
   const index = buildPublicSearchIndex(data, "fr");
-  assert.equal(rankSearch(index, "EDUCATION")[0].href, "/notes/a");
-  assert.equal(rankSearch(index, "ecoles publiques")[0].href, "/notes/a");
+  assert.equal(rankSearch(index, "EDUCATION")[0].href, "/fr/notes/a");
+  assert.equal(rankSearch(index, "ecoles publiques")[0].href, "/fr/notes/a");
   assert.equal(rankSearch(index, "education", "air").length, 0);
   assert.equal(normalizeSearch("ÉTÉ"), "ete");
 });

@@ -2,7 +2,7 @@
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { CornerUpLeft, ExternalLink } from "lucide-react";
 import { RichHtml } from "@/components/shared/RichHtml";
-import { orderedNotes, noteCallTarget, noteTarget } from "@/lib/explanatory-notes";
+import { orderedNotes, noteCallTarget, noteTarget, notesForDisplayedBody } from "@/lib/explanatory-notes";
 import { safeHref } from "@/lib/safe-href";
 import type { SocialPost } from "@/lib/types";
 
@@ -13,10 +13,11 @@ const labels = {
   es: ["Notas explicativas", "Volver al texto", "Fuente oficial"],
 } as const;
 
-export function ExplanatoryNotes({post, body}: {post:SocialPost;body:string}) {
-  const {locale} = usePortfolio();
+export function ExplanatoryNotes({polish=false,post, body}: {polish?:boolean;post:SocialPost;body:string}) {
+  const {locale: siteLocale} = usePortfolio();
+  const locale = polish ? "pl" : siteLocale;
   if (post.contentHidden) return null;
-  const notes = orderedNotes(body, post.explanatoryNotes?.[locale] ?? []);
+  const notes = orderedNotes(body, notesForDisplayedBody(post, body, locale));
   if (!notes.length) return null;
   const [title, back, source] = labels[locale];
   return <section className="explanatory-notes mx-3 mt-6 border-t px-1 pb-3 pt-5 sm:mx-8 sm:px-0 sm:pt-6" aria-label={title}>

@@ -63,3 +63,20 @@ test("opening titles stay whole, even when long, and unspaced languages keep rea
     assert.ok(!html.includes("\uFFFD"));
   }
 });
+
+test("memoir conclusions use a single heading and agree in card and reader", () => {
+  for (const label of ["Conclusion", "Zakończenie", "Podsumowanie"]) {
+    const source = `<h2>Ouverture</h2><h3>Détail</h3><p>Texte</p><h2>${label}</h2><h3>Un <em>titre</em></h3><p>Conclusion intégrale.</p>`;
+    const body = articleBodyId("notes", "memoir");
+    const reader = prepareArticleParts(source, body, false, true);
+    const card = prepareArticleParts(source, body, true, true);
+    assert.deepEqual(card.parts, reader.parts);
+    assert.equal(reader.parts[1]?.label, label+" – Un titre");
+    assert.equal(reader.parts[1]?.number, "02");
+    assert.match(reader.html, /<em>titre<\/em>/);
+    assert.match(reader.html, /Conclusion intégrale/);
+    assert.doesNotMatch(reader.html, /data-section-number="02\.1"/);
+    assert.match(reader.html, /data-section-number="01\.1"/);
+    assert.match(prepareArticleParts(source,body).html, /data-section-number="02\.1"/);
+  }
+});

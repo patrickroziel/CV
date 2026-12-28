@@ -1,4 +1,5 @@
 "use client";
+import { openCardSurface } from "@/components/shared/openCardSurface";
 import {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
@@ -64,12 +65,23 @@ function FileStill({ src }: { src: string }) {
       try { video.currentTime = mark; } catch { /* the first frame stays */ }
     };
     video.addEventListener("loadeddata", seek, { once: true });
-    return () => video.removeEventListener("loadeddata", seek);
+    const load = () => { video.src = src; };
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer?.disconnect();
+        load();
+      }
+    }, { rootMargin: "400px" });
+    if (observer) observer.observe(video);
+    else load();
+    return () => {
+      observer?.disconnect();
+      video.removeEventListener("loadeddata", seek);
+    };
   }, [src]);
   return (
     <video
       ref={ref}
-      src={src}
       muted
       playsInline
       preload="auto"
@@ -148,11 +160,11 @@ function formatDate(iso: string, language:string) {
   return Number.isNaN(value.getTime()) ? iso : value.toLocaleDateString(language==="en-US"?"en-US":"fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onOpen: () => void }) {
+function MediaFace({ item, open, onOpen, priority }: { priority: boolean; item: LightCard; open: boolean; onOpen: () => void }) {
   const ui = useEditionCopy();
   if (item.kind === "words" || item.kind === "quote" || item.kind === "x") return null;
   if (item.kind === "instagram" && item.embed) {
-    return <iframe src={item.embed} title={ui(item.text || "Instagram")} className="absolute inset-0 h-full w-full bg-white" allow="encrypted-media" />;
+    return <iframe loading="lazy" src={item.embed} title={ui(item.text || "Instagram")} className="absolute inset-0 h-full w-full bg-white" allow="encrypted-media" />;
   }
   if (open && item.embed) {
     return (
@@ -173,6 +185,7 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={item.mediaUrl}
+        loading={priority ? "eager" : "lazy"} decoding="async"
         alt=""
         className={item.ratio === "original" ? "block h-auto w-full" : "absolute inset-0 h-full w-full object-contain"}
       />
@@ -183,7 +196,7 @@ function MediaFace({ item, open, onOpen }: { item: LightCard; open: boolean; onO
       <button type="button" onClick={onOpen} className="absolute inset-0" aria-label={ui("Lire la vidéo")}>
         {item.thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.thumb} alt="" className="h-full w-full object-contain" />
+          <img loading="lazy" decoding="async" src={item.thumb} alt="" className="h-full w-full object-contain" />
         ) : item.file && item.mediaUrl ? (
           <FileStill src={item.mediaUrl} />
         ) : (
@@ -508,6 +521,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
         })}
       </SectionDock>
       <section className="min-w-0">
+      <div data-site-tools-slot className="site-tools-slot section-site-tools" />
       {editMode && <LightComposer />}
 
       {visible.length === 0 ? (
@@ -518,12 +532,12 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
             const face = item.kind === "image" || item.kind === "video" || item.kind === "instagram";
             return (
               <Fragment key={item.id}>
-              <li id={item.id} className="overflow-hidden rounded-2xl border border-white/12 bg-black/30">
+              <li id={item.id} className={`overflow-hidden rounded-2xl border border-white/12 bg-black/30${focusId ? "" : " cursor-pointer"}`} onClick={focusId ? undefined : openCardSurface}>
                 {item.kind === "x" && item.mediaUrl ? (
                   <XEmbed url={item.mediaUrl} className="rounded-none border-0" />
                 ) : face && (
                   <div className={`bg-black ${frameClass(item.kind, item.ratio)}`}>
-                    <MediaFace item={item} open={openId === item.id} onOpen={() => setOpenId(item.id)} />
+                    <MediaFace priority={index < 2} item={item} open={openId === item.id} onOpen={() => setOpenId(item.id)} />
                   </div>
                 )}
                 <div className="px-3.5 py-3">
@@ -546,6 +560,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
                     {item.href ? (
                       <Link href={item.href} className="text-[11px] font-medium text-zinc-300 underline-offset-2 hover:text-white hover:underline">{ui(" Ouvrir l’article ")}</Link>
                     ) : <span />}
+                    {!focusId && <Link href={`/lights/${encodeURIComponent(item.id)}`} data-card-primary className="text-[11px] text-zinc-400 hover:text-white" aria-label={ui("Ouvrir la publication")}>{ui("Ouvrir")}</Link>}
                     {editMode && item.ownId && item.kind === "quote" && (
                       <QuoteEditor item={item} onSave={(partial) => updateLightNote(item.ownId!, partial)} />
                     )}
