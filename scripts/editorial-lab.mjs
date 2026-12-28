@@ -8,10 +8,10 @@ const deny=()=>reply({},404);
 const languages=["fr","en","pl","es"];
 const valid=(s,n)=>typeof s==="string"&&s.trim().length>0&&s.length<=n;
 async function lab(request,env){
- const m=new URL(request.url).pathname.match(/^\/v1\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})\/(edit|view|index|lights|asset|interactions|moderation)$/);
+ const m=new URL(request.url).pathname.match(/^\/v1\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})\/(edit|view|index|lights|asset|interactions|moderation|store|cover-a|cover-b|catalog)$/);
  if(!m||request.headers.has("origin"))return deny();
  const [,id,op]=m;
- const reader=["view","index","lights","asset","interactions"].includes(op);
+ const reader=["view","index","lights","asset","interactions","cover-a","cover-b","catalog"].includes(op);
  const token=reader?env.READER:env.EDITOR;
  if(!token||request.headers.get("authorization")!=="Bearer "+token)return deny();
  const key=await crypto.subtle.importKey("raw",bytes(env.KEY),"AES-GCM",false,["encrypt","decrypt"]);
@@ -28,6 +28,39 @@ async function lab(request,env){
    const data=new Uint8Array(await obj.arrayBuffer());
    const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12),additionalData:enc.encode(prefix+name)},key,data.slice(12));
    return {etag:obj.etag,value:JSON.parse(dec.decode(raw))};
+ }
+ if(op==="catalog"||op.startsWith("cover-")){
+   if(request.method!=="GET")return deny();
+   const source=await get("private/portfolio");
+   const post=source?.value.data.socialPosts.find(x=>x.id===id);
+   if(!post||post.visible!==true||post.contentHidden||post.private||post.draft||post.status&&post.status!=="published")return deny();
+   let response;
+   if(op==="catalog"){
+     const manifest=(await get("private/shadow-current"))?.value;
+     if(!manifest||manifest.revision!==source.value.revision)return deny();
+     const index=await get("private/shadow-object-"+manifest.entries["notes/index"]);
+     const row=JSON.parse(index.value).find(x=>x.id===id);
+     if(!row)return deny();
+     response=reply({revision:manifest.revision,id:row.id,title:row.title});
+   }else{
+     if(post.bookCoverUrl!==request.url)return deny();
+     const img=await get("private/"+op);
+     if(!img?.value?.startsWith("iVBORw0KGgo"))return deny();
+     response=new Response(bytes(img.value),{headers:{...head,"content-type":"image/png","content-security-policy":"sandbox"}});
+   }
+   if((await env.LAB.head(prefix+"private/portfolio"))?.etag!==source.etag)return deny();
+   return response;
+ }
+ if(op==="store"){
+   const name=new URL(request.url).searchParams.get("key");
+   if(!/^(cover-[ab]|portfolio|editorial-(plan|backup)-[a-f0-9-]{36}|shadow-(current|(?:manifest|object)-[a-f0-9]{64}))$/.test(name||""))return deny();
+   const k="private/"+name;
+   if(request.method==="GET")return reply(await get(k));
+   if(request.method!=="PUT"||Number(request.headers.get("content-length")||Infinity)>256000||request.headers.get("content-type")!=="application/json")return deny();
+   const {value,etag}=await request.json();
+   if(etag!==null&&(!valid(etag,128)||!["portfolio","shadow-current"].includes(name)))return deny();
+   if(!await put(k,value,etag))return reply({conflict:true},409);
+   return reply({saved:true});
  }
  const latest=await get("current");
  const s=latest?.value??{revision:0,langs:{},visible:false,likes:[],comments:[]};

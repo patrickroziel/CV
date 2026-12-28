@@ -1,3 +1,7 @@
+## 28 décembre — premier parcours R2 réel
+
+8715184, build b2019a97-67e2-464c-8151-8de97d9ed7da. LAB_COMPLETE 30b7865d-a305-4290-8d79-32bd670d05e0 révision 16, retirée en fin de test. Worker patrickroziel-editorial-lab, bucket patrickroziel-staging-content, préfixe patrick-roziel/sandbox/editorial-lab-v1/. Écritures AES-GCM, ETag, historique et modules séparés. Rôles techniques lecteur/éditeur distincts. Aucune clé de production. Aucune publication visible anonymement. Test scripts/test-remote-lab.mjs réussi, ne pas rejouer sans besoin. Auth refusée, conflit 409, brouillon, édition, quatre langues, publication, média PNG, édition sans recréer le média, likes, commentaire en attente, approbation, rejet, retrait 404 et restauration. Le lecteur de test représente un seul visiteur. Cette API de test est séparée du site et de MCP.
+
 ## 28 décembre 2026 — validation partielle, domaine inchangé
 
 Préproduction 697097c, build c41217c9-32bf-422a-b652-a808f344b9c4, version c8c40015-b067-49f8-be0d-6d9fb38055f9 confirmée à 100 %. Secours bbdcb930 inchangé. Dernier déploiement Vercel observé 9161e232. 111 tests Editorial réussis dont le test chiffré des interactions sur transport simulé. 297 routes, 113 HEAD, 342 modules, 332 objets et 118 cartes dans chaque langue.

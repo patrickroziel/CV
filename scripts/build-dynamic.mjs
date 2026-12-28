@@ -12,6 +12,10 @@ if(config.vars.REMOTE_LAB==="v1"){
  const {LAB_EDITOR,LAB_READER,PATH}=process.env;
  execFileSync("node",["scripts/test-remote-lab.mjs"],{env:{LAB_EDITOR,LAB_READER,PATH},stdio:"inherit"});
 }
+if(config.vars.REMOTE_LAB==="chapter"){
+ const {LAB_EDITOR,LAB_READER,PATH}=process.env;
+ execFileSync("node",["--import","tsx","scripts/test-remote-chapter.ts"],{env:{LAB_EDITOR,LAB_READER,PATH,EDITORIAL_LAB:"isolated"},stdio:"inherit"});
+}
 delete process.env.LAB_EDITOR;
 delete process.env.LAB_READER;
 const env={...process.env,NEXT_PUBLIC_MODULAR_SEARCH:"sandbox-v2",VERCEL_ENV:"preview",MODULAR_RENDER:"sandbox-v2",NEXT_TELEMETRY_DISABLED:"1"};
