@@ -1,3 +1,9 @@
+## Laboratoire éditorial distant du 28 décembre
+
+Le Worker scripts/editorial-lab.mjs n'a qu'un binding R2 de préproduction. Chaque essai dispose d'un UUID sous patrick-roziel/sandbox/editorial-lab-v1/. Rôles techniques séparés READER et EDITOR. Les secrets ne figurent pas dans le dépôt. Conserver KEY lors des mises à jour. Le manifeste courant est activé avec précondition ETag et les objets historiques chiffrés restent en place. Le flux /edit utilise ses propres modules, un index et des réactions mono-visiteur. Le stockage /store est réservé au moteur EditorialService par remote-lab.ts. Ce sont deux scénarios distincts. Les couvertures de test A et B sont relues après vérification de l’URL, de la visibilité du chapitre et de l’ETag courant. Le catalogue refuse une révision décalée.
+
+scripts/test-remote-chapter.ts compose le véritable service et la projection sur un document synthétique. Le déclencheur a été remis hors mode d’écriture de test. L’automatisme de projection est exercé par ce client et ne constitue pas encore un service de publication autonome. Aucun transfert de clé ou de données de production. Les interfaces publiques n'utilisent pas ces jetons. Voir docs/cloudflare-migration-status.md pour les vérifications et limites.
+
 ## Écritures de préproduction et révocation
 
 Le module privé media/dependencies relie chaque chemin à ses modules sources, hors index dérivés. Son empreinte participe au même manifeste conditionnel que les textes et traductions. Il ne vaut jamais permission de lecture. L’accès exige un contrôle de visibilité sur la dernière source autorisée. En cas de doute, refuser. Le coffre actuel est lié à une révision fixe et devient indisponible si son ETag change. Aucune actualisation automatique de ce coffre n’est encore active. Ne pas utiliser les objets chiffrés de la projection privée comme source publique directe. Voir docs/cloudflare-migration-status.md et docs/cloudflare-cutover.md.
