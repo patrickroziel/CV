@@ -149,7 +149,14 @@ export function PostRichBody({ polish=false, html, inlineMedia, title, className
   // The former editor (Oct 19) sometimes saved the media in inlineMedia but
   // rejected its position marker. Render these orphaned assets after the text,
   // rather than silently losing existing videos or photos.
-  const unplaced = embeds.filter(media => !located.has(media.id));
+  const localizedBlocks = new Set<string>();
+  const family = (id: string) => id.replace(/-(fr|en|pl|es)$/, "");
+  for (const media of embeds) {
+    if (media.type === "text" && located.has(media.id) && family(media.id) !== media.id)
+      localizedBlocks.add(family(media.id));
+  }
+  const unplaced = embeds.filter(media => !located.has(media.id) &&
+    !(media.type === "text" && family(media.id) !== media.id && localizedBlocks.has(family(media.id))));
   if (!located.size && !recommendation) {
     return <div className="min-w-0 space-y-5">
       <RichHtml html={withoutSavedColor(html)} className={inkClass(className)} lockLineHeight={1.7} />
