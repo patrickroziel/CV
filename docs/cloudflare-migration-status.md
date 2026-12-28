@@ -1,3 +1,11 @@
+## Record verified Cloudflare preview and remaining release gates
+
+28 décembre 2026. https://patrickroziel-dynamic-sandbox.patrickroziel.workers.dev/fr/notes • code bb443dbc • build bd52a3c6-8499-4ce2-bfb8-a69746712a0e • version 082bb11c-1eb5-4329-9445-3d1216934b03 à 100 %. 297 pages, zéro repli HTML. Secours bbdcb930 inchangé à 100 %. Aucune modification de main, DNS ou abonnement.
+
+Chrome /measure-lights, une passe après déploiement avec cache partagé, ordre témoin puis projection. HTML décodé 815336 → 399415 octets. 390 px 58 → 41 requêtes, 1899 → 1596 ms. 768 px 58 → 41, 1638 → 1928 ms. 1440 px 56 → 39, 2761 → 1348 ms. Pas de débordement horizontal. Pas de conclusion sur les appareils physiques ou la facture. Recherche « Chapitre 6 » testée, six résultats et ouverture correcte du premier.
+
+Bascule exclue à ce stade. Prochain chantier prioritaire, accès indépendant aux médias chiffrés en conservant la révocation. Puis accès Editorial de test avec identifiants exclusivement sandbox, contrôle de session, modération et réactions, retrait immédiat, redirections, vérification des éditions par paramètres et chargement mobile. La projection éditoriale chiffrée n'alimente pas automatiquement la version publique. Retester sur une tablette physique et mesurer les octets compressés. Consulter docs/modular-architecture.md. Les sections antérieures sont historiques.
+
 ## Build public search indexes and batch Lights reaction reads
 
 Build 28074312, version 5789f845, 297 pages et quatre ressources de fond, aucune récupération de page de secours. Test Chrome 390/768/1440 px, zéro débordement. Témoin 815336 octets HTML décodés, 115 cartes, contre 399415 octets et 24 au départ puis 118 sur la vue modulaire. Requêtes 60/60/57 contre 42/42/40. Durée en ms 3434/1628/1489 contre 1472/1762/1958, un passage par largeur, cache partagé. Les 3 cartes supplémentaires résultent du parcours du contenu complet avant réduction pour la navigation. Compteurs et commentaires réels non raccordés. Regroupement local testé avec 140 demandes, 121 identifiants distincts, 3 lots. Recherche déportée dans un Worker navigateur à la demande en préproduction uniquement.
