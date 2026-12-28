@@ -4,6 +4,9 @@ import { isTeaserPost, isWipCover } from "@/lib/post-publication";
 
 function readableMediaUrl(raw: string): string | null {
   try {
+    // The sandbox rewrites approved URLs after SSR. Resolve only its exact private media proxy.
+    if (/^\/sandbox-media00000000000\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}(?:\?coverWidth=\d+)?$/.test(raw))
+      return isVideoFileUrl(raw) ? null : raw;
     const url = new URL(raw);
     if (url.protocol !== "https:") return null;
     if (isVideoFileUrl(url.toString())) return null;

@@ -21,11 +21,17 @@ try{
      }
      return route.continue();
    });
-   for(const path of ["/fr/notes","/scope","/work","/fr/lights"]){
+   const release=await (await page.request.get(base+"/release.json")).json();
+   console.log("LIVE_COMMIT",release.commit,release.routes.length);
+   const routes=new Set(release.routes);
+   const pl=release.routes.find(x=>x.startsWith("/pl/notes/"));
+   for(const path of ["/fr/notes","/scope","/work","/fr/lights",...(width===390?["/fr/scope",pl||"/notes?lang=pl","/notes?lang=es"]:[])]){
      blocked=errors=images=0;
      const r=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:25000});
      await page.waitForTimeout(2000);
      const state=await page.evaluate(()=>[document.body.innerText.length,document.documentElement.scrollWidth-innerWidth,Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.getBoundingClientRect().top<innerHeight).length]);
+     const links=await page.evaluate(()=>[...new Set(Array.from(document.links).filter(a=>a.origin===location.origin).map(a=>a.pathname))]);
+     console.log("LINKS",path,await page.locator("html").getAttribute("lang"),links.length,links.filter(x=>!routes.has(x)&&!x.startsWith("/api/")).slice(0,4).join(","));
      console.log("OUTAGE",width,path,r?.status(),...state,blocked,errors,images);
      if(r?.status()!==200||!state[0]||state[1]>0||state[2]||blocked||errors)process.exitCode=1;
    }

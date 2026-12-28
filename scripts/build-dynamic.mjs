@@ -63,6 +63,7 @@ try {
     await writeFile(out+"/search-"+lang+".json",JSON.stringify(rows));
     console.log("Search public",lang,rows.length);
   }
+  await writeFile(out+"/release.json",JSON.stringify({commit:process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||"scope-proxy-1",routes:[...routes]}));
   const queue=[...routes];
   const control=await fetch(local+"/fr/lights",{headers:{"x-shadow-control":"1"}});
   assert.equal(control.status,200);

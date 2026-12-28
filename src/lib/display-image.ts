@@ -31,7 +31,7 @@ export function coverCandidates(src: string, sizes: string) {
 
 // Keep signed, third-party and non-image URLs unchanged.
 export function editorialCover(src: string, width: number) {
-  return /^(?:https:\/\/patrickroziel\.com)?\/api\/editorial\/assets\/[a-f0-9-]{36}\/[^/?#]+\.(?:png|jpe?g)$/i.test(src)
+  return /^(?:https:\/\/patrickroziel\.com|\/sandbox-media00000000000)?\/api\/editorial\/assets\/[a-f0-9-]{36}\/[^/?#]+\.(?:png|jpe?g)$/i.test(src)
     ? src + "?coverWidth=" + width : src;
 }
 
