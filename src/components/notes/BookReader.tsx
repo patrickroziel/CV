@@ -98,7 +98,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
 
         <div className="min-w-0 p-4 sm:p-8 md:p-10">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] tracking-[0.04em] text-cyan-100/50">
-            <span>{polish ? "Wspomnienia" : locale === "en" ? "Memoir" : "Récit de vie"}</span>
+            <span>{notesLabel("Livre", polish ? "pl" : locale)}</span>
             <span aria-hidden>·</span>
             <time dateTime={post.date}>{polish ? new Date(post.date).toLocaleDateString("pl-PL",{dateStyle:"long"}) : ui(formatDate(post.date,language))}</time>
             {teaser ? <><span aria-hidden>·</span><span>{ui(TEASER_LABEL)}</span></> : null}
@@ -137,7 +137,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
                   href={polish ? polishArticlePath(id) : "/notes"}
                   className="max-w-full break-words rounded-full border border-cyan-300/15 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-50/80"
                 >
-                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":"Wspomnienia","Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui((tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag)}
+                  {polish ? ({"Adaptation":"Przystosowanie","Identité":"Tożsamość","Écriture":"Pisanie","Australie":"Australia","Livre":notesLabel("Livre","pl"),"Montagne":"Góry","Queensland":"Queensland","Origines":"Pochodzenie","Famille":"Rodzina","Immigration":"Imigracja","Pologne":"Polska","Meaux":"Meaux","Intuition":"Intuicja","Perception":"Percepcja","Transmission":"Przekaz","Discernement":"Rozeznanie","Temps":"Czas","Spiritualité":"Duchowość","Shaped":"Shaped","Transmission féminine":"Przekaz kobiecy","Richesse":"Bogactwo","Générosité":"Hojność","Transmission masculine":"Przekaz męski","Autorité":"Autorytet","Pouvoir":"Władza"} as Record<string,string>)[tag] ?? tag : ui((tag === "Livre" || (language === "en-US" && tag === "Book")) ? notesLabel("Livre",language) : tag)}
                 </Link>
               ))}
             </div>

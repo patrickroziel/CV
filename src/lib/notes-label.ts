@@ -1,5 +1,5 @@
 export function notesLabel(category: string, language: string) {
-  if (category === "Livre") return language === "en-US" ? "Memoir" : language === "pl" ? "Wspomnienia" : "Récit de vie";
+  if (category === "Livre") return language === "en-US" || language === "en" ? "The Substance of a Life" : language === "pl" ? "Materia życia" : "La matière d’une vie";
   if (language === "pl") return ({
     "Réflexion humaine": "Refleksje o człowieku", Musique: "Muzyka", Essais: "Eseje",
     "Spiritualité": "Duchowość", Symbolisme: "Symbolika", Fictions: "Fikcja"

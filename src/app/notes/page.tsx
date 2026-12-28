@@ -11,9 +11,9 @@ export const generateMetadata = () => pageMetadata();
 function categoryFromQuery(value: string | string[] | undefined): NotesCategory {
   const normalize = (text: string) => text.replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const query = normalize(Array.isArray(value) ? value[0] ?? "" : value ?? "");
-  if (["book","memoir","recit de vie","wspomnienia"].includes(query)) return "Livre";
+  if (["book","memoir","memoire","memoires","recit de vie","recits de vie","wspomnienia","la matiere d une vie","the substance of a life","materia zycia"].includes(query)) return "Livre";
   if (["reflexions humaines","refleksje o czlowieku"].includes(query)) return "Réflexion humaine";
-  return NOTES_CATEGORIES.find(category => [category, phrases[category], notesLabel(category,"pl")].some(label => normalize(label) === query)) ?? "Livre";
+  return NOTES_CATEGORIES.find(category => [category, phrases[category], notesLabel(category,"pl"), notesLabel(category,"fr"), notesLabel(category,"en-US")].some(label => normalize(label) === query)) ?? "Livre";
 }
 export default async function NotesPage({ searchParams }: { searchParams?: Promise<{ category?: string | string[] }> }) {
   const {locale,language}=await editionRequest();
