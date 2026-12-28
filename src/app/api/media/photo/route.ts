@@ -1,6 +1,6 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { NextRequest, NextResponse } from "next/server";
-import sharp from "sharp";
+
 
 export const runtime = "nodejs";
 
@@ -57,6 +57,21 @@ function rememberEncoded(key: string, bytes: Buffer) {
   }
 }
 
+const converting = new Map<string, Promise<Buffer | null>>();
+
+async function encode(src: string, key: string, width: number, cacheKey: string) {
+  const input = await readOriginal(src, key);
+  if (!input) return null;
+  const { default: sharp } = await import("sharp");
+  const bytes = await sharp(input, { failOn: "none" })
+    .rotate()
+    .resize({ width, withoutEnlargement: true })
+    .jpeg({ quality: 75, mozjpeg: true })
+    .toBuffer();
+  rememberEncoded(cacheKey, bytes);
+  return bytes;
+}
+
 export async function GET(req: NextRequest) {
   const src = req.nextUrl.searchParams.get("src") || "";
   const key = objectKey(src);
@@ -66,17 +81,15 @@ export async function GET(req: NextRequest) {
   const cacheKey = `${key}:${width}`;
   const cached = encodedCache.get(cacheKey);
   if (cached) return imageResponse(cached);
+  if (process.env.CLOUDFLARE_MIGRATION === "1") return NextResponse.redirect(src, 302);
   try {
-    const input = await readOriginal(src, key);
-    if (!input) return NextResponse.redirect(src, 302);
-    const output = await sharp(input, { failOn: "none" })
-      .rotate()
-      .resize({ width, withoutEnlargement: true })
-      .jpeg({ quality: 75, mozjpeg: true })
-      .toBuffer();
-    const bytes = Buffer.from(output);
-    rememberEncoded(cacheKey, bytes);
-    return imageResponse(bytes);
+    let pending = converting.get(cacheKey);
+    if (!pending) {
+      pending = encode(src, key, width, cacheKey).finally(() => converting.delete(cacheKey));
+      converting.set(cacheKey, pending);
+    }
+    const bytes = await pending;
+    return bytes ? imageResponse(bytes) : NextResponse.redirect(src, 302);
   } catch {
     return NextResponse.redirect(src, 302);
   }
