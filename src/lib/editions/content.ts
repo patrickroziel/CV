@@ -4,7 +4,7 @@ import { NOTE_MARKER } from "@/lib/explanatory-notes";
 import { translateField, textKey } from "./text";
 
 export type EditionState = "translated" | "reviewed" | "pending";
-export type EnglishPost = SocialPost & { editionState?: EditionState };
+export type EnglishPost = SocialPost & { editionState?: EditionState; nativeEnglish?: boolean };
 type Lookup = (text: string) => string | undefined;
 const flatTextFields = new Set(["text", "body", "caption", "alt", "title", "subtitle", "articleSubtitle", "description", "longDescription", "noticeIntro", "noticeReply", "bio", "eyebrow", "label", "intro", "reply","technologies","tags"]);
 const literalKeys = new Set(["url","id","slug","href","src","name","company","author","source","fileName","bookCoverName","coverVideoName","locale"]);
@@ -73,7 +73,15 @@ export function englishPost(post: SocialPost, lookup: Lookup): EnglishPost {
     return englishBody.includes(marker) || !sourceBodies.some(body => body.includes(marker));
   });
   const englishIds=new Set((post.explanatoryNotes?.en??[]).map(note=>note.id));
-  if ([...englishBody.matchAll(NOTE_MARKER)].some(match=>!englishIds.has(match[1]))) complete=false;
+  const missingNote=[...englishBody.matchAll(NOTE_MARKER)].some(match=>!englishIds.has(match[1]));
+  if(missingNote)complete=false;
+  // A secondary label may still need translation on an otherwise reviewed edition.
+  // Use the source after the stale translation checks above.
+  const hasEnglish=(v:SocialPost["title"]|undefined)=>typeof v==="object"&&!!v?.en?.trim();
+  projected.nativeEnglish=!missingNote && !post.contentHidden && post.visible!==false &&
+    hasEnglish(source.title) && hasEnglish(source.description) &&
+    typeof source.description==="object" && source.description.en!==source.description.fr &&
+    (post.category!=="Livre"||hasEnglish(source.subtitle));
   // Translation completeness is editorial metadata, never a publication gate.
   // Keep the source-backed text and media visible while a missing translation
   // is reviewed; otherwise a secondary untranslated field could blank a whole

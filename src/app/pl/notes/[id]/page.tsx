@@ -21,7 +21,10 @@ export async function generateMetadata(props: Props) {
   const description=post.seo?.descriptionPl||subtitle;
   const images=post.bookCoverUrl?[{url:post.bookCoverUrl,alt:title}]:[];
   const url=SITE_ORIGIN+polishArticlePath(id,routes);
-  return {title,description,openGraph:{images,siteName:"Patrick Roziel",title,description,url,locale:"pl_PL",type:"article"},twitter:{images,title,description,card:"summary_large_image"}, alternates:{canonical:polishArticlePath(id,routes),languages:{pl:polishArticlePath(id,routes),fr:languageUrl(path,"fr",routes),en:languageUrl(path,"en",routes),"x-default":languageUrl(path,"en",routes)}}};
+  const english=(await editionData("en")).socialPosts.find(p=>p.id===id);
+  const includeEn=english && (!("editionState" in english)||english.editionState!=="pending"||("nativeEnglish" in english&&english.nativeEnglish));
+  const fr=languageUrl(path,"fr",routes), en=languageUrl(path,"en",routes);
+  return {title,description,openGraph:{images,siteName:"Patrick Roziel",title,description,url,locale:"pl_PL",type:"article"},twitter:{images,title,description,card:"summary_large_image"}, alternates:{canonical:polishArticlePath(id,routes),languages:{pl:polishArticlePath(id,routes),fr,...(includeEn?{en}:{}),"x-default":includeEn?en:fr}}};
 }
 export default async function PolishBook(props:Props) {
   const {post} = await chapter(props);
