@@ -46,7 +46,7 @@ export function proxy(request: NextRequest) {
     const next = current.clone();
     const path = unprefix(current.pathname);
     const lang = languageOfUrl(current.pathname, current.searchParams.get("lang"));
-    next.pathname = isMigratedArticle(path) ? new URL(languageUrl(path,lang),current.origin).pathname : renamed;
+    next.pathname = namedPage(path)||isMigratedArticle(path) ? new URL(languageUrl(path,lang),current.origin).pathname : renamed;
     if (isMigratedArticle(path) && (lang === "fr" || lang === "en-US")) next.searchParams.delete("lang");
     return NextResponse.redirect(next, 308);
   }
@@ -54,10 +54,14 @@ export function proxy(request: NextRequest) {
     const key = current.pathname.slice("/pl/notes/".length);
     const id = polishInternalId(key);
     const headers = new Headers(request.headers);
-    const internal = current.clone(); internal.pathname = current.pathname;
+    if(polishMemoirIds.includes(id)&&key!==polishArticlePath(id).split("/").pop()){
+      const next=current.clone();
+      next.pathname=polishArticlePath(id);
+      return NextResponse.redirect(next,308);
+    }
     headers.set("x-pr-path", "/pl/notes/" + id);
     headers.set("x-pr-language","fr");
-    const result = internal.pathname === current.pathname ? NextResponse.next({request:{headers}}) : NextResponse.rewrite(internal,{request:{headers}});
+    const result = NextResponse.next({request:{headers}});
     result.headers.set("Content-Language","pl");
     return result;
   }

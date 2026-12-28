@@ -89,3 +89,10 @@ test("epilogue migration honors an explicit custom address",()=>{
   assert.equal(articleId("notes","epilog",[p]),id);
   assert.equal(articleRoutes([{...p,seo:{...p.seo,modeEn:"manual"}}])[id].en,slug);
 });
+test("the remaining French-only record promotes its fallback on later translation",()=>{
+  const slug="le-sel-entre-protection-equilibre-et-sterilite";
+  const p=post("a8f4c630-3d91-4bc7-9e2f-202612270001",{fr:"Le sel"},{seo:{slugEn:slug,slugFr:slug}});
+  const b=applyArticleSeo({...p,title:{fr:"Le sel",en:"English test title"}},p,[p]);
+  assert.equal(b.seo?.slugEn,"english-test-title");
+  assert.equal(b.seo?.slugFr,slug);
+});
