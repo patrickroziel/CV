@@ -4,6 +4,8 @@
 
 En cas de suspension, communiquer immédiatement https://patrickroziel-migration.patrickroziel.workers.dev/archive. Avant bascule, vérifier les retraits depuis la capture, les pages et médias. Exporter DNS, routes et état proxy de l'apex et www. Après accord explicite seulement, utiliser une route temporaire vers le secours sur les hôtes proxifiés, sans modifier media ni les MX. Vérifier TLS, /archive, les quatre sections et l'absence de formulaires actifs. Les API restent indisponibles. Retirer les seules routes ajoutées et restaurer l'état DNS initial après contrôle de Vercel. Ne pas publier de nouvelle version du secours pour basculer.
 
+Étape 2 sur architecture/modular-shadow-v1. Voir docs/modular-architecture.md. Tests Node 2/2. Projection locale du JSON public de 3 921 749 octets en 217 objets. Notes 74 entrées, 39 379 octets. Scope 27 entrées, 12 201 octets. Lights 55 références partielles en 3 pages dont la première pèse 9 369 octets. Mesures JSON brutes hors manifeste. Aucun gain réseau réel revendiqué. Prochaine étape, test R2 privé isolé et comparaison de parité avant branchement.
+
 # Continuité de patrickroziel.com • 28 décembre 2026
 
 ## Point de départ vérifié
