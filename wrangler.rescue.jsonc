@@ -1,0 +1,10 @@
+{
+  "name": "patrickroziel-migration",
+  "compatibility_date": "2026-06-12",
+  "workers_dev": true,
+  "assets": {
+    "directory": ".rescue-public",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
