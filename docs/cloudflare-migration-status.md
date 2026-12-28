@@ -1,3 +1,9 @@
+## 28 décembre — cycle incrémental ba6f38b
+
+Build 4c016f33-851b-4870-8948-098c2b8700b4. 110 tests Editorial réussis, contrôle de 113 médias et parité des 118 cartes dans les quatre langues. scripts/check-lifecycle.ts exécute sur copie en mémoire de la projection réelle six révisions incluant ajout, édition PL (deux modules), conflit, retrait et restauration. Aucune écriture éditoriale réelle. Le test supplémentaire editorial-reactions-sandbox utilise un transport S3 simulé et les fonctions de chiffrement et de modération du site.
+
+Le déclencheur de json-blob vérifie la révision avant activation conditionnelle et recommence la projection au maximum trois fois. Ne jamais republier la mutation source en cas d'échec. Le manifeste privé inclut media/dependencies. Un consommateur doit encore comparer sa révision avec la source courante et appliquer la visibilité canonique. Le Worker public ne détient aucun secret éditorial. Ne pas brancher les connecteurs réels sur cette préproduction.
+
 ## 28 décembre 2026 — coffre actif en préproduction uniquement
 
 Commit b4bb172, build 67366d9b-d88c-43dd-b943-ece73a840751 réussi, version b20f7e1c-fbbb-493d-8106-92387c8721d4. Import ponctuel 809b6d7c terminé (113 objets chiffrés et un manifeste). 435ab57 sépare capture et compilation. 3d4c01e a bloqué le déploiement à 286 routes. Conserver les URL source pendant le rendu, réécrire après rendu à longueur constante. Nouvelle compilation sans import, 332 objets vérifiés, 342 modules, 113 HEAD réussis avec déchiffrement et no-store, 297 routes. Trois tests Node réussis. Aucun nouveau déploiement Vercel observé depuis 9161e232.
