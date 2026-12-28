@@ -28,8 +28,8 @@ for(const lang of ["fr","en"]){
   await writeFile(".shadow/lights-"+lang+".json",JSON.stringify({lang,revision,...read("index"),first:read("0")}));
 }
 execFileSync("node",["node_modules/next/dist/bin/next","build","--turbopack"],{env,stdio:"inherit"});
-const local="http://127.0.0.1:3219";
-const child=spawn("node",["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p","3219"],{env,stdio:"inherit"});
+const local="http://localhost:3219";
+const child=spawn("node",["node_modules/next/dist/bin/next","start","-H","localhost","-p","3219"],{env,stdio:"inherit"});
 try {
   let xml;
   for(let i=0;i<60;i++){
@@ -44,9 +44,20 @@ try {
   async function render(){
     while(queue.length){
       const path=queue.shift();
-      const page=await fetch(local+path,{redirect:"manual",signal:AbortSignal.timeout(40000)});
+      let page=await fetch(local+path,{redirect:"manual",signal:AbortSignal.timeout(40000)});
+      for(let hop=0;hop<3&&[301,302,307,308].includes(page.status);hop++){
+        const url=new URL(page.headers.get("location"),local);
+        if(!routes.has(url.pathname)||url.pathname===path)break;
+        page=await fetch(local+url.pathname,{redirect:"manual",signal:AbortSignal.timeout(40000)});
+      }
+      const fallback=page.status!==200;
+      if(fallback){
+        console.log("Public HTML fallback",path,page.status,page.headers.get("location"));
+        page=await fetch(origin+path,{redirect:"error",signal:AbortSignal.timeout(20000)});
+      }
       assert.equal(page.status,200,path);
-      const html=await page.text();
+      let html=await page.text();
+      if(fallback)html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link[^>]+(?:as="script"|rel="modulepreload")[^>]*>/gi,"");
       assert.ok(html.includes("</html>")&&!/<meta[^>]+name="robots"[^>]+noindex/i.test(html),path);
       const name=out+(path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
@@ -54,6 +65,7 @@ try {
     }
   }
   await Promise.all([render(),render()]);
+  await cp("scripts/measure-lights.html",out+"/measure-lights.html");
   await cp(".next/static",out+"/_next/static",{recursive:true});
   await writeFile(out+"/sandbox-nav.js",`document.addEventListener("click",event=>{
     const a=event.target.closest?.("a[href]");

@@ -1,3 +1,7 @@
+## Handle Scope canonical redirects during pre-render and add viewport checks
+
+Le premier build Next a validé le typage et la parité, puis rencontré un 308 sur /scope. Rendu local via localhost, suivi limité aux chemins du sitemap et secours HTML public sans hydratation si besoin. Contrôle de largeurs via /measure-lights en sandbox.
+
 ## Stage incremental encrypted projections after conditional editorial saves
 
 Projection R2 v2 vérifiée sur 332 objets distincts, lecture identique et manifeste daté par empreinte. API Lights limitée à 24 chemins via lights-current. La publication expérimentale est distincte et désactivée. Le hook partagé par Editorial et le back-office exige MODULAR_SHADOW=encrypted-v2, CLOUDFLARE_MIGRATION=1, stockage privé patrickroziel-staging-content, R2_STORE_PREFIX=patrick-roziel/sandbox/editorial-shadow-v2 et clé de test. Aucune clé créée. Test local de mise à jour isolée FR, retrait, panne et révision périmée réussi. Aucun branchement entre ce bac éditorial et le site public. Le délai auto-save reste à 200 ms, sérialisation différée.
