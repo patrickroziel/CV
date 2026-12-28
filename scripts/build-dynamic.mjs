@@ -14,6 +14,12 @@ await mkdir(out);
 await mkdir(".shadow");
 const revision="b4cf53e9290f6b236a74762ba3812ac02e57d2d8fff892c2e0a25db3a9d5f50e";
 execFileSync("node",["--import","tsx","scripts/restore-sandbox.ts"],{stdio:"inherit"});
+if(process.env.MEDIA_CAPTURE_ONCE==="1"){
+  try {execFileSync("node",["scripts/capture-approved.mjs"],{stdio:"inherit"})}
+  catch {console.log("Capture unavailable, do not switch media origins")}
+}
+delete env.MEDIA_IMPORT_SECRET;
+delete process.env.MEDIA_IMPORT_SECRET;
 delete env.SANDBOX_READER_KEY;
 delete process.env.SANDBOX_READER_KEY;
 env.NODE_OPTIONS=((env.NODE_OPTIONS||"")+" --require="+process.cwd()+"/scripts/no-vercel.cjs").trim();
