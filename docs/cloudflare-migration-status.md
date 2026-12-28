@@ -1,3 +1,7 @@
+## Add repeatable staging checks and Worker access tests
+
+Index et lots de cartes contrôlés dans Chrome sur /api/modules/lights. Résultats FR 24, EN 24, PL 24, ES 22 en dernière page. Les cinq invocations de contrôle ont consommé 1 à 2 ms CPU pour 490 à 829 ms de durée totale. Tests locaux 5/5. Vérificateur S3 fourni, non exécuté avec des clés S3. Les objets ont été vérifiés via le connecteur Cloudflare.
+
 ## Handle Scope canonical redirects during pre-render and add viewport checks
 
 Le premier build Next a validé le typage et la parité, puis rencontré un 308 sur /scope. Rendu local via localhost, suivi limité aux chemins du sitemap et secours HTML public sans hydratation si besoin. Contrôle de largeurs via /measure-lights en sandbox.

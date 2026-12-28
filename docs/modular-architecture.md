@@ -1,3 +1,15 @@
+# Préproduction Cloudflare du 28 décembre 2026
+
+Le Worker patrickroziel-dynamic-sandbox est distinct du secours. wrangler.dynamic.jsonc est le seul fichier qui déclenche sa construction sur architecture/modular-shadow-v1. Le Worker fait deux lectures R2 par requête Lights. La première récupère le petit manifeste actif, la seconde envoie le corps sans le désérialiser. Les autres pages proviennent des assets. Ne pas déployer OpenNext sur ce nom tant que la préproduction sert aux tests.
+
+## Contrôles de reprise
+
+- Source publique normalisée, empreinte b4cf53e9290f6b236a74762ba3812ac02e57d2d8fff892c2e0a25db3a9d5f50e. Après modification éditoriale, une nouvelle empreinte est obligatoire. Ne jamais lever l'assertion de scripts/build-dynamic.mjs pour forcer une publication.
+- Bucket privé patrickroziel-staging-content, préfixe patrick-roziel/sandbox/projection-v2/. Les objets sont nommés par leur empreinte SHA-256 du JSON exact. manifest-<empreinte source> contient revision et entries. Pour cette capture, écritures puis relectures via le connecteur Cloudflare. Pour reproduire le contrôle en S3 avec des identifiants de test uniquement, node --import tsx scripts/check-r2-shadow.ts /chemin/prive/public.json. Ne pas commiter les exports.
+- lights-current ne contient que les chemins lights/{lang}/{index ou numéro}. Avant de remplacer un pointeur déjà présent, exiger un If-Match de son ETag ou une première création If-None-Match. Pour un retrait, couper immédiatement la diffusion de la version retirée, puis reconstruire toutes ses références. Aucune synchronisation automatique entre la capture publique et une nouvelle révision éditoriale n'est active.
+- L'adaptateur src/lib/server/shadow-publish.ts écrit uniquement des objets chiffrés sous un autre préfixe et conserve le pointeur précédent en cas d'échec. Ne pas donner les clés de ce bac à un Worker public. Les tests de préproduction publique n'exercent pas les sauvegardes réelles. Toute évolution doit préserver les sauvegardes avant écriture, les conflits ETag, writeSeq et les traductions. L'invalidation du cache historique reste nécessaire tant qu'il sert le site.
+- Contrôler node --test tests/dynamic-worker.test.mjs tests/modular-shadow.test.mjs puis npm run test:editorial. Le script de mesure utilise des cadres Chrome, pas un appareil physique. Les liens ordinaires entre pages passent par une navigation complète. Les URL en paramètres, la recherche, les commentaires et les likes nécessitent une validation distincte.
+
 # Projection v2 en préproduction
 
 scripts/modular-v2.ts utilise collectLightCards et getL du site. La déduplication, les références croisées, les vignettes, l'ordre et les liens suivent ce sélecteur. L'édition garde le flux complet pour les commandes d'intégration dans un article. Les vues publiques peuvent lire lights/{lang}/index et les pages numérotées à partir de zéro. Ne jamais rendre publics common, work, lights/own, meta, les manifestes, les anciennes versions ni un chemin R2 arbitraire.
