@@ -1,3 +1,11 @@
+## 28 décembre 2026 — validation partielle, domaine inchangé
+
+Préproduction 697097c, build c41217c9-32bf-422a-b652-a808f344b9c4, version c8c40015-b067-49f8-be0d-6d9fb38055f9 confirmée à 100 %. Secours bbdcb930 inchangé. Dernier déploiement Vercel observé 9161e232. 111 tests Editorial réussis dont le test chiffré des interactions sur transport simulé. 297 routes, 113 HEAD, 342 modules, 332 objets et 118 cartes dans chaque langue.
+
+Chromium portable a visité le déploiement précédent d49db3f5 pendant la compilation, avant publication du candidat. 390, 768 et 1440 px, /fr/notes, /scope, /work, /fr/lights. 12 HTTP 200, zéro débordement horizontal et zéro image visible terminée en erreur au relevé après 2 secondes. Interception active, aucune requête vers les origines interdites observée. Des GET du coffre ont répondu 200. Une exception navigateur par largeur apparaît à l'étape Scope (compteur cumulatif 0,1,1,1). Le test suivant distingue chaque page et consigne une signature sans données personnelles. Le test navigateur reste diagnostique sur le bac, son échec interdit toute promotion.
+
+À reprendre en priorité sur la version déployée. Diagnostiquer Scope, tester navigation et éditions PL/ES, installer une API éditoriale authentifiée distincte, uniquement avec clés de test et préfixe isolé. Le Worker public sert des assets et quelques routes GET, sans session, OAuth MCP ni mutations. Le test de panne ne garantit pas les API serveur ni toutes les intégrations. Ne pas recopier les secrets de production. Vérifier la révision active, les retraits de médias et les sauvegardes avant toute diffusion. Lire docs/cloudflare-cutover.md pour les deux scénarios et les quatre A de retour arrière.
+
 ## 28 décembre — cycle incrémental ba6f38b
 
 Build 4c016f33-851b-4870-8948-098c2b8700b4. 110 tests Editorial réussis, contrôle de 113 médias et parité des 118 cartes dans les quatre langues. scripts/check-lifecycle.ts exécute sur copie en mémoire de la projection réelle six révisions incluant ajout, édition PL (deux modules), conflit, retrait et restauration. Aucune écriture éditoriale réelle. Le test supplémentaire editorial-reactions-sandbox utilise un transport S3 simulé et les fonctions de chiffrement et de modération du site.

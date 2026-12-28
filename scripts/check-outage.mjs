@@ -9,7 +9,10 @@ try{
  for(const width of [390,768,1440]){
    const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:"block"});
    let blocked=0,errors=0,images=0;
-   page.on("pageerror",()=>errors++);
+   page.on("pageerror",e=>{
+     errors++;
+     console.log("OUTAGE_EXCEPTION",width,new URL(page.url()).pathname,e.name,e.message.match(/Minified React error #\d+/)?.[0]??"unclassified",e.stack?.match(/[\w-]+\.js:\d+:\d+/)?.[0]??"unknown");
+   });
    page.on("response",r=>{if(r.url().includes("/api/editorial/assets/")&&r.status()===200)images++});
    await page.route("**/*",route=>{
      const h=new URL(route.request().url()).hostname;
@@ -19,10 +22,12 @@ try{
      return route.continue();
    });
    for(const path of ["/fr/notes","/scope","/work","/fr/lights"]){
+     blocked=errors=images=0;
      const r=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:25000});
      await page.waitForTimeout(2000);
      const state=await page.evaluate(()=>[document.body.innerText.length,document.documentElement.scrollWidth-innerWidth,Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.getBoundingClientRect().top<innerHeight).length]);
      console.log("OUTAGE",width,path,r?.status(),...state,blocked,errors,images);
+     if(r?.status()!==200||!state[0]||state[1]>0||state[2]||blocked||errors)process.exitCode=1;
    }
    await page.close();
  }

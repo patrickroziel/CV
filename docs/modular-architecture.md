@@ -1,3 +1,7 @@
+## Écritures de préproduction et révocation
+
+Le module privé media/dependencies relie chaque chemin à ses modules sources, hors index dérivés. Son empreinte participe au même manifeste conditionnel que les textes et traductions. Il ne vaut jamais permission de lecture. L’accès exige un contrôle de visibilité sur la dernière source autorisée. En cas de doute, refuser. Le coffre actuel est lié à une révision fixe et devient indisponible si son ETag change. Aucune actualisation automatique de ce coffre n’est encore active. Ne pas utiliser les objets chiffrés de la projection privée comme source publique directe. Voir docs/cloudflare-migration-status.md et docs/cloudflare-cutover.md.
+
 ## 28 décembre 2026 — coffre actif en préproduction uniquement
 
 Commit b4bb172, build 67366d9b-d88c-43dd-b943-ece73a840751 réussi, version b20f7e1c-fbbb-493d-8106-92387c8721d4. Import ponctuel 809b6d7c terminé (113 objets chiffrés et un manifeste). 435ab57 sépare capture et compilation. 3d4c01e a bloqué le déploiement à 286 routes. Conserver les URL source pendant le rendu, réécrire après rendu à longueur constante. Nouvelle compilation sans import, 332 objets vérifiés, 342 modules, 113 HEAD réussis avec déchiffrement et no-store, 297 routes. Trois tests Node réussis. Aucun nouveau déploiement Vercel observé depuis 9161e232.
