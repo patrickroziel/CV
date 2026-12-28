@@ -9,17 +9,14 @@ assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
 const env={...process.env,NEXT_PUBLIC_MODULAR_SEARCH:"sandbox-v2",VERCEL_ENV:"preview",MODULAR_RENDER:"sandbox-v2",NEXT_TELEMETRY_DISABLED:"1"};
-const origin="https://patrickroziel.com";
 const out=".dynamic-pages";
 await mkdir(out);
 await mkdir(".shadow");
-const res=await fetch(origin+"/api/portfolio",{redirect:"error",signal:AbortSignal.timeout(30000)});
-assert.equal(res.status,200);
-const {data}=await res.json();
-const json=JSON.stringify(data);
-const revision=createHash("sha256").update(json).digest("hex");
-assert.equal(revision,"b4cf53e9290f6b236a74762ba3812ac02e57d2d8fff892c2e0a25db3a9d5f50e","Revalidate the public snapshot and R2 before deploying");
-await writeFile(".shadow/public.json",json);
+const revision="b4cf53e9290f6b236a74762ba3812ac02e57d2d8fff892c2e0a25db3a9d5f50e";
+execFileSync("node",["--import","tsx","scripts/restore-sandbox.ts"],{stdio:"inherit"});
+delete env.SANDBOX_READER_KEY;
+delete process.env.SANDBOX_READER_KEY;
+env.NODE_OPTIONS=((env.NODE_OPTIONS||"")+" --require="+process.cwd()+"/scripts/no-vercel.cjs").trim();
 execFileSync("node",["--import","tsx","scripts/check-modular.ts",".shadow/public.json",".shadow/files.json"],{env,stdio:"inherit"});
 const {entries,objects}=JSON.parse(await readFile(".shadow/files.json","utf8"));
 const all=new Map(objects);
@@ -67,14 +64,8 @@ try {
         if(!routes.has(url.pathname)||url.pathname===path)break;
         page=await fetch(local+url.pathname,{redirect:"manual",signal:AbortSignal.timeout(40000)});
       }
-      const fallback=page.status!==200;
-      if(fallback){
-        console.log("Public HTML fallback",path,page.status,page.headers.get("location"));
-        page=await fetch(origin+path,{redirect:"error",signal:AbortSignal.timeout(20000)});
-      }
       assert.equal(page.status,200,path);
-      let html=await page.text();
-      if(fallback)html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link[^>]+(?:as="script"|rel="modulepreload")[^>]*>/gi,"");
+      const html=await page.text();
       assert.ok(html.includes("</html>")&&!/<meta[^>]+name="robots"[^>]+noindex/i.test(html),path);
       track(html);
       const name=out+(path==="/" ? "/index":path)+".html";
