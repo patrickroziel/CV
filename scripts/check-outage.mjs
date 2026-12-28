@@ -25,11 +25,17 @@ try{
    console.log("LIVE_COMMIT",release.commit,release.routes.length);
    const routes=new Set(release.routes);
    const pl=release.routes.find(x=>x.startsWith("/pl/notes/"));
-   for(const path of ["/fr/notes","/scope","/work","/fr/lights",...(width===390?["/fr/scope",pl||"/notes?lang=pl","/notes?lang=es"]:[])]){
+   for(const path of ["/fr/notes","/scope","/work","/fr/lights",...(width===390?["/fr/scope",pl||"/notes?lang=pl",...release.spanish.map(row=>row.path+"?lang=es"),...[...new Set(release.spanish.map(row=>"/"+row.path.split("/")[1]+"?lang=es"))]]:[])]){
      blocked=errors=images=0;
      const r=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:25000});
      await page.waitForTimeout(2000);
      const state=await page.evaluate(()=>[document.body.innerText.length,document.documentElement.scrollWidth-innerWidth,Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.getBoundingClientRect().top<innerHeight).length]);
+     if(path.endsWith("?lang=es")){
+       const row=release.spanish.find(x=>path===x.path+"?lang=es");
+       const hasTitle=!row||(await page.locator("body").innerText()).includes(row.title);
+       console.log("ES_VERIFY",path,hasTitle);
+       if(!hasTitle||await page.locator("html").getAttribute("lang")!=="es")process.exitCode=1;
+     }
      const links=await page.evaluate(()=>[...new Set(Array.from(document.links).filter(a=>a.origin===location.origin).map(a=>a.pathname))]);
      console.log("LINKS",path,await page.locator("html").getAttribute("lang"),links.length,links.filter(x=>!routes.has(x)&&!x.startsWith("/api/")).slice(0,4).join(","));
      console.log("OUTAGE",width,path,r?.status(),...state,blocked,errors,images);

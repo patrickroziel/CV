@@ -76,8 +76,17 @@ try {
     await writeFile(out+"/search-"+lang+".json",JSON.stringify(rows));
     console.log("Search public",lang,rows.length);
   }
-  await writeFile(out+"/release.json",JSON.stringify({commit:process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||"scope-proxy-1",routes:[...routes]}));
-  const queue=[...routes];
+  execFileSync("node",["--import","tsx","scripts/spanish-editions.ts"],{env,stdio:"inherit"});
+  const spanish=JSON.parse(await readFile(".shadow/spanish.json","utf8"));
+  assert.ok(spanish.length>0,"No complete Spanish edition in pinned release");
+  const variants=new Set();
+  for(const entry of spanish){
+    assert.ok(routes.has(entry.path),"Unknown Spanish canonical route");
+    variants.add(entry.path);
+    variants.add(entry.path.startsWith("/scope/")?"/scope":"/notes");
+  }
+  await writeFile(out+"/release.json",JSON.stringify({commit:process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||"scope-proxy-1",routes:[...routes],spanish}));
+  const queue=[...routes,...[...variants].map(p=>p+"?lang=es")];
   const control=await fetch(local+"/fr/lights",{headers:{"x-shadow-control":"1"}});
   assert.equal(control.status,200);
   await writeFile(out+"/baseline-lights.html",await control.text());
@@ -98,7 +107,9 @@ try {
       const html=await page.text();
       assert.ok(html.includes("</html>")&&!/<meta[^>]+name="robots"[^>]+noindex/i.test(html),path);
       track(html);
-      const name=out+(path==="/" ? "/index":path)+".html";
+      const variant=path.endsWith("?lang=es");
+      if(variant)assert.ok(html.includes('lang="es"'),"Missing Spanish variant");
+      const name=out+(variant?"/_edition/es"+path.split("?")[0]:path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
       await writeFile(name,html.replaceAll("https://patrickroziel.com/api/editorial/assets/","/sandbox-media00000000000/api/editorial/assets/").replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
     }

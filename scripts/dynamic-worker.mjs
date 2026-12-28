@@ -9,6 +9,13 @@ export default {
     if(env.MEDIA_STAGE==="vault" && /^\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(pathname)){
       return new Response(null,{status:307,headers:{Location:vault+pathname,"Cache-Control":"private, no-store"}});
     }
+    const requested=new URL(request.url);
+    if(requested.searchParams.get("lang")==="es"&&/^\/(notes|scope)(\/[a-zA-Z0-9_-]+)?$/.test(pathname)){
+      requested.pathname="/_edition/es"+pathname;
+      requested.search="";
+      const edition=await env.ASSETS.fetch(new Request(requested,request));
+      if(edition.status===200)return new Response(edition.body,{headers:new Headers([...edition.headers,["content-language","es"]])});
+    }
     const light=pathname.match(/^(\/(?:fr\/)?lights)\/.+$/);
     if(light && env.ASSETS) {
       const feed=new URL(request.url);

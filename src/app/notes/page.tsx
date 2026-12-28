@@ -1,3 +1,4 @@
+import {spanishPreview} from "@/lib/stored-spanish";
 import { notesLabel } from "@/lib/notes-label";
 import { approvedPolish } from "@/lib/server/memoir-pl";
 import { feedPreview } from "@/lib/server/feed-preview";
@@ -29,7 +30,7 @@ export default async function NotesPage({ searchParams }: { searchParams?: Promi
           subtitle: pl(subtitle) || post.subtitle, description: pl(description) || post.description }, locale);
       }
     }
-    return feedPreview(post, locale);
+    return feedPreview(language==="es"?spanishPreview(post):post, locale);
   }));
   return (
     <main className="no-print relative z-10 min-h-screen pb-20 pt-24 sm:pt-28">
