@@ -90,10 +90,23 @@ const readCachedPublicSnapshot = unstable_cache(
   { revalidate: 300, tags: [PUBLIC_CACHE_TAG] }
 );
 
+// Keep one immutable string per warm instance. Always consult Next first so
+// tag invalidation works across instances. Never share mutable parsed objects.
+let recent: { packed: string; json: Promise<string> } | undefined;
+function unpack(packed: string) {
+  if (recent?.packed === packed) return recent.json;
+  const json = decompress(Buffer.from(packed, "base64")).then(bytes => bytes.toString("utf8"));
+  recent = { packed, json };
+  void json.catch(() => {
+    if (recent?.json === json) recent = undefined;
+  });
+  return json;
+}
+
 /** Public pages share one cached snapshot. A save invalidates the tag immediately. */
 export const readPublicPortfolio = cache(async (): Promise<Snapshot> => {
   const packed = await readCachedPublicSnapshot();
-  return JSON.parse((await decompress(Buffer.from(packed, "base64"))).toString("utf8"));
+  return JSON.parse(await unpack(packed));
 });
 
 /** The site content lives on Cloudflare R2. */
