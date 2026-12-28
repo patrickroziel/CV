@@ -192,7 +192,7 @@ export function BookReader({ polish = false, polishAvailable = false, id, initia
       </nav> : <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />}
       {polish ? <nav className="my-10 flex flex-wrap gap-4 text-sm text-cyan-100" aria-label="Spis treści książki">
         {polishMemoirIds.map((chapter, index) => <a key={chapter} href={polishArticlePath(chapter)} aria-current={id===chapter?"page":undefined}>
-          {index===0 ? "Przedmowa" : index===1 ? "Prolog" : "Rozdział "+(index-2)}
+          {chapter==="a06e5c7f-4234-4dcf-9e45-19e1f06b39a2" ? "Epilog" : index===0 ? "Przedmowa" : index===1 ? "Prolog" : "Rozdział "+(index-2)}
         </a>)}
       </nav> : <NotesBottomNav post={post} seedPosts={seedPosts} />}
     </div>
