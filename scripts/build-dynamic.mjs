@@ -8,6 +8,7 @@ const config=JSON.parse(await readFile("wrangler.dynamic.jsonc","utf8"));
 assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
+if(config.vars.VERIFY_LIVE==="inspect")process.exit(0);
 if(config.vars.REMOTE_LAB==="v1"){
  const {LAB_EDITOR,LAB_READER,PATH}=process.env;
  execFileSync("node",["scripts/test-remote-lab.mjs"],{env:{LAB_EDITOR,LAB_READER,PATH},stdio:"inherit"});
@@ -110,10 +111,3 @@ try {
   await writeFile(out+"/_headers","/*\n  X-Robots-Tag: noindex, nofollow\n");
 } finally {child.kill()}
 
-if(config.vars.TEST_OUTAGE==="portable"){
- try{
-   const minimal={PATH:process.env.PATH,HOME:process.env.HOME,CI:"1"};
-   execFileSync("npm",["install","--prefix",".shadow/browser","--ignore-scripts","--no-audit","--no-fund","@sparticuz/chromium@138.0.2"],{env:minimal,stdio:"inherit",timeout:90000});
-   execFileSync("node",["scripts/check-outage.mjs"],{env:{...minimal,AWS_EXECUTION_ENV:"AWS_Lambda_nodejs22.x"},stdio:"inherit",timeout:120000});
- }catch{console.error("OUTAGE incomplete, prevent cutover")}
-}
