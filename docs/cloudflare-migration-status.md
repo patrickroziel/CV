@@ -1,3 +1,9 @@
+## 28 décembre 2026 — coffre actif en préproduction uniquement
+
+Commit b4bb172, build 67366d9b-d88c-43dd-b943-ece73a840751 réussi, version b20f7e1c-fbbb-493d-8106-92387c8721d4. Import ponctuel 809b6d7c terminé (113 objets chiffrés et un manifeste). 435ab57 sépare capture et compilation. 3d4c01e a bloqué le déploiement à 286 routes. Conserver les URL source pendant le rendu, réécrire après rendu à longueur constante. Nouvelle compilation sans import, 332 objets vérifiés, 342 modules, 113 HEAD réussis avec déchiffrement et no-store, 297 routes. Trois tests Node réussis. Aucun nouveau déploiement Vercel observé depuis 9161e232.
+
+Limite majeure de cette projection figée, toute modification de l’ETag du portfolio ou indisponibilité de son contrôle coupe les 113 médias. Ne jamais lever ce contrôle. Prochaine étape, produire une nouvelle génération complète autorisée à chaque publication, contrôler les retraits individuellement et commuter par écriture conditionnelle. Ne pas relancer capture-approved sur le manifeste actif. Vérifier les GET et affichages réels sur la nouvelle version avec Vercel bloqué côté navigateur, les cartes Lights et les quatre langues. Back-office, Editorial V2, modération et interactions non validés. Aucune bascule.
+
 ## 28 décembre 2026 — reprise après interruption
 
 Branche architecture/modular-shadow-v1. 1b17b0e désactive les previews Vercel sur les branches Cloudflare. Dernière preview observée 9161e232, aucune sur 742615b0 et fb08ff9. Conserver les déploiements de production et de retour arrière. Aucun espace récupéré par suppression.
@@ -6,7 +12,7 @@ Build Cloudflare 29b38e20-8497-44af-8ae2-4d0aa106963c réussi, version 5a1e1681-
 
 ### Bascule suspendue
 
-1. Vérifier les 113 HEAD via scripts/verify-vault.mjs sur une copie de travail .shadow après restauration et contrôle de parité. Ce script réécrit uniquement les URL absolues dans la copie locale. Vérifier les pages Lights suivantes et les URL relatives. Rejouer sans import, bloquer les origines Vercel dans le navigateur, contrôler FR EN PL ES, redirections, miniatures, médias et interactions.
+1. Vérifier les 113 HEAD via scripts/verify-vault.mjs sur une copie de travail .shadow après restauration et contrôle de parité. Le script vérifie les accès sans modifier les sources. Vérifier les pages Lights suivantes et les URL relatives. Rejouer sans import, bloquer les origines Vercel dans le navigateur, contrôler FR EN PL ES, redirections, miniatures, médias et interactions.
 2. Tester publication et retrait avec identités sandbox, index et révocation, puis commentaires, modération et restauration avant toute ouverture des écritures. Garder un seul écrivain et rapprocher les révisions avant et après bascule.
 3. Exporter les enregistrements racine et www, TTL, proxy et routes. Vérifier TLS, canonicals et suppression du noindex uniquement sur la cible finale. Obtenir accord DNS explicite. Conserver le secours bbdcb930 et main a69f3f9.
 4. Si erreur ou divergence, figer les écritures, conserver le journal et restaurer routes et DNS exportés si Vercel répond. Sinon proposer le secours en lecture seule après accord. Réconcilier les écritures avant réouverture.
