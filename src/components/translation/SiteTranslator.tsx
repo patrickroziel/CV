@@ -468,8 +468,7 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
         return;
       }
 
-      if (!quiet) setBusy(true);
-      setError(null);
+      if (!quiet) { setBusy(true); setError(null); }
       translatingRef.current = true;
 
       try {
@@ -524,6 +523,17 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
     },
     []
   );
+
+  // The English shell is native. Only request missing article text.
+  useEffect(() => {
+    if (routeLanguage !== "en-US" || editMode || isAutomatedVisitor()) return;
+    setError(null);
+    const timer = window.setTimeout(() => {
+      const blocks = Array.from(document.querySelectorAll('[data-auto-article="en"]'));
+      if (blocks.length) void translateTargets(collectTargetsFromRoots(blocks), routeLanguage);
+    }, 80);
+    return () => { window.clearTimeout(timer); abortRef.current?.abort(); };
+  }, [pathname, routeLanguage, editMode, translateTargets]);
 
   const translateCurrentPage = useCallback(
     async (target: string, quiet = false) => {
@@ -638,6 +648,11 @@ export function SiteTranslator({ className, tone = "site" }: { className?: strin
 
   return (
     <div className={cn("relative", className)} data-no-translate="true" translate="no" data-language-mode={preferenceMode} data-language={languageCode}>
+      {error && !editMode && <div role="status" className="fixed inset-x-3 bottom-4 z-[110] mx-auto max-w-md rounded-xl bg-zinc-950 px-4 py-3 text-center text-xs text-amber-100 pointer-events-none">
+        {languageCode === "pl" ? "Tłumaczenie jest niepełne. Część tekstu może być po francusku." :
+         languageCode === "es" ? "Traducción incompleta. Parte del texto puede aparecer en francés." :
+         "Translation incomplete. Some text may appear in French."}
+      </div>}
       <noscript><a href={languageUrl(pathname, "en",routes)} hrefLang="en">English</a> · <a href={languageUrl(pathname,"fr",routes)} hrefLang="fr">Français</a></noscript>
       {partialNotice && !editMode && (
         <p
