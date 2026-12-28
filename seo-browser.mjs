@@ -1,9 +1,9 @@
 import binary from '/tmp/qa/node_modules/@sparticuz/chromium/build/index.js';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
-const origin='http://localhost:3100';
+const origin='https://patrickroziel-lz7739smu-patrick-roziel.vercel.app';
 delete process.env.VERCEL;
-const server=spawn('node',['node_modules/next/dist/bin/next','start','-p','3100','-H','localhost'],{stdio:'inherit'});
+const server={kill(){}};
 let browser;
 try {
  await new Promise(r=>setTimeout(r,3000));
@@ -15,9 +15,9 @@ try {
   for(const path of ['/notes/chapter-7-what-sets-us-in-motion','/pl/notes/epilog-a-co-jesli-nie-do-nas-nalezy-zrozumienie-wszystkiego','/fr/work/projets/showreel-2024']){
    const raw=await fetch(origin+path,{redirect:'manual'});
    console.log('RAW',path,raw.status,raw.headers.get('location'));
-   if(raw.status!==200)continue;
+   if(raw.status!==200)throw Error('HTTP '+raw.status);
    const res=await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:20000}).catch(()=>null);
-   if(!res)continue;
+   if(!res)throw Error('Missing page');
    await page.waitForTimeout(500);
    const result=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.lang,document.title,document.querySelector('link[rel=canonical]')?.href]);
    console.log('VIEWPORT',width,res.status(),JSON.stringify(result));
