@@ -1,15 +1,15 @@
 <!doctype html><meta charset="utf-8"><title>Tests Lights</title><h1>Lights · mesures de préproduction</h1>
-<table><thead><tr><th>px</th><th>Débordement px</th><th>HTML octets décodés</th><th>TTFB ms</th><th>Chargement ms</th><th>Requêtes observées</th><th>Cartes</th></tr></thead><tbody></tbody></table>
+<table><thead><tr><th>Version</th><th>px</th><th>Débordement px</th><th>HTML octets décodés</th><th>TTFB ms</th><th>Chargement ms</th><th>Requêtes observées</th><th>Cartes</th></tr></thead><tbody></tbody></table>
 <script type="module">
-for(const width of [390,768,1440]){
+for(const width of [390,768,1440])for(const path of ["/baseline-lights","/fr/lights"]){
  const frame=document.createElement("iframe");frame.width=width;frame.height=820;
  const done=new Promise(resolve=>frame.onload=resolve);
- frame.src="/fr/lights?test="+width;
+ frame.src=path+"?test="+width;
  document.body.append(frame);await done;
  await new Promise(r=>setTimeout(r,1400));
  const w=frame.contentWindow,d=w.document,nav=w.performance.getEntriesByType("navigation")[0];
  const row=document.querySelector("tbody").insertRow();
- for(const x of [width,d.documentElement.scrollWidth-width,nav.decodedBodySize,Math.round(nav.responseStart),Math.round(nav.loadEventEnd),1+w.performance.getEntriesByType("resource").length,d.querySelectorAll("ol>li").length])row.insertCell().textContent=x;
+ for(const x of [path,width,Math.max(0,d.documentElement.scrollWidth-width),nav.decodedBodySize,Math.round(nav.responseStart),Math.round(nav.loadEventEnd),1+w.performance.getEntriesByType("resource").length,d.querySelectorAll("ol>li[id]").length])row.insertCell().textContent=x;
  frame.remove();
 }
 </script>

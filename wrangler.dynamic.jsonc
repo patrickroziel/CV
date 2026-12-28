@@ -9,7 +9,9 @@
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
     "run_worker_first": [
-      "/api/*"
+      "/api/*",
+      "/lights/*",
+      "/fr/lights/*"
     ]
   },
   "r2_buckets": [
@@ -24,3 +26,4 @@
   },
   "$schema": "node_modules/wrangler/config-schema.json"
 }
+

@@ -5,6 +5,12 @@ export default {
     const {pathname}=new URL(request.url);
     const error=status=>new Response(null,{status,headers});
     if(!["GET","HEAD"].includes(request.method))return error(405);
+    const light=pathname.match(/^(\/(?:fr\/)?lights)\/.+$/);
+    if(light && env.ASSETS) {
+      const feed=new URL(request.url);
+      feed.pathname=light[1];
+      return env.ASSETS.fetch(new Request(feed,request));
+    }
     if(!pathname.startsWith("/api/"))return env.ASSETS?env.ASSETS.fetch(request):error(404);
     if(pathname==="/api/media/photo" || pathname==="/_next/image"){
       const q=new URL(request.url).searchParams;

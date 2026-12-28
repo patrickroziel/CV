@@ -41,6 +41,13 @@ try {
   console.log("Public routes",routes.size);
   assert.ok(routes.size>=297&&routes.size<700);
   const queue=[...routes];
+  const control=await fetch(local+"/fr/lights",{headers:{"x-shadow-control":"1"}});
+  assert.equal(control.status,200);
+  await writeFile(out+"/baseline-lights.html",await control.text());
+  const referenced=new Set(["/notes-water-bg.png","/IMG_6076.jpeg","/lights-bg.jpg"]);
+  const track=html=>{
+    for(const m of html.matchAll(/["'(](\/[a-zA-Z0-9_/-]+\.(?:png|webp|jpe?g|avif|gif|svg|ico|mp4|webm))["')?]/gi))referenced.add(m[1]);
+  };
   async function render(){
     while(queue.length){
       const path=queue.shift();
@@ -59,6 +66,7 @@ try {
       let html=await page.text();
       if(fallback)html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link[^>]+(?:as="script"|rel="modulepreload")[^>]*>/gi,"");
       assert.ok(html.includes("</html>")&&!/<meta[^>]+name="robots"[^>]+noindex/i.test(html),path);
+      track(html);
       const name=out+(path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
       await writeFile(name,html.replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
@@ -66,6 +74,16 @@ try {
   }
   await Promise.all([render(),render()]);
   await cp("scripts/measure-lights.html",out+"/measure-lights.html");
+  const {stat,readdir}=await import("node:fs/promises");
+  for(const file of await readdir(".next/static",{recursive:true}))if(file.endsWith(".css"))track(await readFile(".next/static/"+file,"utf8"));
+  for(const path of referenced){
+    if(path.includes("//")||path.startsWith("/_next/"))continue;
+    const asset=await stat("public"+path).catch(()=>null);
+    if(!asset?.isFile()||asset.size>=24*1024*1024)continue;
+    await mkdir(dirname(out+path),{recursive:true});
+    await cp("public"+path,out+path);
+    console.log("Bundled public asset",path);
+  }
   await cp(".next/static",out+"/_next/static",{recursive:true});
   await writeFile(out+"/sandbox-nav.js",`document.addEventListener("click",event=>{
     const a=event.target.closest?.("a[href]");

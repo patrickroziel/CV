@@ -1,3 +1,4 @@
+import { headers as requestHeaders } from "next/headers";
 import {CardShareLinks} from "@/components/i18n/CardShareLinks";
 import {cardRevisions} from "@/lib/server/share-edition";
 import {queueEnglish} from "@/lib/server/english-jobs";
@@ -43,7 +44,7 @@ export default async function RootLayout({
   const {data,pending} = await editionBundle(locale);
   if (pending && process.env.MODULAR_RENDER!=="sandbox-v2") queueEnglish();
   const initialData = navigationData(data);
-  if(process.env.MODULAR_RENDER==="sandbox-v2" && /^\/(?:fr\/|en\/)?lights\/?$/.test(path)){
+  if(process.env.MODULAR_RENDER==="sandbox-v2" && !(await requestHeaders()).has("x-shadow-control") && /^\/(?:fr\/|en\/)?lights\/?$/.test(path)){
     initialData.lightNotes=[];
     initialData.socialPosts=initialData.socialPosts.map(post=>({...post,inlineMedia:[],description:""}));
   }
@@ -59,7 +60,7 @@ export default async function RootLayout({
             <SiteChrome>{children}</SiteChrome>
           </SkillDetailProvider>
         </PortfolioProvider></CardShareLinks></ArticleRouteProvider></EditionProvider>
-        <Analytics />
+        {process.env.MODULAR_RENDER!=="sandbox-v2" && <Analytics />}
       </body>
     </html>
   );

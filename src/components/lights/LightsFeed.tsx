@@ -420,6 +420,12 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
   const [openId, setOpenId] = useState<string | null>(null);
   const [embedId, setEmbedId] = useState<string | null>(null);
   const [embedNote, setEmbedNote] = useState("");
+  const [detail,setDetail]=useState<string>();
+  useEffect(()=>{
+    if(!projection)return;
+    const match=window.location.pathname.match(/^\/(?:fr\/)?lights\/(.+)$/);
+    if(match){try{setDetail(decodeURIComponent(match[1]))}catch{setDetail("")}}
+  },[projection]);
   const [extra,setExtra]=useState<LightCard[]>([]);
   const [failed,setFailed]=useState(false);
   const marker=useRef<HTMLDivElement>(null);
@@ -446,9 +452,9 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
       if(entries.some(entry=>entry.isIntersecting))void next(projected);
     },{rootMargin:"800px"});
     observer.observe(marker.current);
-    if(filter!=="all")void next(projected);
+    if(filter!=="all" || detail)void next(projected);
     return ()=>{observer.disconnect();controller.abort()};
-  },[projected,loaded,more,filter]);
+  },[projected,loaded,more,filter,detail]);
   const items = useMemo(
     () => projected ? projected.first.concat(extra) : projection && failed && !editMode ? projection.first.concat(extra) : collectLightCards({
       posts: data.socialPosts ?? [],
@@ -461,6 +467,7 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
     }),
     [projection,projected,extra,failed,data.socialPosts, data.projects, data.lightNotes, data.mainShowreel, data.featureVideos, l, editMode],
   );
+  focusId=focusId??detail;
   const visible = filter === "all" ? items : items.filter((item) => item.kind === filter);
   const articles = (data.socialPosts ?? []).filter((post) => post.visible !== false);
   const embedding = items.find((item) => item.id === embedId) ?? null;
