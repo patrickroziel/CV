@@ -1,0 +1,34 @@
+# Continuité de patrickroziel.com • 28 décembre 2026
+
+## Point de départ vérifié
+
+Lire l’audit du 22 décembre sur migration/cloudflare-workers. Ne pas repartir du staging cloudflare/staging-2026-12-02. Au départ main 7b601cc, migration 4cced74, écart GitHub +5/−51. Fusion 4cffbea avec conservation vérifiée des six fichiers propres à la migration. Branche migration/cloudflare-workers synchronisée avec la production par 2832973.
+
+## Production
+
+Vercel Hobby, projet patrick.roziel. PR #94, rescue/public-cpu-20261228, 8a6265e puis main a69f3f9, déploiement dpl_GFmRZDsz3seJ3WiBMspBm79y3ENh READY. Build incluant tests Editorial, SEO et éditions natives réussi. HTTP 200 après déploiement sur /fr/notes, /api/portfolio et une image /api/media/photo. Retour possible au déploiement dpl_DVLAJsbEA81fZi4RjjtXngsGFeeu ou revert du merge #94. Aucun changement de stockage ou DNS.
+
+Alerte déclarée par Patrick à 300 % de 4 h, suspension annoncée le 29 décembre. Aucun sursis confirmé. Les logs Hobby groupés sur 45 minutes ne permettent pas d'attribuer le dépassement à une route. Ne pas déduire une réduction globale du microtest.
+
+Le gzip niveau 3 et les tags Next existaient déjà. Simulation du snapshot avec métadonnées à zéro à partir du JSON public du 28 décembre, 3 921 796 octets UTF-8, 1 875 784 en gzip/base64. Surveiller la marge sous 2 Mio. La clé reste le contenu compressé exact du cache Next. Une seule chaîne décompressée par instance, échec évincé, nouvelle analyse JSON par lecteur pour éviter de partager des mutations. Test local Node 24, 20 lectures consécutives du même JSON public, somme CPU utilisateur et système 1,335 s puis 0,267 s, 20 puis 1 décompression. Tests changement de valeur, échec et concurrence réussis. Les conversions JPEG identiques en vol partagent une promesse par clé et largeur. Aucun changement de qualité. Redirection R2 dans la route photo en mode migration uniquement.
+
+## Secours
+
+Worker patrickroziel-migration, sous-domaine patrickroziel.workers.dev. Déclencheur d028ea83-6bcf-4c62-af8b-b3dfd62b5a5b limité à migration/cloudflare-workers. Build initial effcf1df-2ef6-4aed-a5de-29d3139d05ff. Consulter les logs Workers Builds avant toute relance. Les commandes de secours remplacent temporairement celles de l'audit sur ce seul déclencheur.
+
+- Build `node scripts/assert-cloudflare-migration.mjs && node scripts/public-rescue.mjs`
+- Déploiement `node scripts/assert-cloudflare-migration.mjs && npx wrangler deploy --config wrangler.rescue.jsonc`
+- Pour reprendre OpenNext après mise à l'abri du secours, rétablir les deux commandes précédentes en remplaçant ce qui suit && par `npx opennextjs-cloudflare build --config=wrangler.migration.jsonc` et `npx opennextjs-cloudflare deploy --config=wrangler.migration.jsonc`. Attention, cela remplace le secours sur le même Worker. Ne jamais utiliser la configuration par défaut pour ce test.
+
+Copie ponctuelle des pages HTML publiques du sitemap, sans authentification. /archive liste les pages capturées. Images R2 distantes. Pas de JS applicatif, de recherche interactive, de commentaires actifs, de likes, d'administration ou d'Editorial sur la copie. Les éléments dépendant de l'hydratation, vidéos, menus et traductions absentes du sitemap ne sont pas garantis. Le secours ne se met pas à jour après publication ou retrait. Vérifier les retraits avant toute diffusion. Ne pas basculer le DNS sans validation. Conserver la dernière version fonctionnelle si Vercel devient inaccessible.
+
+## Suite technique
+
+1. Vérifier couverture du sitemap et des éditions, liens directs, navigation mobile, médias et redirections. Tester les pages profondes avec Vercel indisponible. Garder noindex sur la préproduction.
+2. Séparer à la publication un manifeste public versionné et des objets par publication et langue, avec bascule du manifeste après succès et conservation du stockage éditorial chiffré. Tester le retrait immédiat sans fuite et sans toucher la production. Éviter de déchiffrer ou de charger le catalogue pour une page.
+3. En sandbox uniquement, tester cache OpenNext persistant, tags et revalidation sur édition, remplacement de Sharp pour les autres routes, sessions indépendantes de Vercel, traduction sans OIDC Vercel et connecteurs Editorial V2. Ne pas activer les écritures de production. Vérifier CPU à froid et à chaud et erreurs 1102. Le secours statique évite cette exécution sans réparer OpenNext.
+4. Aucun abonnement autorisé. Workers Paid éventuel à partir de 5 USD/mois, 10 M requêtes et 30 M ms CPU inclus puis 0,30 USD/M et 0,02 USD/M respectivement. Avant activation vérifier R2 et Builds séparément, limiter limits.cpu_ms, surveiller volumes et alertes, préférer les assets statiques. Une limite par requête ne plafonne pas la facture mensuelle. Voir https://developers.cloudflare.com/workers/platform/pricing/ et https://vercel.com/docs/plans/hobby.
+
+## Résultat vérifié du secours
+
+Build réussi, version Cloudflare bbdcb930-1619-49f6-9302-9d94aedff6e9. https://patrickroziel-migration.patrickroziel.workers.dev/archive contient 297 entrées sur les 297 URL retenues parmi 315 URL uniques du sitemap et de ses alternates. 15 ressources locales, zéro page ignorée par la boucle. Contrôles navigateur sur Notes FR et EN (anglais sans préfixe), Scope, Work, Lights, chapitre 6 FR et épilogue PL. Styles et images observés, pas de test exhaustif mobile. 11 URL /pl/, aucune /es/. Le nombre de pages ne garantit pas l'intégralité des parties interactives. Le générateur doit avoir accès à la production au moment de la capture uniquement. Éviter les pushes automatiques supplémentaires sur la branche de migration pendant la suspension. Si une nouvelle capture échoue, ne pas supprimer la version déployée. Le déclencheur reste configuré pour le secours.
