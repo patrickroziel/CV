@@ -7,6 +7,7 @@ import { getL } from "@/lib/i18n-content";
 import { inlineMediaForLocale } from "@/lib/post-inline-media";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { ArticleInlineImage } from "@/components/medias/ArticleInlineImage";
+import { NativeInfographic, nativeInfographicData } from "@/components/medias/NativeInfographic";
 import { ScrollableTextMedia } from "@/components/medias/ScrollableTextMedia";
 import { AliceInfographic, aliceInfographicImageIds, isAliceInfographic, Episode10Infographic, episode10InfographicData, Episode9Infographic, episode9InfographicData, Episode8Infographic, episode8InfographicData, Episode67Infographic, episode67InfographicData, Episode35Infographic, episode35InfographicData, Episode12Infographic, episode12InfographicData } from "@/components/medias/AliceInfographic";
 import { DiscourseInfographic, discourseInfographicData, GaslightingInfographic, gaslightingInfographicData, Discourse34Infographic, discourse34InfographicData, Discourse56Infographic, discourse56InfographicData, ServantInfographic, servantInfographicData } from "@/components/medias/AliceInfographic";
@@ -72,6 +73,7 @@ function EmbeddedItem({ item, title, locale, media }: { item: InlinePostMedia; t
     if (discourse34InfographicData(item)) return <Discourse34Infographic item={item} />;
     if (discourse56InfographicData(item)) return <Discourse56Infographic item={item} />;
     if (servantInfographicData(item)) return <ServantInfographic item={item} />;
+    if (nativeInfographicData(item)) return <NativeInfographic item={item} />;
     return <ScrollableTextMedia title={ui(item.title)} body={item.body} format={item.format} />;
   }
   if (item.type === "carousel") {

@@ -79,9 +79,9 @@ export function articleRoutes(posts:readonly SeoPost[]=[]):ArticleRoutes{
   for(const p of posts){
     const base=legacyArticleRoutes[p.id],seo=p.seo;
     if(!seo||!validSlug(seo.slugEn)||!validSlug(seo.slugFr))continue;
-    // Only the confirmed duplicated fallback from the pre-migration record.
-    const en=p.id==="e26e805d-ff72-4f82-a684-43da8a7f6df7" && !seo.modeEn &&
-      seo.slugEn==="chapitre-7-quest-ce-qui-nous-met-en-mouvement" ? "chapter-7-what-sets-us-in-motion" : seo.slugEn;
+    // Two known fallback records predate the introduction of explicit modes.
+    const duplicate=p.id==="e26e805d-ff72-4f82-a684-43da8a7f6df7"||p.id==="a06e5c7f-4234-4dcf-9e45-19e1f06b39a2";
+    const en=duplicate && base && !seo.modeEn && seo.slugEn===base.fr ? base.en : seo.slugEn;
     const pl=base?.pl && validSlug(seo.slugPl)?seo.slugPl:base?.pl;
     const aliases=[...new Set([seo.slugEn,...(base?[base.en,base.fr,base.pl,...base.aliases??[]]:[]),...(seo.aliases??[])])].filter(validSlug).filter(s=>s!==en&&s!==seo.slugFr&&s!==pl);
     result[p.id]={section:sectionFor(p),en,fr:seo.slugFr,...(pl?{pl}:{}),...(aliases.length?{aliases}:{})};

@@ -81,3 +81,11 @@ test("portfolio and collections resolve both ways",()=>{
   assert.equal(languageUrl("/air/collections/servant","fr"),"/fr/scope/collections/servant-anatomie-dune-famille");
   assert.equal(languageUrl("/sitemap","fr"),"/fr/plan-du-site");
 });
+test("epilogue migration honors an explicit custom address",()=>{
+  const id="a06e5c7f-4234-4dcf-9e45-19e1f06b39a2";
+  const slug="epilogue-et-si-ce-netait-pas-a-nous-de-tout-comprendre";
+  const p=post(id,"Épilogue",{seo:{slugEn:slug,slugFr:slug}});
+  assert.equal(languageUrl("/notes/"+slug,"en",articleRoutes([p])),"/notes/epilogue-what-if-it-wasnt-up-to-us-to-understand-everything");
+  assert.equal(articleId("notes","epilog",[p]),id);
+  assert.equal(articleRoutes([{...p,seo:{...p.seo,modeEn:"manual"}}])[id].en,slug);
+});

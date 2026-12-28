@@ -6,7 +6,7 @@ import { ArrowLeft, FileDown } from "lucide-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PostRichBody } from "@/components/medias/PostRichBody";
 import { ExplanatoryNotes } from "@/components/medias/ExplanatoryNotes";
-import { orderedNotes, withNoteCalls } from "@/lib/explanatory-notes";
+import { orderedNotes, withNoteCalls, notesForDisplayedBody } from "@/lib/explanatory-notes";
 import { BookReader } from "@/components/notes/BookReader";
 import { FeaturedMedia } from "@/components/medias/FeaturedMedia";
 import { PostCover } from "@/components/media/PostCover";
@@ -46,8 +46,8 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
   const category = coercePostCategory(post);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
-  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), post.explanatoryNotes?.[locale] ?? [], post.id), bodyId);
-  const hasNotes = !teaser && orderedNotes(l(post.description),post.explanatoryNotes?.[locale] ?? []).length > 0;
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), notesForDisplayedBody(post, l(post.description), locale), post.id), bodyId);
+  const hasNotes = !teaser && orderedNotes(l(post.description),notesForDisplayedBody(post, l(post.description), locale)).length > 0;
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ??
     (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 

@@ -9,6 +9,23 @@ export const noteMarker = (id: string) => `[[NOTE:${id}]]`;
 export const noteTarget = (postId: string, id: string) => `ex-note-${postId}-${id}`;
 export const noteCallTarget = (postId: string, id: string) => `ex-call-${postId}-${id}`;
 
+/** Use the notes of the actual displayed edition, including untranslated fallback copy.
+ * A partial excerpt may use the preferred edition's notes only when its calls match.
+ */
+export function notesForDisplayedBody(post: Pick<SocialPost,"description"|"explanatoryNotes">, body: string, preferred: NoteLocale): readonly ExplanatoryNote[] {
+  const locales = [preferred, ...(["fr","en","pl","es"] as const).filter(locale => locale !== preferred)];
+  const description: Partial<Record<NoteLocale,string>> = typeof post.description === "string" ? {fr:post.description} : post.description;
+  const exact = locales.find(locale => description?.[locale] === body);
+  if (exact) return post.explanatoryNotes?.[exact] ?? [];
+  const ids = [...body.matchAll(NOTE_MARKER)].map(match=>match[1]);
+  if (!ids.length) return [];
+  for (const locale of locales) {
+    const notes = post.explanatoryNotes?.[locale] ?? [];
+    if (ids.every(id=>notes.some(note=>note.id===id))) return notes;
+  }
+  return post.explanatoryNotes?.[preferred] ?? [];
+}
+
 export function withNoteCalls(body: string, notes: readonly ExplanatoryNote[], postId: string) {
   const numbers = new Map(orderedNotes(body, notes).map((note, i) => [note.id, i + 1]));
   return body.replace(NOTE_MARKER, (marker, id: string) => {

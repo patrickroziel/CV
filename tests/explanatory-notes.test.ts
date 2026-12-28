@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_PORTFOLIO } from "../src/lib/defaults";
-import { migrateReferenceExplanatoryNote, orderedNotes, validateExplanatoryNotes, withNoteCalls } from "../src/lib/explanatory-notes";
+import { migrateReferenceExplanatoryNote, notesForDisplayedBody, orderedNotes, validateExplanatoryNotes, withNoteCalls } from "../src/lib/explanatory-notes";
 import { publicRichText } from "../src/lib/public-rich-text";
 import { buildPost } from "../src/lib/server/editorial/model";
 import { versionOf } from "../src/lib/server/editorial/fingerprint";
@@ -53,3 +53,12 @@ test("the reference article moves only its exact English note and keeps the orig
   assert.equal(migrateReferenceExplanatoryNote(migrated),migrated);
   assert.equal(migrateReferenceExplanatoryNote({...legacy,description:{fr:getL(legacy.description,"fr"),en:"Unrelated"}}).explanatoryNotes,undefined);
 });
+
+ test("fallback editions use the notes of the text actually displayed",()=>{
+ const body="<p>Texte [[NOTE:sel-pharma-fr]]</p>";
+ const fr={id:"sel-pharma-fr",body:"Source française"};
+ const post={description:{fr:body,en:"<p>Independent English text.</p>"},explanatoryNotes:{fr:[fr]}};
+ for(const locale of ["fr","pl","es"] as const){const shown=getL(post.description,locale);const notes=notesForDisplayedBody(post,shown,locale);assert.deepEqual(notes,[fr]);assert.match(withNoteCalls(shown,notes,id),/explanatory-note-call/);assert.equal(withNoteCalls(shown,notes,id).includes("[[NOTE:"),false);}
+ assert.deepEqual(notesForDisplayedBody(post,post.description.en,"en"),[]);
+ assert.deepEqual(notesForDisplayedBody(post,"<p>Excerpt [[NOTE:sel-pharma-fr]]</p>","en"),[fr]);
+ });

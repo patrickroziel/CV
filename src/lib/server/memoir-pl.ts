@@ -56,7 +56,8 @@ export async function approvedPolish(post?: SocialPost) {
   try {post=await supplement(post)} catch {console.error("Memoir PL: edition unavailable",post.id);return;}
   const title = field(post.title);
   const body = field(post.description);
-  if (!/^(?:Rozdział \d+\.?|Przedmowa|Prolog)$/.test(title) || !field(post.subtitle) || !body) return;
+  if (post.id === "a06e5c7f-4234-4dcf-9e45-19e1f06b39a2" && title !== "Epilog") return;
+  if (!/^(?:Rozdział \d+\.?|Przedmowa|Prolog|Epilog)$/.test(title) || !field(post.subtitle) || !body) return;
   const notes = post.explanatoryNotes;
   if (post.id === "e26e805d-ff72-4f82-a684-43da8a7f6df7") {
     // Additional Polish context notes must be complete and referenced exactly once.

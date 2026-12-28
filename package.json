@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "npm run test:editorial && node --import tsx --test tests/seo-article-routes.test.ts && node scripts/backfill-video-posters.mjs && next build --turbopack",
+    "build": "npm run test:editorial && node --import tsx --test tests/seo-article-routes.test.ts tests/native-editions.test.ts && node scripts/backfill-video-posters.mjs && next build --turbopack",
     "start": "next start",
     "lint": "eslint",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
