@@ -42,12 +42,22 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
   </div>;
   if (post.category === "Livre" || coercePostCategory(post) === "Livre") return <BookReader polishAvailable={polishAvailable} id={id} initialPost={post} seedPosts={seedPosts} />;
 
-  const title = l(post.title).trim() || (editMode ? "Brouillon" : "");
+  const field = (value: SocialPost["title"] | undefined, key: "pl" | "es" | "fr") =>
+    typeof value === "object" ? value?.[key]?.trim() : key === "fr" ? value : undefined;
+  const target = !editMode && (language === "pl" || language === "es") ? language : null;
+  const translated = target && field(post.description,target);
+  const editorial = !!(target && translated && translated !== field(post.description,"fr") &&
+    field(post.title,target) && (!field(post.subtitle,"fr") || field(post.subtitle,target)) &&
+    [...translated.matchAll(/\[\[NOTE:([^\]]+)\]\]/g)].every(m=>post.explanatoryNotes?.[target]?.some(n=>n.id===m[1])) &&
+    [...translated.matchAll(/\[\[MEDIA:([^\]]+)\]\]/g)].every(m=>post.inlineMedia?.some(n=>n.id===m[1])));
+  const display = (value: SocialPost["title"]) => editorial && target ? field(value,target) || l(value) : l(value);
+  const protect = editorial ? "no" as const : undefined;
+  const title = display(post.title).trim() || (editMode ? "Brouillon" : "");
   const category = coercePostCategory(post);
   const teaser = isTeaserPost(post);
   const bodyId = articleBodyId("notes", post.id);
-  const article = prepareArticleParts(teaser ? "" : withNoteCalls(l(post.description), notesForDisplayedBody(post, l(post.description), locale), post.id), bodyId);
-  const hasNotes = !teaser && orderedNotes(l(post.description),notesForDisplayedBody(post, l(post.description), locale)).length > 0;
+  const article = prepareArticleParts(teaser ? "" : withNoteCalls(display(post.description), notesForDisplayedBody(post, display(post.description), locale), post.id), bodyId);
+  const hasNotes = !teaser && orderedNotes(display(post.description),notesForDisplayedBody(post, display(post.description), locale)).length > 0;
   const featured: FeaturedEmbed | null = teaser ? null : (post.featuredEmbed ??
     (post.youtubeUrl ? { type: "youtube", url: post.youtubeUrl } : null));
 
@@ -61,10 +71,10 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
       </div>
       <div className="min-w-0 px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7 md:px-10 md:pb-10">
         <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date,language))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
-        <h1 id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
-        {post.subtitle && <p className="entry-subtitle break-words">{l(post.subtitle)}</p>}
-        {!teaser && <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={post.subtitle ? l(post.subtitle) : ""} />}
-        <div id={bodyId} className="mt-6 min-w-0 space-y-6">
+        <h1 translate={protect} id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
+        {post.subtitle && <p translate={protect} className="entry-subtitle break-words">{display(post.subtitle)}</p>}
+        {!teaser && <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={post.subtitle ? display(post.subtitle) : ""} />}
+        <div translate={protect} id={bodyId} className="mt-6 min-w-0 space-y-6">
         {teaser ? <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav parts={article.parts} tone="notes" />
         <FeaturedMedia media={featured} title={ui(title)} />
@@ -76,11 +86,11 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
           <FileDown className="h-4 w-4" /> {post.fileName || "Télécharger le document"}
         </a>}
         </>}
-        <PostActions postId={post.id} title={ui(title)} summary={ui(teaser ? "" : shareExcerpt(l(post.description)))} visible={post.visible !== false} comments dock />
+        <PostActions postId={post.id} title={ui(title)} summary={ui(teaser ? "" : shareExcerpt(display(post.description)))} visible={post.visible !== false} comments dock />
         </div>
       </div>
     </article>
-    {!teaser && <ExplanatoryNotes post={post} body={l(post.description)} />}
+    {!teaser && <div className="contents" translate={protect}><ExplanatoryNotes post={post} body={display(post.description)} /></div>}
     </div>
     <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />
     <NotesBottomNav post={post} seedPosts={seedPosts} />
