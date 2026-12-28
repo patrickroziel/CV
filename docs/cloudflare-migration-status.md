@@ -1,3 +1,9 @@
+# Mission 2 • 28 décembre 2026
+
+**Les commandes de déploiement historiques ci-dessous sont obsolètes.** Secours figé sur patrickroziel-migration, version bbdcb930-1619-49f6-9302-9d94aedff6e9 à 100 %. Déclencheur limité à rescue/static-approved-only et déploiement bloqué par exit 1. Ne pas relancer un ancien build. Sur architecture/modular-shadow-v1, Wrangler migration et le contrôle associé ciblent exclusivement patrickroziel-dynamic-sandbox. Ne jamais utiliser un autre fichier Wrangler pour OpenNext.
+
+En cas de suspension, communiquer immédiatement https://patrickroziel-migration.patrickroziel.workers.dev/archive. Avant bascule, vérifier les retraits depuis la capture, les pages et médias. Exporter DNS, routes et état proxy de l'apex et www. Après accord explicite seulement, utiliser une route temporaire vers le secours sur les hôtes proxifiés, sans modifier media ni les MX. Vérifier TLS, /archive, les quatre sections et l'absence de formulaires actifs. Les API restent indisponibles. Retirer les seules routes ajoutées et restaurer l'état DNS initial après contrôle de Vercel. Ne pas publier de nouvelle version du secours pour basculer.
+
 # Continuité de patrickroziel.com • 28 décembre 2026
 
 ## Point de départ vérifié

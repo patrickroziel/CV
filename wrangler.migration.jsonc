@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "patrickroziel-migration",
+  "name": "patrickroziel-dynamic-sandbox",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-12",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -11,7 +11,7 @@
     "binding": "ASSETS"
   },
   "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "patrickroziel-migration" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "patrickroziel-dynamic-sandbox" }
   ],
   "vars": {
     "CLOUDFLARE_MIGRATION": "1",

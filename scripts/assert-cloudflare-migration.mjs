@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const config = JSON.parse(readFileSync("wrangler.migration.jsonc", "utf8"));
-assert.equal(config.name, "patrickroziel-migration");
+assert.equal(config.name, "patrickroziel-dynamic-sandbox");
 assert.equal(config.main, ".open-next/worker.js");
 assert.equal(config.assets?.directory, ".open-next/assets");
 assert.ok(!config.route && !config.routes?.length, "No production routes allowed");
 assert.deepEqual(config.services, [
-  { binding: "WORKER_SELF_REFERENCE", service: "patrickroziel-migration" },
+  { binding: "WORKER_SELF_REFERENCE", service: "patrickroziel-dynamic-sandbox" },
 ]);
 assert.deepEqual(config.vars, {
   CLOUDFLARE_MIGRATION: "1",
