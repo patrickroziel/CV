@@ -1,9 +1,9 @@
 import binary from '/tmp/qa/node_modules/@sparticuz/chromium/build/index.js';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
-const origin='http://127.0.0.1:3100';
+const origin='http://localhost:3100';
 delete process.env.VERCEL;
-const server=spawn('node',['node_modules/next/dist/bin/next','start','-p','3100','-H','127.0.0.1'],{stdio:'inherit'});
+const server=spawn('node',['node_modules/next/dist/bin/next','start','-p','3100','-H','localhost'],{stdio:'inherit'});
 let browser;
 try {
  await new Promise(r=>setTimeout(r,3000));
