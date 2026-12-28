@@ -1,0 +1,25 @@
+import {chromium} from "playwright";
+const base="https://patrickroziel-dynamic-sandbox.patrickroziel.workers.dev";
+const browser=await chromium.launch({headless:true});
+try{
+ for(const width of [390,768,1440]){
+   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:"block"});
+   let blocked=0,errors=0,images=0;
+   page.on("pageerror",()=>errors++);
+   page.on("response",r=>{if(r.url().includes("/api/editorial/assets/")&&r.status()===200)images++});
+   await page.route("**/*",route=>{
+     const h=new URL(route.request().url()).hostname;
+     if(h!=="media.patrickroziel.com"&&/(^|\.)(patrickroziel\.com|vercel\.app|vercel\.com|vercel-insights\.com)$/.test(h)){
+       blocked++;return route.abort();
+     }
+     return route.continue();
+   });
+   for(const path of ["/fr/notes","/scope","/work","/fr/lights"]){
+     const r=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:25000});
+     await page.waitForTimeout(1400);
+     const state=await page.evaluate(()=>[document.body.innerText.length,document.documentElement.scrollWidth-innerWidth,Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.getBoundingClientRect().top<innerHeight).length]);
+     console.log("OUTAGE",width,path,r?.status(),...state,blocked,errors,images);
+   }
+   await page.close();
+ }
+}finally{await browser.close()}

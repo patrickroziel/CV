@@ -20,6 +20,8 @@ delete env.SANDBOX_READER_KEY;
 delete process.env.SANDBOX_READER_KEY;
 env.NODE_OPTIONS=((env.NODE_OPTIONS||"")+" --require="+process.cwd()+"/scripts/no-vercel.cjs").trim();
 execFileSync("node",["--import","tsx","scripts/check-modular.ts",".shadow/public.json",".shadow/files.json"],{env,stdio:"inherit"});
+execFileSync("node",["--import","tsx","scripts/check-lifecycle.ts"],{env,stdio:"inherit"});
+execFileSync("npm",["run","test:editorial"],{env,stdio:"inherit"});
 if(config.vars.MEDIA_STAGE==="vault")execFileSync("node",["scripts/verify-vault.mjs"],{env,stdio:"inherit"});
 const {entries,objects}=JSON.parse(await readFile(".shadow/files.json","utf8"));
 const all=new Map(objects);
@@ -97,3 +99,10 @@ try {
   await writeFile(out+"/robots.txt","User-agent: *\nDisallow: /\n");
   await writeFile(out+"/_headers","/*\n  X-Robots-Tag: noindex, nofollow\n");
 } finally {child.kill()}
+
+if(config.vars.TEST_OUTAGE==="1"){
+ try{
+   execFileSync("node",["node_modules/playwright/cli.js","install","chromium","--only-shell"],{stdio:"inherit",timeout:90000});
+   execFileSync("node",["scripts/check-outage.mjs"],{stdio:"inherit",timeout:120000});
+ }catch{console.error("OUTAGE incomplete, prevent cutover")}
+}

@@ -17,6 +17,17 @@ export async function publishShadow(store:Store,data:PortfolioData,revision:numb
   const normalized=JSON.parse(JSON.stringify(data));
   const parts=modules(normalized);
   if(!isDeepStrictEqual(restore(parts),normalized))throw Error("Shadow parity failure");
+  // Encrypted dependency map only. Never grant access solely on this index.
+  const refs=new Map<string,Set<string>>();
+  for(const [name,json] of parts){
+    if(name==="order"||name.endsWith("/index")||(name.startsWith("lights/")&&name!=="lights/own"))continue;
+    for(const [path] of json.matchAll(/\/api\/editorial\/assets\/[0-9a-f-]{36}\/[\w.-]{1,160}/g)){
+      const users=refs.get(path)??new Set<string>();
+      users.add(name);
+      refs.set(path,users);
+    }
+  }
+  parts.set("media/dependencies",JSON.stringify(Object.fromEntries([...refs].sort(([a],[b])=>a.localeCompare(b)).map(([path,users])=>[path,[...users].sort()]))));
   const entries:Record<string,string>={};
   const pending=new Map<string,string>();
   const changed:string[]=[];

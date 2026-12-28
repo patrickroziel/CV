@@ -109,7 +109,7 @@ export async function writeJsonBlob(name: string, value: unknown, condition?: { 
     try {
       const {after}=await import("next/server");
       after(async()=>{
-        try {
+        for(let attempt=0;attempt<3;attempt++)try {
           const {publishShadow}=await import("./shadow-publish");
           const {publicPortfolio}=await import("./portfolio-db");
           const latest=await readJsonBlob<import("./portfolio-db").StoredContent>("portfolio");
@@ -125,10 +125,15 @@ export async function writeJsonBlob(name: string, value: unknown, condition?: { 
                 if(JSON.stringify(existing)!==JSON.stringify(content))throw e;
               }
             },
-            activate:(manifest,etag)=>writeJsonBlob(root+"current",manifest,{etag})
+            activate:async(manifest,etag)=>{
+              const source=await readJsonBlob<import("./portfolio-db").StoredContent>("portfolio");
+              if(source?.revision!==manifest.revision)throw new BlobConflictError();
+              await writeJsonBlob(root+"current",manifest,{etag});
+            }
           },publicPortfolio(latest.data),latest.revision);
           console.info("shadow-v2",latest.revision,changed.length);
-        } catch {console.error("shadow-v2: staged projection needs retry")}
+          return;
+        } catch {if(attempt===2)console.error("shadow-v2: staged projection needs retry")}
       });
     } catch {console.error("shadow-v2: scheduling failed")}
   }
