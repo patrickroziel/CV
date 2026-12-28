@@ -1,27 +1,18 @@
-import binary from '/tmp/qa/node_modules/@sparticuz/chromium/build/index.js';
-import {chromium} from 'playwright';
-import {spawn} from 'node:child_process';
-const origin='https://patrickroziel-lz7739smu-patrick-roziel.vercel.app';
-const headers={'x-vercel-trusted-oidc-idp-token':process.env.VERCEL_OIDC_TOKEN};
-const server={kill(){}};
-let browser;
-try {
- await new Promise(r=>setTimeout(r,3000));
- process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs20.x';const binaryPath=await binary.executablePath();browser=await chromium.launch({executablePath:binaryPath,env:{...process.env,LD_LIBRARY_PATH:'/tmp/al2023/lib:/tmp/al2/lib:'+process.env.LD_LIBRARY_PATH},args:[...binary.args,'--no-sandbox','--disable-dev-shm-usage']});
- for(const width of [390,820,1440]){
-  const page=await browser.newPage({viewport:{width,height:900}});
-
-  await page.route('**/*',r=>r.request().url().startsWith(origin+'/')&&['GET','HEAD'].includes(r.request().method())&&!['image','media'].includes(r.request().resourceType())?fetch(r.request().url(),{headers,redirect:'manual'}).then(async response=>r.fulfill({status:response.status,contentType:response.headers.get('content-type')||'text/plain',body:Buffer.from(await response.arrayBuffer())})):r.abort());
-  for(const path of ['/notes/chapter-7-what-sets-us-in-motion','/pl/notes/epilog-a-co-jesli-nie-do-nas-nalezy-zrozumienie-wszystkiego','/fr/work/projets/showreel-2024']){
-   const raw=await fetch(origin+path,{headers,redirect:'manual'});
-   console.log('RAW',path,raw.status);
-   if(raw.status!==200)throw Error('HTTP '+raw.status);
-   const res=await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:20000}).catch(()=>null);
-   if(!res)throw Error('Missing page');
-   await page.waitForTimeout(500);
-   const result=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.lang,document.title,document.querySelector('link[rel=canonical]')?.href]);
-   console.log('VIEWPORT',width,res.status(),JSON.stringify(result));
-  }
-  if(width===1440)await page.close();
+const routes=[["/projets","/work/projects"],["/fr/projets","/fr/work/projets"],["/plan-du-site","/sitemap"],["/scope/collections/france-desillusion","/scope/collections/france-the-land-of-disillusionment"],["/fr/scope/collections/france-desillusion","/fr/scope/collections/la-france-pays-de-la-desillusion"],["/scope/collections/discours-influence","/scope/collections/discourse-influence-how-opinions-are-shaped"],["/fr/scope/collections/discours-influence","/fr/scope/collections/discours-influence-la-fabrique-de-lopinion"],["/scope/collections/servant","/scope/collections/servant-anatomy-of-a-family"],["/fr/scope/collections/servant","/fr/scope/collections/servant-anatomie-dune-famille"],["/pl/notes/rozdzial-1","/pl/notes/rozdzial-1-z-czym-zaczynamy-zycie"],["/pl/notes/rozdzial-0","/pl/notes/rozdzial-0-co-nas-ksztaltuje-zanim-jeszcze-przyjdziemy-na-swiat"],["/pl/notes/prolog","/pl/notes/prolog-co-sprawia-ze-jestesmy-tym-kim-jestesmy"],["/notes/preface-thinking-too-much-adapting-searching-for-peace","/notes/preface-why-do-we-try-to-understand-everything"],["/fr/notes/preface-penser-trop-sadapter-chercher-le-calme","/fr/notes/preface-pourquoi-cherchons-nous-a-tout-comprendre"],["/pl/notes/przedmowa","/pl/notes/przedmowa-dlaczego-probujemy-wszystko-zrozumiec"],["/pl/notes/rozdzial-2","/pl/notes/rozdzial-2-skad-wiedziec-to-czego-sie-jeszcze-nie-wie"],["/pl/notes/rozdzial-3","/pl/notes/rozdzial-3-co-robimy-z-bogactwem-ktore-otrzymujemy"],["/pl/notes/rozdzial-4","/pl/notes/rozdzial-4-jak-stac-sie-panem-wlasnego-zycia"],["/pl/notes/rozdzial-5","/pl/notes/rozdzial-5-czy-instytucje-przestrzegaja-wartosci-ktorych-nas-ucza"],["/pl/notes/rozdzial-6","/pl/notes/rozdzial-6-od-kiedy-naprawde-jestesmy-we-dwoje"],["/notes/chapitre-7-quest-ce-qui-nous-met-en-mouvement","/notes/chapter-7-what-sets-us-in-motion"],["/pl/notes/rozdzial-7","/pl/notes/rozdzial-7-co-wprawia-nas-w-ruch"],["/notes/epilogue-et-si-ce-netait-pas-a-nous-de-tout-comprendre","/notes/epilogue-what-if-it-wasnt-up-to-us-to-understand-everything"],["/pl/notes/epilog","/pl/notes/epilog-a-co-jesli-nie-do-nas-nalezy-zrozumienie-wszystkiego"],["/projets/proj-showreel","/work/projects/showreel-2024"],["/fr/projets/proj-showreel","/fr/work/projets/showreel-2024"],["/projets/proj-motion","/work/projects/motion-brand-package"],["/fr/projets/proj-motion","/fr/work/projets/motion-brand-package"],["/projets/proj-social","/work/projects/influencer-social-cuts"],["/fr/projets/proj-social","/fr/work/projets/social-cuts-influenceurs"],["/projets/proj-corporate","/work/projects/corporate-capture-interviews"],["/fr/projets/proj-corporate","/fr/work/projets/captation-interview-corporate"]];
+const videos=["https://media.patrickroziel.com/patrick-roziel/social/46b85e89a60eadc2fb60e339851158dfbb9327e1cb11c4966c52e55ca73d7650.mp4","https://media.patrickroziel.com/patrick-roziel/social/39c8f1159d2dd4b8119c6c8c970e59c20984376b568ce21a776a6056732dc59a.mp4"];
+for(const url of videos){
+ for(const method of ['HEAD','GET']){
+ try{
+ const res=await fetch(url,{method,headers:method==='GET'?{Range:'bytes=0-1'}:{},signal:AbortSignal.timeout(8000)});
+ console.log('VIDEO',videos.indexOf(url),method,res.status,res.headers.get('content-type'));
+ await res.body?.cancel();
+ }catch(e){console.log('VIDEO',e.cause?.code||e.name)}
  }
-} finally {await browser?.close();server.kill();}
+}
+for(let i=0;i<routes.length;i+=4)await Promise.all(routes.slice(i,i+4).map(async ([a,b])=>{
+ const test='?share=1&card=0123456789abcdef';
+ const r=await fetch('https://patrickroziel.com'+a+test,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+ const u=new URL(r.headers.get('location')||'/', 'https://patrickroziel.com');
+ console.log('MIGRATION',a,r.status,u.pathname===b,u.search===test);
+ await r.body?.cancel();
+}));
