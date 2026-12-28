@@ -41,8 +41,12 @@ export default async function RootLayout({
 }>) {
   const { locale, language, path } = await editionRequest();
   const {data,pending} = await editionBundle(locale);
-  if (pending) queueEnglish();
+  if (pending && process.env.MODULAR_RENDER!=="sandbox-v2") queueEnglish();
   const initialData = navigationData(data);
+  if(process.env.MODULAR_RENDER==="sandbox-v2" && /^\/(?:fr\/|en\/)?lights\/?$/.test(path)){
+    initialData.lightNotes=[];
+    initialData.socialPosts=initialData.socialPosts.map(post=>({...post,inlineMedia:[],description:""}));
+  }
   const revisions = (language==="en-US" || language==="fr") ? await cardRevisions(path,locale) : {};
   return (
     <html lang={path.startsWith("/pl/notes/")?"pl":locale} className="dark" data-universe={universeFromPath(path)}>

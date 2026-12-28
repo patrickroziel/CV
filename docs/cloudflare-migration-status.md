@@ -1,3 +1,7 @@
+## Build isolated Next pages and stream paginated Lights from R2
+
+R2 staging, modular-v1, 217/217 objets écrits puis relus octet pour octet et manifeste immuable conservé. Aucun remplacement de current v1. Worker patrickroziel-dynamic-sandbox, liaison SHADOW vers patrickroziel-staging-content uniquement. Déclencheur cfccbea0-6c2b-40fb-81be-307ee2d341bf sur wrangler.dynamic.jsonc exclusivement. Test du rendu Next au build, assets publics et API paginée. Aucune opération éditoriale activée sur cette préproduction.
+
 ## Projection v2 et parité du sélecteur Lights
 
 Le JSON public de référence a été reconstitué à l'identique sur 101 publications. 342 modules logiques, 332 contenus distincts. Comparaison exacte des 118 cartes sur quatre configurations linguistiques. Les 55 références de la v1 ne sont plus utilisées pour ce test. Validation en Node local avec imports TS adaptés. Pas encore de bascule.

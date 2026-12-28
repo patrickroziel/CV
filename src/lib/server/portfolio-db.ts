@@ -60,6 +60,11 @@ export function invalidatePublicPortfolio() {
 }
 
 async function loadPublicSnapshot(): Promise<Snapshot> {
+    if(process.env.MODULAR_RENDER==="sandbox-v2" && process.env.VERCEL_ENV==="preview"){
+      const {readFile}=await import("node:fs/promises");
+      const data=JSON.parse(await readFile(process.cwd()+"/.shadow/public.json","utf8")) as PortfolioData;
+      return {data:publicPortfolio(data),revision:0,savedAt:0,writeSeq:0};
+    }
     const preview = process.env.VERCEL_ENV === "preview";
     const isolated = process.env.R2_STORE_PREFIX?.startsWith("patrick-roziel/sandbox/");
     // Ordinary previews have no reason to decrypt or write the production store.

@@ -411,7 +411,8 @@ function LightComposer() {
   );
 }
 
-export function LightsFeed({focusId}:{focusId?:string}={}) {
+type LightPage = {lang:string; first:LightCard[]; total:number; counts:Record<string,number>; pageSize:number; revision:string};
+export function LightsFeed({focusId,projection}:{focusId?:string;projection?:LightPage}={}) {
   const language=useEditionLanguage();
   const ui = useEditionCopy();
   const { data, l, editMode, removeLightNote, updateLightNote, updateSocialPost } = usePortfolio();
@@ -419,8 +420,37 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [embedId, setEmbedId] = useState<string | null>(null);
   const [embedNote, setEmbedNote] = useState("");
+  const [extra,setExtra]=useState<LightCard[]>([]);
+  const [failed,setFailed]=useState(false);
+  const marker=useRef<HTMLDivElement>(null);
+  const projected=projection && !editMode && !focusId && !failed ? projection : undefined;
+  const loaded=(projected?.first.length??0)+extra.length;
+  const more=!!projected && loaded<projected.total;
+  useEffect(()=>{
+    if(!projected || !more || !marker.current)return;
+    const controller=new AbortController();
+    const page=loaded/projected.pageSize;
+    let started=false;
+    async function next(view:LightPage){
+      if(started)return;
+      started=true;
+      try{
+        const res=await fetch("/api/modules/lights/"+view.lang+"/"+page,{signal:controller.signal});
+        if(!res.ok || res.headers.get("X-Shadow-Revision")!==view.revision)throw Error("Stale projection");
+        const rows=await res.json() as LightCard[];
+        if(!Array.isArray(rows)||rows.length!==Math.min(view.pageSize,view.total-loaded))throw Error("Incomplete page");
+        if(!controller.signal.aborted)setExtra(prev=>prev.concat(rows));
+      }catch{if(!controller.signal.aborted)setFailed(true)}
+    }
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))void next(projected);
+    },{rootMargin:"800px"});
+    observer.observe(marker.current);
+    if(filter!=="all")void next(projected);
+    return ()=>{observer.disconnect();controller.abort()};
+  },[projected,loaded,more,filter]);
   const items = useMemo(
-    () => collectLightCards({
+    () => projected ? projected.first.concat(extra) : projection && failed && !editMode ? projection.first.concat(extra) : collectLightCards({
       posts: data.socialPosts ?? [],
       projects: data.projects ?? [],
       notes: data.lightNotes ?? [],
@@ -429,7 +459,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
       titleOf: (value, fallback) => (value ? l(value).trim() : "") || fallback,
       includeHidden: editMode,
     }),
-    [data.socialPosts, data.projects, data.lightNotes, data.mainShowreel, data.featureVideos, l, editMode],
+    [projection,projected,extra,failed,data.socialPosts, data.projects, data.lightNotes, data.mainShowreel, data.featureVideos, l, editMode],
   );
   const visible = filter === "all" ? items : items.filter((item) => item.kind === filter);
   const articles = (data.socialPosts ?? []).filter((post) => post.visible !== false);
@@ -463,7 +493,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
           <nav aria-label={ui("Filtres")} className="space-y-0.5">
             {FILTERS.map((entry) => {
               const active = filter === entry.id;
-              const total = entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
+              const total = projected ? (entry.id==="all"?projected.total:projected.counts[entry.id]??0) : entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
               return (
                 <button
                   key={entry.id}
@@ -484,7 +514,7 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
         <nav aria-label={ui("Filtres")} className="section-menu-bar mt-3 md:hidden">
           {FILTERS.map((entry) => {
             const active = filter === entry.id;
-            const total = entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
+            const total = projected ? (entry.id==="all"?projected.total:projected.counts[entry.id]??0) : entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
             const Icon = FILTER_ICONS[entry.id];
             return (
               <button
@@ -594,6 +624,8 @@ export function LightsFeed({focusId}:{focusId?:string}={}) {
           })}
         </ol>
       )}
+      {more && <div ref={marker} aria-busy="true" />}
+      {failed && <button type="button" onClick={()=>setFailed(false)}>{ui("Réessayer")}</button>}
       {embedNote && <p className="mt-4 text-sm text-cyan-100">{ui(embedNote)}</p>}
       {embedding && (
         <div className="fixed inset-0 z-40 flex items-end bg-black/70 p-3 sm:items-center sm:justify-center">
