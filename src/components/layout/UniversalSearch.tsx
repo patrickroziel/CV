@@ -16,6 +16,7 @@ const universes = {
 const filters: SearchFilter[] = ["all", "notes", "air", "work", "lights"];
 
 export function UniversalSearch() {
+  const searchWorker=useRef<Worker|null>(null);
   const language = useEditionLanguage();
   const fr = language === "fr";
   const [open, setOpen] = useState(false);
@@ -25,6 +26,7 @@ export function UniversalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLUListElement>(null);
   const key = JSON.stringify([query.trim(), filter, language]);
+  useEffect(()=>{if(!open)return;return ()=>{searchWorker.current?.terminate();searchWorker.current=null}},[open]);
   const ready = query.trim().length >= 2;
   const waiting = ready && state.key !== key;
   const results = !waiting && ready ? state.results : [];
@@ -33,6 +35,17 @@ export function UniversalSearch() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
+        if(process.env.NEXT_PUBLIC_MODULAR_SEARCH==="sandbox-v2"){
+          const worker=searchWorker.current??=new Worker("/search-worker.js",{type:"module"});
+          worker.onmessage=({data})=>{
+            if(data.key===key && !controller.signal.aborted)setState(data);
+          };
+          worker.onerror=()=>{
+            if(!controller.signal.aborted)setState({key,results:[],error:true,partial:false});
+          };
+          worker.postMessage({key,query:query.trim(),filter,language});
+          return;
+        }
         const params = new URLSearchParams({ q: query.trim(), universe: filter, lang: language });
         const response = await fetch("/api/search?" + params, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error("search");

@@ -26,6 +26,9 @@ export async function GET(request: Request) {
     // Never use the administrative snapshot or the user's session.
     const data = publicPortfolio(await editionData(locale));
     let index = buildPublicSearchIndex(data, locale);
+    if(process.env.MODULAR_RENDER==="sandbox-v2" && process.env.VERCEL_ENV==="preview" && request.headers.get("x-shadow-index")==="1"){
+      return NextResponse.json(index,{headers});
+    }
     const partial = language !== "fr" && language !== "en-US";
     if (partial) {
       // Only look up cached translations of public fields. No translation API calls or writes.

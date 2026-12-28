@@ -1,3 +1,7 @@
+## Build public search indexes and batch Lights reaction reads
+
+Build 28074312, version 5789f845, 297 pages et quatre ressources de fond, aucune récupération de page de secours. Test Chrome 390/768/1440 px, zéro débordement. Témoin 815336 octets HTML décodés, 115 cartes, contre 399415 octets et 24 au départ puis 118 sur la vue modulaire. Requêtes 60/60/57 contre 42/42/40. Durée en ms 3434/1628/1489 contre 1472/1762/1958, un passage par largeur, cache partagé. Les 3 cartes supplémentaires résultent du parcours du contenu complet avant réduction pour la navigation. Compteurs et commentaires réels non raccordés. Regroupement local testé avec 140 demandes, 121 identifiants distincts, 3 lots. Recherche déportée dans un Worker navigateur à la demande en préproduction uniquement.
+
 ## Bundle local backgrounds and test paginated Lights against the original feed
 
 Contrôle navigateur sur abe6e9ef. Filtres 47 vidéos et navigation FR EN PL, 297 pages. Correction des fonds locaux manquants et du routage des cartes Lights. Comparaison avec témoin de même compilation via /measure-lights.

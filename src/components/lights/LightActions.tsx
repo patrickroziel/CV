@@ -3,7 +3,7 @@ import { useEditionCopy } from "@/components/i18n/useEditionCopy";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Heart, MessageCircle } from "lucide-react";
-import { ShareButton } from "@/components/medias/PostActions";
+import { ShareButton, loadLike } from "@/components/medias/PostActions";
 
 type LikeState = { available?: boolean; count?: number; liked?: boolean };
 type PublicComment = { id: string; name: string; body: string; createdAt: string };
@@ -48,8 +48,7 @@ export function LightActions({
   useEffect(() => {
     if (!reactId || !near) return;
     let active = true;
-    fetch(`/api/notes/${encodeURIComponent(reactId)}/likes`, { cache: "no-store" })
-      .then((response) => response.ok ? response.json() as Promise<LikeState> : Promise.reject())
+    loadLike(reactId)
       .then((state) => {
         if (!active) return;
         setEnabled(state.available !== false);

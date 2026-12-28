@@ -13,7 +13,7 @@ type ShareTarget = "x" | "facebook" | "instagram" | "youtube" | "whatsapp" | "li
 const pendingLikes = new Map<string, Array<(state: ResponseState) => void>>();
 let likeFlush: ReturnType<typeof setTimeout> | null = null;
 
-function loadLike(postId: string): Promise<ResponseState> {
+export function loadLike(postId: string): Promise<ResponseState> {
   return new Promise((resolve) => {
     const waiters = pendingLikes.get(postId) ?? [];
     waiters.push(resolve);
@@ -30,10 +30,25 @@ function loadLike(postId: string): Promise<ResponseState> {
           for (const waiter of waiters) waiter(state);
         }
       };
-      fetch(`/api/notes/likes?ids=${encodeURIComponent(ids.join(","))}`, { cache: "no-store" })
-        .then((res) => res.ok ? res.json() as Promise<{ posts?: Record<string, ResponseState> }> : Promise.reject())
-        .then((body) => finish(body.posts ?? {}))
-        .catch(() => finish({}));
+      // Keep requests within the server limit and a conservative URL length.
+      const chunks:string[][]=[];
+      let size=0;
+      for(const id of ids){
+        const len=encodeURIComponent(id).length+3;
+        if(!chunks.length || size+len>1800 || chunks[chunks.length-1].length>=60){
+          chunks.push([]);size=0;
+        }
+        chunks[chunks.length-1].push(id);
+        size+=len;
+      }
+      void Promise.all(chunks.map(async group=>{
+        try{
+          const res=await fetch("/api/notes/likes?ids="+encodeURIComponent(group.join(",")),{cache:"no-store"});
+          if(!res.ok)return {};
+          const body=await res.json() as {posts?:Record<string,ResponseState>};
+          return body.posts??{};
+        }catch{return {}}
+      })).then(groups=>finish(Object.assign(Object.create(null),...groups)));
     }, 40);
   });
 }

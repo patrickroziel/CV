@@ -8,7 +8,7 @@ const config=JSON.parse(await readFile("wrangler.dynamic.jsonc","utf8"));
 assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
-const env={...process.env,VERCEL_ENV:"preview",MODULAR_RENDER:"sandbox-v2",NEXT_TELEMETRY_DISABLED:"1"};
+const env={...process.env,NEXT_PUBLIC_MODULAR_SEARCH:"sandbox-v2",VERCEL_ENV:"preview",MODULAR_RENDER:"sandbox-v2",NEXT_TELEMETRY_DISABLED:"1"};
 const origin="https://patrickroziel.com";
 const out=".dynamic-pages";
 await mkdir(out);
@@ -40,6 +40,16 @@ try {
   const routes=new Set([...xml.matchAll(/https:\/\/patrickroziel\.com(\/[^"<]*)/g)].map(m=>m[1]).filter(x=>/^\/(?:(?:fr|en|pl|es)(?:\/|$))?(?:(?:notes|scope|air|work|lights)(?:\/[a-zA-Z0-9_%.-]+)*)?$/.test(x)&&!x.includes("..")));
   console.log("Public routes",routes.size);
   assert.ok(routes.size>=297&&routes.size<700);
+  const {stripTypeScriptTypes}=await import("node:module");
+  const rank=stripTypeScriptTypes(await readFile("src/lib/search-rank.ts","utf8"));
+  await writeFile(out+"/search-worker.js",rank+"\n"+await readFile("scripts/search-worker.js","utf8"));
+  for(const lang of ["fr","en"]){
+    const search=await fetch(local+"/api/search?q=test&lang="+(lang==="en"?"en-US":"fr"),{headers:{"x-shadow-index":"1"}});
+    const rows=await search.json();
+    assert.ok(Array.isArray(rows)&&rows.length>50,"empty search index");
+    await writeFile(out+"/search-"+lang+".json",JSON.stringify(rows));
+    console.log("Search public",lang,rows.length);
+  }
   const queue=[...routes];
   const control=await fetch(local+"/fr/lights",{headers:{"x-shadow-control":"1"}});
   assert.equal(control.status,200);
