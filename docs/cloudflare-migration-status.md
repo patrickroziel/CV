@@ -1,3 +1,7 @@
+## Stage incremental encrypted projections after conditional editorial saves
+
+Projection R2 v2 vérifiée sur 332 objets distincts, lecture identique et manifeste daté par empreinte. API Lights limitée à 24 chemins via lights-current. La publication expérimentale est distincte et désactivée. Le hook partagé par Editorial et le back-office exige MODULAR_SHADOW=encrypted-v2, CLOUDFLARE_MIGRATION=1, stockage privé patrickroziel-staging-content, R2_STORE_PREFIX=patrick-roziel/sandbox/editorial-shadow-v2 et clé de test. Aucune clé créée. Test local de mise à jour isolée FR, retrait, panne et révision périmée réussi. Aucun branchement entre ce bac éditorial et le site public. Le délai auto-save reste à 200 ms, sérialisation différée.
+
 ## Build isolated Next pages and stream paginated Lights from R2
 
 R2 staging, modular-v1, 217/217 objets écrits puis relus octet pour octet et manifeste immuable conservé. Aucun remplacement de current v1. Worker patrickroziel-dynamic-sandbox, liaison SHADOW vers patrickroziel-staging-content uniquement. Déclencheur cfccbea0-6c2b-40fb-81be-307ee2d341bf sur wrangler.dynamic.jsonc exclusivement. Test du rendu Next au build, assets publics et API paginée. Aucune opération éditoriale activée sur cette préproduction.

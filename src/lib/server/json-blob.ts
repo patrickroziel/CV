@@ -100,4 +100,36 @@ export async function writeJsonBlob(name: string, value: unknown, condition?: { 
     if (status === 412 || status === 409) throw new BlobConflictError();
     throw error;
   }
+
+  if(name==="portfolio" && process.env.MODULAR_SHADOW==="encrypted-v2" &&
+     process.env.CLOUDFLARE_MIGRATION==="1" && config.bucket==="patrickroziel-staging-content" &&
+     process.env.R2_STORE_PREFIX==="patrick-roziel/sandbox/editorial-shadow-v2" &&
+     process.env.EDITORIAL_CRYPTO_KEY){
+    // Isolate failures after the canonical conditional commit. Never retry that commit.
+    try {
+      const {after}=await import("next/server");
+      after(async()=>{
+        try {
+          const {publishShadow}=await import("./shadow-publish");
+          const {publicPortfolio}=await import("./portfolio-db");
+          const latest=await readJsonBlob<import("./portfolio-db").StoredContent>("portfolio");
+          if(!latest)return;
+          const root="editorial-shadow-v2-";
+          const changed=await publishShadow({
+            current:()=>readJsonBlobVersioned(root+"current"),
+            create:async(id,content)=>{
+              try {await writeJsonBlob(root+id,content,{etag:null})}
+              catch(e){
+                if(!(e instanceof BlobConflictError))throw e;
+                const existing=await readJsonBlob(root+id);
+                if(JSON.stringify(existing)!==JSON.stringify(content))throw e;
+              }
+            },
+            activate:(manifest,etag)=>writeJsonBlob(root+"current",manifest,{etag})
+          },publicPortfolio(latest.data),latest.revision);
+          console.info("shadow-v2",latest.revision,changed.length);
+        } catch {console.error("shadow-v2: staged projection needs retry")}
+      });
+    } catch {console.error("shadow-v2: scheduling failed")}
+  }
 }

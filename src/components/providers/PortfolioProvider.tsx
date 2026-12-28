@@ -315,9 +315,11 @@ export function PortfolioProvider({ children, initialData, initialLocale = "fr" 
 
   useEffect(() => {
     if (!isHydrated || !cloudMode || cloudSync.current.blocked) return;
-    const serialized = JSON.stringify(data);
-    if (serialized === cloudSync.current.saved) return;
-    const timer = window.setTimeout(() => enqueueCloudSave(serialized), 200);
+    // Debounce serialization too. Keep pagehide flush, revision and writeSeq checks.
+    const timer = window.setTimeout(() => {
+      const serialized = JSON.stringify(data);
+      if (serialized !== cloudSync.current.saved) enqueueCloudSave(serialized);
+    }, 200);
     return () => window.clearTimeout(timer);
   }, [data, isHydrated, cloudMode, enqueueCloudSave]);
 
