@@ -100,9 +100,10 @@ try {
   await writeFile(out+"/_headers","/*\n  X-Robots-Tag: noindex, nofollow\n");
 } finally {child.kill()}
 
-if(config.vars.TEST_OUTAGE==="1"){
+if(config.vars.TEST_OUTAGE==="portable"){
  try{
-   execFileSync("node",["node_modules/playwright/cli.js","install","chromium","--only-shell"],{stdio:"inherit",timeout:90000});
-   execFileSync("node",["scripts/check-outage.mjs"],{stdio:"inherit",timeout:120000});
+   const minimal={PATH:process.env.PATH,HOME:process.env.HOME,CI:"1"};
+   execFileSync("npm",["install","--prefix",".shadow/browser","--ignore-scripts","--no-audit","--no-fund","@sparticuz/chromium@138.0.2"],{env:minimal,stdio:"inherit",timeout:90000});
+   execFileSync("node",["scripts/check-outage.mjs"],{env:{...minimal,AWS_EXECUTION_ENV:"AWS_Lambda_nodejs22.x"},stdio:"inherit",timeout:120000});
  }catch{console.error("OUTAGE incomplete, prevent cutover")}
 }

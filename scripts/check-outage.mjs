@@ -1,6 +1,10 @@
 import {chromium} from "playwright";
 const base="https://patrickroziel-dynamic-sandbox.patrickroziel.workers.dev";
-const browser=await chromium.launch({headless:true});
+import {createRequire} from "node:module";
+const require=createRequire(process.cwd()+"/.shadow/browser/package.json");
+const pack=require("@sparticuz/chromium");
+const binary=pack.default??pack;
+const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(a=>a!=="--single-process"),headless:true});
 try{
  for(const width of [390,768,1440]){
    const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:"block"});
@@ -16,7 +20,7 @@ try{
    });
    for(const path of ["/fr/notes","/scope","/work","/fr/lights"]){
      const r=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:25000});
-     await page.waitForTimeout(1400);
+     await page.waitForTimeout(2000);
      const state=await page.evaluate(()=>[document.body.innerText.length,document.documentElement.scrollWidth-innerWidth,Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.getBoundingClientRect().top<innerHeight).length]);
      console.log("OUTAGE",width,path,r?.status(),...state,blocked,errors,images);
    }
