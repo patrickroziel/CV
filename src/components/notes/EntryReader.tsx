@@ -51,6 +51,8 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
     [...translated.matchAll(/\[\[NOTE:([^\]]+)\]\]/g)].every(m=>post.explanatoryNotes?.[target]?.some(n=>n.id===m[1])) &&
     [...translated.matchAll(/\[\[MEDIA:([^\]]+)\]\]/g)].every(m=>post.inlineMedia?.some(n=>n.id===m[1])));
   const display = (value: SocialPost["title"]) => editorial && target ? field(value,target) || l(value) : l(value);
+  const state = post as SocialPost & { editionState?: string; nativeEnglish?: boolean };
+  const fallback = !editMode && language === "en-US" && state.editionState === "pending" && !state.nativeEnglish ? "en" : undefined;
   const protect = editorial ? "no" as const : undefined;
   const title = display(post.title).trim() || (editMode ? "Brouillon" : "");
   const category = coercePostCategory(post);
@@ -71,10 +73,10 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
       </div>
       <div className="min-w-0 px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7 md:px-10 md:pb-10">
         <p className="text-[11px] tracking-[0.04em] text-cyan-100/55">{ui(category)} · {ui(formatDate(post.date,language))}{ui(teaser ? ` · ${TEASER_LABEL}` : "")}</p>
-        <h1 translate={protect} id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
-        {post.subtitle && <p translate={protect} className="entry-subtitle break-words">{display(post.subtitle)}</p>}
+        <h1 translate={protect} data-auto-article={fallback} id={`note-title-${post.id}`} className="entry-title mt-4 break-words">{ui(title)}</h1>
+        {post.subtitle && <p translate={protect} data-auto-article={fallback} className="entry-subtitle break-words">{display(post.subtitle)}</p>}
         {!teaser && <ReadingTitle tone="notes" parts={article.parts} anchorId={`note-title-${post.id}`} title={ui(title)} subtitle={post.subtitle ? display(post.subtitle) : ""} />}
-        <div translate={protect} id={bodyId} className="mt-6 min-w-0 space-y-6">
+        <div translate={protect} data-auto-article={fallback} id={bodyId} className="mt-6 min-w-0 space-y-6">
         {teaser ? <p className="text-sm leading-7 text-zinc-400">{ui(TEASER_PUBLIC_LINE)}</p> : <>
         <ArticlePartNav parts={article.parts} tone="notes" />
         <FeaturedMedia media={featured} title={ui(title)} />
@@ -90,7 +92,7 @@ export function EntryReader({ polishAvailable = false, id, initialPost = null, s
         </div>
       </div>
     </article>
-    {!teaser && <div className="contents" translate={protect}><ExplanatoryNotes post={post} body={display(post.description)} /></div>}
+    {!teaser && <div className="contents" translate={protect} data-auto-article={fallback}><ExplanatoryNotes post={post} body={display(post.description)} /></div>}
     </div>
     <PostPager postId={post.id} universe="notes" seedPosts={seedPosts} placement="desktop" />
     <NotesBottomNav post={post} seedPosts={seedPosts} />
