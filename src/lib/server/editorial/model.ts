@@ -102,7 +102,11 @@ export function seoInfo(post:SocialPost){
     }
     if(route?.pl)urls.pl=editorialBase()+"/pl/notes/"+route.pl;
   }
-  return {urls,seo:{...post.seo,slugEn:route?.en??post.seo?.slugEn,slugFr:route?.fr??post.seo?.slugFr,slugPl:route?.pl??post.seo?.slugPl,aliases:route?.aliases??post.seo?.aliases}};
+  return {urls,seo:{...post.seo,
+    modeEn:post.seo?.modeEn??(typeof post.title==="object"&&post.title.en?"auto":"provisional"),
+    modeFr:post.seo?.modeFr??(typeof post.title==="string"||post.title.fr?"auto":"provisional"),
+    modePl:post.seo?.modePl??(route?.pl?"auto":undefined),
+    slugEn:route?.en??post.seo?.slugEn,slugFr:route?.fr??post.seo?.slugFr,slugPl:route?.pl??post.seo?.slugPl,aliases:route?.aliases??post.seo?.aliases}};
 }
 export const pathOf = (post: SocialPost, locale: "en" | "fr" = "en") => languageUrl(`/${post.universe === "air" ? "scope" : "notes"}/${post.id}`,locale,articleRoutes([post]));
 const values = (v: Translatable | undefined): string[] => typeof v === "string" ? [v] : Object.values(v ?? {});

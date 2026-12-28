@@ -57,7 +57,7 @@ function isAutomatedVisitor() {
 }
 
 function publishLanguage(code: string) {
-  document.documentElement.lang = documentLanguage(code);
+  document.documentElement.lang = window.location.pathname.startsWith("/pl/notes/") ? "pl" : documentLanguage(code);
   document.documentElement.dataset.translationLanguage = code;
 }
 

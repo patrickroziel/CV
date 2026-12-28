@@ -1,6 +1,6 @@
 "use client";
 import type { ArticleSeo } from "@/lib/seo-article-routes";
-import { legacyArticleRoutes, suggestedArticleSlug } from "@/lib/seo-article-routes";
+import { articleRoutes, legacyArticleRoutes, suggestedArticleSlug } from "@/lib/seo-article-routes";
 import type { SocialPost } from "@/lib/types";
 import { getL } from "@/lib/i18n-content";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 export function ArticleSeoFields({id,universe,category,title,subtitle,value,onChange}:{id?:string;universe:"notes"|"air";category?:string;title:SocialPost["title"];subtitle?:SocialPost["subtitle"];value?:ArticleSeo;onChange:(value:ArticleSeo)=>void}){
   const section=universe==="air"?"scope":"notes",historic=id?legacyArticleRoutes[id]:undefined;
+  const resolved=id&&value?articleRoutes([{id,universe,category:category as SocialPost["category"],title,subtitle,visible:true,seo:value}])[id]:historic;
   const update=(key:keyof ArticleSeo,next:string)=>onChange({...value,[key]:next});
   return <details className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
     <summary className="cursor-pointer text-sm font-medium text-cyan-100">Référencement naturel (SEO)</summary>
@@ -18,14 +19,15 @@ export function ArticleSeoFields({id,universe,category,title,subtitle,value,onCh
         const slugKey=("slug"+suffix) as "slugPl"|"slugFr"|"slugEn",titleKey=("title"+suffix) as "titlePl"|"titleFr"|"titleEn",descKey=("description"+suffix) as "descriptionPl"|"descriptionFr"|"descriptionEn";
         const generated=suggestedArticleSlug({title,subtitle,category:category as SocialPost["category"]},locale);
         const suggested=value?.[slugKey]===""?generated:historic?.[locale]||generated;
-        const slug=value?.[slugKey]||suggested;
+        const current=value?.[slugKey]===""?"":resolved?.[locale]??value?.[slugKey]??"";
+        const slug=current||suggested;
         const label=locale==="pl"?(typeof title==="object"?title.pl:"")||"Rozdział":getL(title,locale);
-        const mode=value?.[(`mode${suffix}`) as "modeEn"|"modeFr"|"modePl"];
+        const mode=value?.[(`mode${suffix}`) as "modeEn"|"modeFr"|"modePl"]??(typeof title==="object"&&!title[locale]&&!historic?.[locale]?"provisional":"auto");
         const history=Array.from(new Set([...(historic?.aliases??[]),...(value?.aliases??[])]));
         return <div key={locale} className="grid min-w-0 gap-2">
           <Label>{locale==="fr"?"Français":locale==="pl"?"Polski":"English"}</Label>
           <Label htmlFor={"seo-slug-"+locale}>Adresse (slug)</Label>
-          <Input id={"seo-slug-"+locale} value={value?.[slugKey]??""} maxLength={90} placeholder={suggested} onChange={e=>update(slugKey,e.target.value)}/>
+          <Input id={"seo-slug-"+locale} value={current} maxLength={90} placeholder={suggested} onChange={e=>update(slugKey,e.target.value)}/>
           <p className="break-all text-xs text-zinc-400">https://patrickroziel.com/{locale==="en"?"":locale+"/"}{section}/{slug}</p>
           <Button type="button" variant="outline" size="sm" onClick={()=>update(slugKey,"")}>Régénérer depuis le titre</Button>
           <p className="text-xs text-zinc-400">{mode==="manual"?"Personnalisé":mode==="provisional"?"Provisoire":"Automatique"}</p>
