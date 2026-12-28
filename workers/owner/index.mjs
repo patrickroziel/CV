@@ -9,7 +9,7 @@ const head={"cache-control":"private, no-store","referrer-policy":"no-referrer",
 const json=(data,status=200,h={})=>Response.json(data,{status,headers:{...head,...h}});
 const cookie=(key,value,age=600)=>({"set-cookie":"__Host-"+key+"="+value+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+age});
 const go=(location,h={})=>new Response(null,{status:303,headers:{...head,location,...h}});
-const html=(text,h={})=>new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patrick Roziel • Édition isolée</title><h1>Édition Cloudflare de test</h1>'+text,{headers:{...head,"content-type":"text/html; charset=utf-8",...h}});
+const html=(text,h={})=>new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patrick Roziel • Édition isolée</title><h1>Édition Cloudflare de test</h1>'+text,{headers:{...head,"content-type":"text/html; charset=utf-8","referrer-policy":"strict-origin",...h}});
 const esc=s=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const ghHeaders={Accept:"application/json","User-Agent":"patrickroziel-owner"};
 async function gh(url,opts){
@@ -20,9 +20,13 @@ async function gh(url,opts){
 async function handle(req,env){
  const url=new URL(req.url),path=url.pathname,q=url.searchParams;
  const get=req.method==="GET",post=req.method==="POST";
+ if(url.origin===base&&get&&["/setup","/setup/","/login/","/index.html"].includes(path))return go("/");
+ if(url.origin===base&&req.method==="HEAD"&&path==="/")return new Response(null,{headers:{...head,"content-type":"text/html; charset=utf-8"}});
  if(url.origin!==base||(!get&&!post))return json({},404);
  const origin=req.headers.get("origin");
- if(origin&&origin!==base&&origin!=="https://chatgpt.com"&&!(get&&origin==="https://github.com"))return json({},403);
+ // Only the public entry page can be opened from an opaque navigation.
+ const entry=get&&path==="/"&&(!req.headers.has("sec-fetch-mode")||req.headers.get("sec-fetch-mode")==="navigate");
+ if(!entry&&origin&&origin!==base&&origin!=="https://chatgpt.com"&&!(get&&origin==="https://github.com"))return json({},403);
  const store={
  async read(k){
    const o=await env.AUTH.get(prefix+k);
@@ -66,12 +70,16 @@ async function handle(req,env){
  if(get&&path==="/"){
    if(await admin())return html('<p>Identité GitHub de patrickroziel vérifiée. Aucune écriture de production.</p><form method="post" action="/logout"><button>Déconnexion</button></form>');
    if(await setup.credentials())return html('<a href="/login">Se connecter avec GitHub</a>');
-   return html('<p>Créer une application GitHub privée réservée à cette préproduction. Aucun droit sur les dépôts.</p><form method="post" action="/setup"><button>Préparer la connexion GitHub</button></form>');
+   const nonce=opaque();
+   return html('<p>Créer une application GitHub privée réservée à cette préproduction. Aucun droit sur les dépôts.</p><form method="post" action="/setup"><input type="hidden" name="nonce" value="'+nonce+'"><button>Préparer la connexion GitHub</button></form>',cookie("form",sha256(nonce)));
  }
  if(post&&path==="/logout"&&origin===base&&await admin()){
    const s=await store.read(sessionKey);await store.write(sessionKey,{expires:0},s.etag);return go("/",cookie("owner","",0));
  }
- if(post&&path==="/setup"&&origin===base){
+ if(post&&path==="/setup"){
+   if(origin!==base||!req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")||Number(req.headers.get("content-length")||0)>512)return need();
+   const nonce=new URLSearchParams(await req.text()).get("nonce")||"";
+   if(!/^[A-Za-z0-9_-]{43}$/.test(nonce)||sha256(nonce)!==read("form"))return need();
    const {manifest,state}=await setup.start();
    manifest.name="Roziel CF "+state.slice(0,8);
    return html('<p>Utilisez le compte patrickroziel. Vérifiez que l’application est privée et sans permission sur les dépôts.</p><form method="post" action="https://github.com/settings/apps/new?state='+state+'"><input type="hidden" name="manifest" value="'+esc(JSON.stringify(manifest))+'"><button>Continuer sur GitHub</button></form>',cookie("setup",sha256(state)));
@@ -123,4 +131,20 @@ async function handle(req,env){
  }
  return need();
 }
-export default {async fetch(r,e){try{return await handle(r,e)}catch(err){return err instanceof EditorialError?json({error:err.code},err.status):json({error:"unavailable"},503)}}};
+export default {
+ async fetch(r,e){
+   let result;
+   try{result=await handle(r,e)}
+   catch(err){result=err instanceof EditorialError?json({error:err.code},err.status):json({error:"unavailable"},503)}
+   const path=new URL(r.url).pathname;
+   if(result.status>=400&&r.method!=="HEAD"&&
+      ((r.headers.get("accept")||"").includes("text/html")||["/","/setup","/login","/logout"].includes(path))&&
+      !EDITORIAL_MCP_PATHS.includes(path)&&!path.startsWith("/.well-known/")&&
+      (!path.startsWith("/api/editorial/oauth/")||path.endsWith("/authorize"))){
+     const label=result.status===403?"Connexion refusée. Vérifiez que vous utilisez Safari avec les cookies activés.":result.status===404?"Adresse de connexion introuvable.":"Connexion indisponible ou expirée.";
+     const page=html("<p>"+label+" (HTTP "+result.status+")</p><p><a href=\"/\">Revenir à la connexion</a></p>");
+     return new Response(page.body,{status:result.status,headers:page.headers});
+   }
+   return result;
+ }
+};

@@ -7,9 +7,20 @@ async function hit(path,status,opts={}){
  return r;
 }
 const post=data=>({method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
-const page=await(await hit("/",200)).text();
+const landing=await hit("/",200);
+assert.equal(landing.headers.get("referrer-policy"),"strict-origin");
+const page=await landing.text();
+await hit("/",200,{headers:{origin:"null"}});
+await hit("/setup",303);
+const miss=await hit("/missing",404,{headers:{accept:"text/html"}});
+assert.match(await miss.text(),/Revenir/);
+for(const origin of ["null","https://invalid.example",base]){
+ const bad=await hit("/setup",403,{method:"POST",headers:{origin,accept:"text/html"},body:new URLSearchParams({nonce:"wrong"})});
+ assert.match(await bad.text(),/Connexion refusée/);
+}
 if(page.includes("/setup")){
- const r=await hit("/setup",200,{method:"POST",headers:{origin:base}});
+ const nonce=page.match(/name="nonce" value="([^"]+)"/)[1];
+ const r=await hit("/setup",200,{method:"POST",headers:{origin:base,cookie:landing.headers.get("set-cookie").split(";")[0]},body:new URLSearchParams({nonce})});
  assert.ok(r.headers.get("set-cookie")?.includes("HttpOnly"));
  assert.match(await r.text(),/github.com\/settings\/apps\/new/);
 }
