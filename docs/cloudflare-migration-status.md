@@ -1,3 +1,7 @@
+## Projection v2 et parité du sélecteur Lights
+
+Le JSON public de référence a été reconstitué à l'identique sur 101 publications. 342 modules logiques, 332 contenus distincts. Comparaison exacte des 118 cartes sur quatre configurations linguistiques. Les 55 références de la v1 ne sont plus utilisées pour ce test. Validation en Node local avec imports TS adaptés. Pas encore de bascule.
+
 # Mission 2 • 28 décembre 2026
 
 **Les commandes de déploiement historiques ci-dessous sont obsolètes.** Secours figé sur patrickroziel-migration, version bbdcb930-1619-49f6-9302-9d94aedff6e9 à 100 %. Déclencheur limité à rescue/static-approved-only et déploiement bloqué par exit 1. Ne pas relancer un ancien build. Sur architecture/modular-shadow-v1, Wrangler migration et le contrôle associé ciblent exclusivement patrickroziel-dynamic-sandbox. Ne jamais utiliser un autre fichier Wrangler pour OpenNext.

@@ -1,3 +1,9 @@
+# Projection v2 en préproduction
+
+scripts/modular-v2.ts utilise collectLightCards et getL du site. La déduplication, les références croisées, les vignettes, l'ordre et les liens suivent ce sélecteur. L'édition garde le flux complet pour les commandes d'intégration dans un article. Les vues publiques peuvent lire lights/{lang}/index et les pages numérotées à partir de zéro. Ne jamais rendre publics common, work, lights/own, meta, les manifestes, les anciennes versions ni un chemin R2 arbitraire.
+
+Exécuter node --import tsx scripts/check-modular.ts /chemin/prive/public.json avec uniquement le champ data déjà filtré de l'API publique. Le second argument facultatif est un fichier privé de transfert temporaire hors dépôt. La comparaison stricte s'arrête si une propriété, un UUID, une traduction, un média ou l'ordre diffère. L'égalité des cartes avec le sélecteur existant ne signifie pas que chaque média du site appartient au fil. Les textes manquants conservent les replis du sélecteur. Les objets sont adressés par empreinte. Les quatre vues ne copient aucun binaire.
+
 # Projection modulaire v1
 
 Branche architecture/modular-shadow-v1. Expérience hors trafic. Ne jamais servir ces objets directement. Aucun binding ni secret ajouté. Exécuter node --test tests/modular-shadow.test.mjs. Le module scripts/modular-shadow.mjs accepte exclusivement une copie publique déjà filtrée et un bucket privé de test. Ne jamais passer le document chiffré déchiffré brut.
