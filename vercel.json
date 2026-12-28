@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "architecture/modular-shadow-v1": false,
+      "migration/cloudflare-workers": false,
+      "docs/cloudflare-status-20261228": false,
+      "cloudflare/staging-2026-12-02": false,
+      "rescue/static-approved-only": false,
+      "cloudflare/**": false,
+      "migration/cloudflare-*": false,
+      "architecture/modular-shadow-*": false
+    }
+  }
+}
