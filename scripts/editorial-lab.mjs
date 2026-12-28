@@ -1,0 +1,100 @@
+// Isolated R2 test tenant. No production bindings or external fetch.
+const root="patrick-roziel/sandbox/editorial-lab-v1/";
+const enc=new TextEncoder(),dec=new TextDecoder();
+const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const head={"cache-control":"private, no-store","x-robots-tag":"noindex","x-content-type-options":"nosniff"};
+const reply=(value,status=200)=>Response.json(value,{status,headers:head});
+const deny=()=>reply({},404);
+const languages=["fr","en","pl","es"];
+const valid=(s,n)=>typeof s==="string"&&s.trim().length>0&&s.length<=n;
+async function lab(request,env){
+ const m=new URL(request.url).pathname.match(/^\/v1\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})\/(edit|view|index|lights|asset|interactions|moderation)$/);
+ if(!m||request.headers.has("origin"))return deny();
+ const [,id,op]=m;
+ const reader=["view","index","lights","asset","interactions"].includes(op);
+ const token=reader?env.READER:env.EDITOR;
+ if(!token||request.headers.get("authorization")!=="Bearer "+token)return deny();
+ const key=await crypto.subtle.importKey("raw",bytes(env.KEY),"AES-GCM",false,["encrypt","decrypt"]);
+ const prefix=root+id+"/";
+ async function put(name,value,etag){
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const c=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(prefix+name)},key,enc.encode(JSON.stringify(value)));
+   const data=new Uint8Array(12+c.byteLength);data.set(iv);data.set(new Uint8Array(c),12);
+   return env.LAB.put(prefix+name,data,{onlyIf:etag?{etagMatches:etag}:{etagDoesNotMatch:"*"}});
+ }
+ async function get(name){
+   const obj=await env.LAB.get(prefix+name);
+   if(!obj)return null;
+   const data=new Uint8Array(await obj.arrayBuffer());
+   const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12),additionalData:enc.encode(prefix+name)},key,data.slice(12));
+   return {etag:obj.etag,value:JSON.parse(dec.decode(raw))};
+ }
+ const latest=await get("current");
+ const s=latest?.value??{revision:0,langs:{},visible:false,likes:[],comments:[]};
+ const rev=s.revision;
+ if(reader&&!s.visible)return deny();
+ if(request.method==="GET"){
+   if(!latest)return deny();
+   let data;
+   if(op==="asset"){
+     if(!s.asset)return deny();
+     const image=await get(s.asset);
+     if(!image||(await env.LAB.head(prefix+"current"))?.etag!==latest.etag)return deny();
+     return new Response(bytes(image.value),{headers:{...head,"content-type":"image/png","content-security-policy":"sandbox"}});
+   }
+   if(op==="edit")data={langs:s.langs,asset:s.asset,visible:s.visible};
+   if(op==="index"||op==="lights")data=(await get(s[op])).value;
+   if(op==="view"){
+     const lang=new URL(request.url).searchParams.get("lang");
+     if(!languages.includes(lang)||!s.langs[lang])return deny();
+     data=(await get(s.langs[lang])).value;
+   }
+   if(op==="moderation")data=s.comments;
+   if(op==="interactions")data={likes:s.likes.length,comments:s.comments.filter(x=>x.state==="approved").map(x=>x.text)};
+   if((await env.LAB.head(prefix+"current"))?.etag!==latest.etag)return deny();
+   return reply({id,revision:rev,data});
+ }
+ if(request.method!=="POST"||!["edit","interactions","moderation"].includes(op)||request.headers.get("content-type")!=="application/json"||Number(request.headers.get("content-length")||Infinity)>32768)return deny();
+ const b=await request.json();
+ if(b.revision!==rev)return reply({conflict:true},409);
+ if(!rev&&(op!=="edit"||b.action!=="create"))return deny();
+ const changed=[];
+ async function save(kind,value){
+   const name=kind+"-"+crypto.randomUUID();
+   if(!await put(name,value))throw Error();
+   changed.push(kind);return name;
+ }
+ if(op==="edit"){
+   if(b.action==="create"&&!rev||b.action==="update"||b.action==="translate"){
+     if(!languages.includes(b.lang)||!valid(b.title,160)||!valid(b.text,4096))return deny();
+     s.langs[b.lang]=await save(b.lang,{title:b.title,text:b.text});
+   }else if(b.action==="media"){
+     if(!valid(b.png,24000)||!b.png.startsWith("iVBORw0KGgo")||bytes(b.png).length<50)return deny();
+     s.asset=await save("asset",b.png);
+   }else if(b.action==="publish"&&s.langs.fr)s.visible=true;
+   else if(b.action==="withdraw")s.visible=false;
+   else if(b.action==="restore"&&s.previous){
+     const prior=(await get(s.previous)).value;
+     s.langs=prior.langs;s.asset=prior.asset;s.visible=prior.visible;
+   }else return deny();
+   const old=latest? (await get(latest.value.history)).value:null;
+   if(!old||old.visible!==s.visible||JSON.stringify(old.langs)!==JSON.stringify(s.langs))
+     s.index=await save("index",s.visible?[{id,languages:Object.keys(s.langs),modules:s.langs}]:[]);
+   if(!old||old.visible!==s.visible||old.asset!==s.asset)
+     s.lights=await save("lights",s.visible&&s.asset?[{id,src:"/v1/"+id+"/asset"}]:[]);
+ }else if(op==="interactions"){
+   if(b.action==="like"&&typeof b.liked==="boolean")s.likes=b.liked?["sandbox-reader"]:[];
+   else if(b.action==="comment"&&valid(b.text,800)&&s.comments.length<30)s.comments.push({id:crypto.randomUUID(),text:b.text,state:"pending"});
+   else return deny();
+ }else{
+   const row=s.comments.find(x=>x.id===b.id);
+   if(!row||!["approved","rejected"].includes(b.state))return deny();
+   row.state=b.state;
+ }
+ s.previous=s.history??null;
+ s.revision=rev+1;
+ s.history=await save("revision",s);
+ if(!await put("current",s,latest?.etag))return reply({conflict:true},409);
+ return reply({revision:s.revision,changed});
+}
+export default {async fetch(r,e){try{return await lab(r,e)}catch{return reply({},503)}}};

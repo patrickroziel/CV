@@ -11,7 +11,7 @@ try{
    let blocked=0,errors=0,images=0;
    page.on("pageerror",e=>{
      errors++;
-     console.log("OUTAGE_EXCEPTION",width,new URL(page.url()).pathname,e.name,e.message.match(/Minified React error #\d+/)?.[0]??"unclassified",e.stack?.match(/[\w-]+\.js:\d+:\d+/)?.[0]??"unknown");
+     console.log("OUTAGE_EXCEPTION",width,new URL(page.url()).pathname,e.name,e.message.slice(0,100).replace(/https?:\S+/g,"URL"),e.message.match(/Minified React error #\d+/)?.[0]??"unclassified",e.stack?.match(/[\w-]+\.js:\d+:\d+/)?.[0]??"unknown");
    });
    page.on("response",r=>{if(r.url().includes("/api/editorial/assets/")&&r.status()===200)images++});
    await page.route("**/*",route=>{
