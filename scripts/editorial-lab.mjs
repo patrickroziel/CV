@@ -65,6 +65,14 @@ async function lab(request,env){
  const latest=await get("current");
  const s=latest?.value??{revision:0,langs:{},visible:false,likes:[],comments:[]};
  const rev=s.revision;
+ const visitor=request.headers.get("cookie")?.match(/(?:^|; )__Host-lab=([a-f0-9]{64})(?:;|$)/)?.[1];
+ const secret=visitor||Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,"0")).join("");
+ const fingerprint=op==="interactions"?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(id+":"+secret))),n=>n.toString(16).padStart(2,"0")).join(""):"";
+ function respond(data){
+   const response=reply(data);
+   if(op==="interactions"&&!visitor)response.headers.set("set-cookie","__Host-lab="+secret+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400");
+   return response;
+ }
  if(reader&&!s.visible)return deny();
  if(request.method==="GET"){
    if(!latest)return deny();
@@ -82,10 +90,10 @@ async function lab(request,env){
      if(!languages.includes(lang)||!s.langs[lang])return deny();
      data=(await get(s.langs[lang])).value;
    }
-   if(op==="moderation")data=s.comments;
-   if(op==="interactions")data={likes:s.likes.length,comments:s.comments.filter(x=>x.state==="approved").map(x=>x.text)};
+   if(op==="moderation")data=s.comments.map(({id,text,state,at})=>({id,text,state,at}));
+   if(op==="interactions")data={likes:s.likes.length,liked:s.likes.includes(fingerprint),comments:s.comments.filter(x=>x.state==="approved").map(x=>x.text)};
    if((await env.LAB.head(prefix+"current"))?.etag!==latest.etag)return deny();
-   return reply({id,revision:rev,data});
+   return respond({id,revision:rev,data});
  }
  if(request.method!=="POST"||!["edit","interactions","moderation"].includes(op)||request.headers.get("content-type")!=="application/json"||Number(request.headers.get("content-length")||Infinity)>32768)return deny();
  const b=await request.json();
@@ -116,8 +124,16 @@ async function lab(request,env){
    if(!old||old.visible!==s.visible||old.asset!==s.asset)
      s.lights=await save("lights",s.visible&&s.asset?[{id,src:"/v1/"+id+"/asset"}]:[]);
  }else if(op==="interactions"){
-   if(b.action==="like"&&typeof b.liked==="boolean")s.likes=b.liked?["sandbox-reader"]:[];
-   else if(b.action==="comment"&&valid(b.text,800)&&s.comments.length<30)s.comments.push({id:crypto.randomUUID(),text:b.text,state:"pending"});
+   if(b.action==="like"&&typeof b.liked==="boolean"){
+     const set=new Set(s.likes);
+     if(b.liked)set.add(fingerprint);else set.delete(fingerprint);
+     if(set.size>250)return deny();
+     s.likes=[...set];
+   }
+   else if(b.action==="comment"&&valid(b.text,800)&&s.comments.length<30){
+     if(s.comments.filter(x=>x.visitor===fingerprint&&x.at>Date.now()-3600000).length>=5)return reply({},429);
+     s.comments.push({id:crypto.randomUUID(),text:b.text,state:"pending",visitor:fingerprint,at:Date.now()});
+   }
    else return deny();
  }else{
    const row=s.comments.find(x=>x.id===b.id);
@@ -128,6 +144,6 @@ async function lab(request,env){
  s.revision=rev+1;
  s.history=await save("revision",s);
  if(!await put("current",s,latest?.etag))return reply({conflict:true},409);
- return reply({revision:s.revision,changed});
+ return respond({revision:s.revision,changed});
 }
 export default {async fetch(r,e){try{return await lab(r,e)}catch{return reply({},503)}}};

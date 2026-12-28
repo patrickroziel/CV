@@ -8,6 +8,11 @@ const config=JSON.parse(await readFile("wrangler.dynamic.jsonc","utf8"));
 assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
+if(config.vars.VERIFY_LIVE==="visitors"){
+ const {LAB_EDITOR,LAB_READER,PATH}=process.env;
+ execFileSync("node",["scripts/test-visitors.mjs"],{stdio:"inherit",env:{LAB_EDITOR,LAB_READER,PATH}});
+ process.exit(0);
+}
 if(config.vars.VERIFY_LIVE==="owner"){
  execFileSync("node",["scripts/check-owner.mjs"],{stdio:"inherit",env:{PATH:process.env.PATH}});
  await mkdir(".shadow",{recursive:true});

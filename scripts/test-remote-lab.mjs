@@ -3,12 +3,18 @@ const id=crypto.randomUUID();
 const origin="https://patrickroziel-editorial-lab.patrickroziel.workers.dev/v1/"+id+"/";
 const editor=process.env.LAB_EDITOR,reader=process.env.LAB_READER;
 assert.ok(editor&&reader&&editor!==reader);
-let revision=0;
+let revision=0,visitor=0;
+const cookies=[];
 async function call(path,body,status=200,token=["edit","moderation"].includes(path)?editor:reader){
- const res=await fetch(origin+path,{method:body?"POST":"GET",headers:{authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify({revision,...body}):undefined,redirect:"error",signal:AbortSignal.timeout(15000)});
+ const res=await fetch(origin+path,{method:body?"POST":"GET",headers:{...(path==="interactions"&&cookies[visitor]?{cookie:cookies[visitor]}:{}),authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify({revision,...body}):undefined,redirect:"error",signal:AbortSignal.timeout(45000)});
  console.log("LAB",path,body?.action||"read",res.status,revision);
  assert.equal(res.status,status);
  if(status!==200)return;
+ const tokenCookie=res.headers.get("set-cookie");
+ if(tokenCookie){
+   assert.match(tokenCookie,/HttpOnly; Secure; SameSite=Strict/);
+   cookies[visitor]=tokenCookie.split(";")[0];
+ }
  if(path==="asset")return Buffer.from(await res.arrayBuffer()).toString("base64");
  const json=await res.json();
  if(body)assert.equal(json.revision,++revision);
@@ -36,7 +42,7 @@ assert.equal(await call("asset"),png);
 assert.equal((await call("index"))[0].modules.pl,before[0].modules.pl);
 await call("interactions",{action:"like",liked:true});
 await call("interactions",{action:"comment",text:"test"});
-assert.deepEqual(await call("interactions"),{likes:1,comments:[]});
+assert.deepEqual(await call("interactions"),{likes:1,liked:true,comments:[]});
 await call("moderation",null,404,reader);
 const comment=(await call("moderation"))[0];
 await call("moderation",{id:comment.id,state:"approved"});
