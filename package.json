@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "npm run test:editorial && node --import tsx --test tests/seo-article-routes.test.ts tests/native-editions.test.ts && node scripts/backfill-video-posters.mjs && next build --turbopack && npx playwright install chromium --only-shell && node seo-browser.mjs",
+    "build": "npm run test:editorial && node --import tsx --test tests/seo-article-routes.test.ts tests/native-editions.test.ts && node scripts/backfill-video-posters.mjs && next build --turbopack && npm install --prefix /tmp/qa --ignore-scripts --no-audit @sparticuz/chromium@131.0.1 && node seo-browser.mjs",
     "start": "next start",
     "lint": "eslint",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

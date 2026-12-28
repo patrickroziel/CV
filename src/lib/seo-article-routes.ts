@@ -94,6 +94,11 @@ export function articleId(section:"notes"|"air"|"scope",key:string,posts:readonl
 /** Slugs are allocated inside the existing publication CAS. Explicit edits retain prior aliases. */
 export function applyArticleSeo<T extends SeoPost>(post:T,before:SeoPost|null|undefined,all:readonly SeoPost[],patch?:ArticleSeo):T{
   const old=normalizeArticleSeo(before?.seo),oldRoute=articleRoutes(before?[before]:[])[post.id],requested=normalizeArticleSeo(patch);
+  // The only remaining French-only article at migration (revision 621).
+  // Do not infer this from identical slugs alone: proper names can legitimately match.
+  if(post.id==="a8f4c630-3d91-4bc7-9e2f-202612270001" && old && !old.modeEn &&
+    old.slugEn==="le-sel-entre-protection-equilibre-et-sterilite" && old.slugFr===old.slugEn)
+    old.modeEn="provisional";
   const firstPublication=post.visible!==false&&(!before||before.visible===false);
   if(!requested&&!firstPublication&&!old)return post;
   const merged:ArticleSeo={...old,...requested};delete merged.aliases;
