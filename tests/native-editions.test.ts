@@ -69,5 +69,5 @@ test("an untranslated tag does not suppress a native edition; stale body and mis
  const p={title:{en:"Book",fr:"Livre"},description:{en:"English",fr:"Français"},tags:["écriture"]} as unknown as SocialPost;
  assert.equal(englishPost(p,()=>undefined).nativeEnglish,true);
  assert.equal(englishPost({...p,englishSources:{description:textKey("Old")}},()=>undefined).nativeEnglish,false);
- assert.equal(englishPost({...p,description:{en:"Text [[NOTE:missing]]",fr:"Texte"}},()=>undefined).nativeEnglish,false);
+ assert.equal(englishPost({...p,description:{en:"Text [[NOTE:missing-note]]",fr:"Texte"}},()=>undefined).nativeEnglish,false);
 });
