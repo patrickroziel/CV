@@ -1,4 +1,4 @@
-import {readFile,writeFile} from "node:fs/promises";
+import {readFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 const origin="https://patrickroziel-media-sandbox.patrickroziel.workers.dev";
 const file=".shadow/public.json";
@@ -15,4 +15,3 @@ async function verify(){
 }
 await Promise.all([verify(),verify(),verify()]);
 console.log("Verified 113 guarded media without Vercel");
-await writeFile(file,source.replaceAll("https://patrickroziel.com/api/editorial/assets/",origin+"/api/editorial/assets/"));

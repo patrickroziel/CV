@@ -11,7 +11,8 @@
     "run_worker_first": [
       "/api/*",
       "/lights/*",
-      "/fr/lights/*"
+      "/fr/lights/*",
+      "/sandbox-media00000000000/*"
     ]
   },
   "r2_buckets": [

@@ -25,7 +25,7 @@ const {entries,objects}=JSON.parse(await readFile(".shadow/files.json","utf8"));
 const all=new Map(objects);
 for(const lang of ["fr","en"]){
   const read=k=>JSON.parse(all.get("patrick-roziel/sandbox/projection-v2/"+entries["lights/"+lang+"/"+k]));
-  await writeFile(".shadow/lights-"+lang+".json",JSON.stringify({lang,revision,...read("index"),first:read("0")}).replaceAll("https://patrickroziel.com/api/editorial/assets/",config.vars.MEDIA_STAGE==="vault"?"https://patrickroziel-media-sandbox.patrickroziel.workers.dev/api/editorial/assets/":"https://patrickroziel.com/api/editorial/assets/"));
+  await writeFile(".shadow/lights-"+lang+".json",JSON.stringify({lang,revision,...read("index"),first:read("0")}));
 }
 execFileSync("node",["node_modules/next/dist/bin/next","build","--turbopack"],{env,stdio:"inherit"});
 const local="http://localhost:3219";
@@ -73,7 +73,7 @@ try {
       track(html);
       const name=out+(path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
-      await writeFile(name,html.replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
+      await writeFile(name,html.replaceAll("https://patrickroziel.com/api/editorial/assets/","/sandbox-media00000000000/api/editorial/assets/").replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
     }
   }
   await Promise.all([render(),render()]);

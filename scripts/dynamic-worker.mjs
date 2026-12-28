@@ -2,7 +2,7 @@ const prefix="patrick-roziel/sandbox/projection-v2/";
 const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"};
 export default {
   async fetch(request,env) {
-    const {pathname}=new URL(request.url);
+    const pathname=new URL(request.url).pathname.replace(/^\/sandbox-media00000000000(?=\/api\/editorial\/assets\/)/,"");
     const error=status=>new Response(null,{status,headers});
     if(!["GET","HEAD"].includes(request.method))return error(405);
     const vault="https://patrickroziel-media-sandbox.patrickroziel.workers.dev";
