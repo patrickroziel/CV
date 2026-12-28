@@ -3,7 +3,7 @@ const base="patrick-roziel/sandbox/approved-assets-v1/";
 const pathPattern=/^\/api\/editorial\/assets\/([0-9a-f-]{36})\/([A-Za-z0-9_.-]{1,160})$/;
 export async function active(){
  const response=await fetch("https://media.patrickroziel.com/patrick-roziel/stores/portfolio.json?check="+crypto.randomUUID(),{
-   method:"HEAD",redirect:"error",cache:"no-store",headers:{"Cache-Control":"no-cache"}
+   method:"HEAD",redirect:"manual",headers:{"Cache-Control":"no-cache"}
  });
  return response.status===200 && response.headers.get("etag")===etag &&
    !response.headers.get("age") && !/hit|stale|updating/i.test(response.headers.get("cf-cache-status")||"");
@@ -33,6 +33,7 @@ export async function serveMedia(request,env){
 }
 export default {
  async fetch(req,env){
+   if(req.method==="GET"&&new URL(req.url).pathname==="/ready")return Response.json({ready:await active().catch(()=>false)},{headers:{"Cache-Control":"no-store"}});
    if(req.method==="GET"||req.method==="HEAD")return serveMedia(req,env);
    const result=(status,code)=>Response.json({code},{status});
    if(req.method!=="POST"||!env.IMPORT_SECRET||req.headers.get("authorization")!=="Bearer "+env.IMPORT_SECRET)return result(404,"denied");
@@ -46,7 +47,7 @@ export default {
      return saved?result(201,"published"):result(409,"already active");
    }
    if(!pathPattern.test(path)||!await active())return result(409,"unverified");
-   const response=await fetch("https://patrickroziel.com"+path,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(18000)});
+   const response=await fetch("https://patrickroziel.com"+path,{redirect:"manual",signal:AbortSignal.timeout(18000)});
    const mime=response.headers.get("Content-Type")?.split(";")[0];
    if(response.status!==200||!mime||Number(response.headers.get("Content-Length"))>10000000)return result(409,"source unavailable");
    const data=await response.arrayBuffer();

@@ -27,6 +27,6 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "vars": {
     "SANDBOX_RELEASE": "b4cf53e9290f6b236a74762ba3812ac02e57d2d8fff892c2e0a25db3a9d5f50e",
-    "MEDIA_STAGE": "verify"
+    "MEDIA_STAGE": "guarded-import"
   }
 }
