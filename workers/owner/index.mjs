@@ -1,3 +1,4 @@
+import {guard} from "./guard.mjs";
 import {workspace,tools} from "./workspace.mjs";
 import {EditorialOAuth,authorizationMetadata,protectedResourceMetadata} from "./oauth.mjs";
 import {GitHubOwnerSetup} from "./github-setup.mjs";
@@ -46,6 +47,7 @@ async function handle(req,env){
  const need=()=>json({error:"access_denied"},403);
  const sessionKey="session-"+sha256(read("owner"));
  const admin=async()=>{if(!read("owner"))return false;const s=await store.read(sessionKey);return s?.value.id===307225840&&s.value.expires>Date.now()};
+ if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.AUTH});
  const studio=workspace({store,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
  if(get&&path==="/.well-known/oauth-authorization-server")return json(authorizationMetadata());

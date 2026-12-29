@@ -37,6 +37,7 @@ for(const path of ["/api/editorial/mcp","/api/editorial/v2/mcp"]){
  assert.ok(r.headers.get("www-authenticate").includes(base));
 }
 await hit("/api/editorial/oauth/register",400,post({redirect_uris:["https://example.invalid/"]}));
+await hit("/guard",403);
 await hit("/studio",303);
 await hit("/studio",404,post({}));
 assert.match(await(await hit("/preview",200)).text(),/Publications de test/);

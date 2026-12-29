@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import worker from "./media-vault.mjs";
+import {guard} from "../workers/owner/guard.mjs";
+const base="https://example.test",root="patrick-roziel/sandbox/approved-assets-v1/";
+const map=new Map(),entries={},etag='"e023eeb9bbe6150da1a9846821fb841e"';
+global.fetch=async()=>new Response(null,{headers:{etag}});
+const secret=crypto.getRandomValues(new Uint8Array(32));
+const key=await crypto.subtle.importKey("raw",secret,"AES-GCM",false,["encrypt"]);
+for(const name of ["a","b"]){
+ const id=name.repeat(64),path="/api/editorial/assets/"+crypto.randomUUID()+"/test.png";
+ const iv=crypto.getRandomValues(new Uint8Array(12)),mime="image/png";
+ entries[path]={id,mime,iv:Buffer.from(iv).toString("base64")};
+ const data=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(JSON.stringify([etag,path,mime]))},key,new Uint8Array([5]));
+ map.set(root+id,{arrayBuffer:()=>data});
+}
+map.set(root+"active",{etag:"one",json:()=>({entries,etag})});
+const bucket={get:k=>map.get(k),head:k=>map.get(k),put:(k,v)=>map.set(k,v),list:()=>({objects:[]})};
+const [a,b]=Object.keys(entries);
+const serve=async p=>(await worker.fetch(new Request(base+p),{SHADOW:bucket,MEDIA_SANDBOX_KEY:Buffer.from(secret).toString("base64")})).status;
+assert.equal(await serve(a),200);
+const opts={base,admin:()=>true,bucket,sessionKey:"test",esc:s=>s,html:s=>s,go:()=>303};
+const page=await guard(new Request(base),opts);
+const csrf=page.match(/name="csrf" value="([^"]+)"/)[1];
+const post=token=>new Request(base,{method:"POST",headers:{origin:base,"content-length":"180"},body:new URLSearchParams({csrf:token,confirm:"yes",id:entries[a].id})});
+assert.equal((await guard(post("bad"),opts)).status,403);
+assert.equal((await guard(post(csrf),{...opts,admin:()=>false})).status,403);
+assert.equal(await guard(post(csrf),opts),303);
+assert.equal(await serve(a),404);
+assert.equal(await serve(b),200);
+global.fetch=async()=>new Response(null,{headers:{etag:"different"}});
+assert.equal(await serve(b),404);
+console.log("Individual veto and source lock OK");

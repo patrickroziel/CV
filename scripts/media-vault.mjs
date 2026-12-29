@@ -3,7 +3,7 @@ const base="patrick-roziel/sandbox/approved-assets-v1/";
 const pathPattern=/^\/api\/editorial\/assets\/([0-9a-f-]{36})\/([A-Za-z0-9_.-]{1,160})$/;
 export async function active(){
  const response=await fetch("https://media.patrickroziel.com/patrick-roziel/stores/portfolio.json?check="+crypto.randomUUID(),{
-   method:"HEAD",redirect:"manual",headers:{"Cache-Control":"no-cache"}
+   method:"HEAD",redirect:"manual",cf:{cacheTtl:0},headers:{"Cache-Control":"no-cache"}
  });
  return response.status===200 && response.headers.get("etag")===etag &&
    !response.headers.get("age") && !/hit|stale|updating/i.test(response.headers.get("cf-cache-status")||"");
@@ -24,6 +24,9 @@ export async function serveMedia(request,env){
    const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
    const key=await crypto.subtle.importKey("raw",bytes(env.MEDIA_SANDBOX_KEY),"AES-GCM",false,["decrypt"]);
    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes(iv),additionalData:new TextEncoder().encode(JSON.stringify([etag,path,mime]))},key,await blob.arrayBuffer());
+   // A local veto can only narrow the original grants. Fail closed even on R2 errors.
+   const [revoked,latest]=await Promise.all([env.SHADOW.head(base+"revoked/"+id),env.SHADOW.head(base+"active")]);
+   if(revoked||!latest||latest.etag!==manifest.etag)return deny();
    return new Response(request.method==="HEAD"?null:plain,{headers:{
      "Content-Type":mime,"Content-Length":String(plain.byteLength),"Cache-Control":"private, no-store",
      "Content-Security-Policy":"default-src 'none'; sandbox","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex",
@@ -47,7 +50,7 @@ export default {
      return saved?result(201,"published"):result(409,"already active");
    }
    if(!pathPattern.test(path)||!await active())return result(409,"unverified");
-   const response=await fetch("https://patrickroziel.com"+path,{redirect:"manual",signal:AbortSignal.timeout(18000)});
+   const response=await fetch("https://patrickroziel.com"+path,{redirect:"manual",cf:{cacheTtl:0},signal:AbortSignal.timeout(18000)});
    const mime=response.headers.get("Content-Type")?.split(";")[0];
    if(response.status!==200||!mime||Number(response.headers.get("Content-Length"))>10000000)return result(409,"source unavailable");
    const data=await response.arrayBuffer();
