@@ -1,3 +1,4 @@
+import { storedSpanish } from "@/lib/stored-spanish";
 import { notesLabel } from "@/lib/notes-label";
 import { articleRoutes, type ArticleRoutes, polishArticlePath } from "@/lib/seo-article-routes";
 import { approvedPolish } from "./memoir-pl";
@@ -112,24 +113,39 @@ export async function cardRevisions(path:string,locale:NativeLocale) {
 }
 
 export async function pageMetadata(path?:string):Promise<Metadata>{
-  const {locale,path:requested,shareVariant}=await editionRequest();
+  const {locale,language,path:requested,shareVariant}=await editionRequest();
   const actual=path || requested;
   const card=await cardFor(actual,locale);
   if(!card)return {title:locale==="en"?"Page unavailable":"Page indisponible",robots:{index:false,follow:false}};
   const routes=articleRoutes((await editionData(locale)).socialPosts);
-  const url=SITE_ORIGIN+languageUrl(card.path,locale,routes);
-  const title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.kind==="book"?[card.title,card.subtitle,"Patrick Roziel"].filter(Boolean).join(" — "):card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
-  const description=card.seoDescription||card.description;
+  let url=SITE_ORIGIN+languageUrl(card.path,locale,routes);
+  let ogLocale=locale==="en"?"en_US":"fr_FR";
+  let title=card.seoTitle?card.seoTitle+" — Patrick Roziel":card.kind==="book"?[card.title,card.subtitle,"Patrick Roziel"].filter(Boolean).join(" — "):card.title==="Patrick Roziel"?card.title+" — "+card.subtitle:card.title+" — Patrick Roziel";
+  let description=card.seoDescription||card.description;
   const languages:Record<string,string>={en:SITE_ORIGIN+languageUrl(card.path,"en",routes),fr:SITE_ORIGIN+languageUrl(card.path,"fr",routes),"x-default":SITE_ORIGIN+languageUrl(card.path,"en",routes)};
-  if(card.kind==="book"&&card.path.startsWith("/notes/")&&await approvedPolish(await getPublicNote(card.path.slice(7))??undefined))languages.pl=SITE_ORIGIN+polishArticlePath(card.path.slice(7),routes);
+  const localized=process.env.MODULAR_RENDER==="sandbox-v2" && process.env.VERCEL_ENV==="preview";
+  if(card.path.startsWith("/notes/") && (card.kind==="book" || localized)){
+    const id=card.path.slice(7);
+    const original=await getPublicNote(id);
+    const polish=card.kind==="book" ? await approvedPolish(original??undefined) : undefined;
+    if(polish) languages.pl=SITE_ORIGIN+polishArticlePath(id,routes);
+    const spanish=localized && original ? storedSpanish(original) : null;
+    if(spanish) languages.es=SITE_ORIGIN+languageUrl(card.path,"es",routes);
+    if(language==="es" && spanish){
+      url=languages.es;
+      ogLocale="es_ES";
+      title=plain(spanish.title)+" — Patrick Roziel";
+      description=plain(spanish.subtitle||excerpt(spanish.body));
+    }
+  }
   if(/^\/(notes|air)\/[^/]+$/.test(card.path)){
     const id=card.path.split("/")[2];
     const english:EnglishPost|undefined=(await editionIndex("en")).get(id);
     if(english?.editionState==="pending" && !english.nativeEnglish){delete languages.en;languages["x-default"]=languages.fr;}
   }
-  const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:[card.title,card.subtitle].filter(Boolean).join(" — ")};
+  const image={url:cardHref(card,locale),width:1200,height:630,type:"image/jpeg",alt:ogLocale==="es_ES"?title:[card.title,card.subtitle].filter(Boolean).join(" — ")};
   return {title,description,alternates:{canonical:url,languages},
     robots:{index:!card.pending,follow:true},other:card.version?{"pr-editorial-version":card.version}:undefined,
-    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url:shareVariant?shareHref(card,locale,routes):url,title,description,locale:locale==="en"?"en_US":"fr_FR",alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
+    openGraph:{type:card.article?"article":card.kind==="work"?"profile":"website",siteName:"Patrick Roziel",url:shareVariant && ogLocale!=="es_ES"?shareHref(card,locale,routes):url,title,description,locale:ogLocale,alternateLocale:locale==="en"?"fr_FR":"en_US",images:[image]},
     twitter:{card:"summary_large_image",title,description,images:[image]}};
 }
