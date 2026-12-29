@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {randomBytes} from "node:crypto";
+import {seal} from "../workers/owner/crypto.mjs";
+import {context,fingerprint,checkSnapshot} from "./reactions-preflight.mjs";
+import {candidate,readiness} from "./seo-preflight.mjs";
+import live from "./continuity-worker.mjs";
+process.env.EDITORIAL_CRYPTO_KEY=randomBytes(32).toString("base64");
+const fixture=seal({likes:[],comments:[]},context);
+const h=fingerprint(fixture);
+assert.equal(checkSnapshot(fixture,h).authenticated,true);
+assert.throws(()=>checkSnapshot(fixture),/Source changed/);
+const different=seal({likes:[]},"wrong-context");
+assert.throws(()=>checkSnapshot(different,fingerprint(different)),/authentication/);
+const res=await live.fetch(new Request("https://patrickroziel.com/robots.txt"),{DOMAIN_APPROVED:"yes"});
+assert.deepEqual(readiness(await res.text(),res.headers),["robots","noindex","read-only"]);
+const release={commit:"fixture",routes:["/","/fr/notes","/pl/notes/abc","/notes/salt"],spanish:[{path:"/notes/salt",title:"Sal"}]};
+assert.match(candidate(release,"fixture"),/notes\/salt\?lang=es/);
+assert.throws(()=>candidate(release,"other"));
+for(const path of ["/studio","/api/editorial","//bad.example","/fr/notes/../draft","/notes/%2f","/notes/%25","/notes?draft=1"])
+ assert.throws(()=>candidate({...release,routes:[...release.routes,path]},"fixture"));
+console.log("Encrypted reaction fixture, restricted routes and live policy checks OK");

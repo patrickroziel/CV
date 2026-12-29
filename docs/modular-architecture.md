@@ -2,6 +2,12 @@
 
 Le [registre de continuité](cloudflare-continuity.md) identifie les quatre Workers gelés. Les liaisons SITE, VAULT et ARCHIVE du Worker principal suivent les versions actives. Toute expérimentation doit rester sur des chemins de stockage séparés de la projection et des médias actifs. Ne pas utiliser le bouton de blocage historique comme outil de test. L'ancien site Vercel est suspendu.
 
+## Studio isolé après bascule
+
+Les versions de travail des éditions et des couvertures sont privées. Le champ published contient la révision approuvée, les références des pages préparées et la couverture. La publication remplace le pointeur et son index par écriture conditionnelle, sans écraser un changement concurrent. Le retrait masque toutes les éditions du document. La révocation de la couverture publiée concerne sa référence dans le studio, y compris si une ancienne révision est restaurée. Un nouveau fichier est une nouvelle référence. Les interactions restent séparées par UUID. Un ancien lecteur ne doit jamais réinterpréter un brouillon comme une page publiée.
+
+L’outil sandbox_cover du code MCP accepte une couverture de brouillon PNG ou JPEG en base64, au plus 450 000 octets, avec le droit sandbox:draft et une révision attendue. La vérification de signature de fichier ne nettoie pas les métadonnées. Utiliser uniquement des images de test sans métadonnées privées. Le texte reste simple et les fichiers ne sont pas publiés automatiquement par le connecteur. La mise en ligne du module sur le laboratoire ne change pas la version personnelle.
+
 ## Préparation des pages et contrôles de révocation
 
 Le module workspace commun à owner et editorial-lab prépare les fragments de texte échappés avant activation, par édition modifiée. Les pages déjà préparées sont réutilisées si leur source est identique. Un échec avant le remplacement du pointeur ne change pas la version servie. Le laboratoire de test emploie une partition UUID distincte et ne connaît aucune session owner. Les anciennes éditions du studio sont lues en compatibilité. Ne jamais publier des essais de laboratoire sur les 297 routes.

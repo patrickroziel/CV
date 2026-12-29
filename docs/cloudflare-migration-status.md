@@ -13,6 +13,16 @@ Ne pas modifier les DNS. Aucun redéploiement de ces quatre Workers sans validat
 
 Le code du Worker de continuité vérifié sur Cloudflare renvoie X-Robots-Tag noindex, nofollow et robots.txt Disallow: /. Les vérifications DNS ne rétablissent pas l’indexation. Préparer le référencement hors production. Ne pas réactiver les écritures Vercel ou retirer les connecteurs existants. La bascule définitive et le retour arrière restent soumis à un nouvel accord explicite.
 
+## Avancement dynamique séparé après bascule
+
+Commit f758b8a sur architecture/modular-shadow-v1. Seul patrickroziel-editorial-lab a été redéployé, version f1aa1e0a-d09f-48a7-bb11-b994baaed619. Ses modules déployés et ses liaisons ont été relus. Il ne fait pas partie des liaisons du secours. Le code du studio sépare la révision de travail du dernier instantané approuvé, conserve les interactions par UUID et ne remplace la page et son index qu’après publication explicite. Une couverture du studio révoquée par référence reste bloquée lors de la restauration de cette référence. Aucun changement sur les droits des 113 copies historiques.
+
+Le point d’entrée personnel patrickroziel-owner reste en version 70259f39-6570-4623-be77-029b4120b712. Son ancien /guard peut modifier le coffre actif. Le nouvel outil sandbox_cover et les corrections V2 sans retrait ont été testés localement avec OAuth de test, pas avec les applications ChatGPT personnelles. Le laboratoire ne publie pas les outils MCP du propriétaire. La prochaine étape est d’isoler le contrôle du coffre actif de l’API de test avant d’exposer les nouveaux outils à une session personnelle. Ne pas déclencher les builds historiques pour tester. Aucun transfert des brouillons ou commentaires vers le domaine.
+
+R2 contient patrick-roziel/stores/reactions.json, enveloppe chiffrée de 1 140 octets datée du 30 novembre 2026 à 10 h 09 UTC. Empreinte stable lors de deux lectures. scripts/reactions-preflight.mjs contient la référence de comparaison et vérifie l’authentification sur une entrée fournie. Aucune clé de production récupérée, aucun déchiffrement réel, aucun comptage de visiteurs ni import historique. Identifier et réconcilier toutes les autres sources avant migration. Pour le référencement, scripts/seo-preflight.mjs prépare une liste XML candidate en mémoire depuis un inventaire de version approuvé. Vérifier les URL canoniques, redirections, langues, pages réellement indexables et le sitemap avant toute activation. Le secours conserve ses restrictions robots.
+
+Contrôles Node 24 réussis sur données de test, node workers/owner/studio.test.mjs et node scripts/continuity-preflight.test.mjs. Ne jamais lancer ces tests avec une clé réelle. Les anciennes indications de production Vercel ci-dessous sont historiques.
+
 ## Historique antérieur à la bascule
 
 ## État de référence • 29 décembre 2026 à 9 h 40 Paris
