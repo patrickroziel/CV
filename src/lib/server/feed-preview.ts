@@ -8,13 +8,17 @@ import type { NativeLocale } from "@/lib/editions/urls";
 
 // Scope links to a separate reader. Book cards only show the section index.
 // Ordinary Notes still need their complete text for inline expansion.
-export function feedPreview(post: SocialPost, locale: NativeLocale) {
+export function feedPreview(post: SocialPost, locale: NativeLocale, language?: string) {
   const scope = post.universe === "air";
   const source = getL(post.description, locale);
   if (!scope && coercePostCategory(post) !== "Livre") {
-    // Opt-in only for an isolated, full-navigation French feed build.
+    // Opt-in only for an isolated, full-navigation feed build.
     // Keep the entire inline article, never write the projection to the editor.
-    if (locale === "fr" && process.env.SAFARI_LAB_FR === "1" &&
+    const enabled = (locale === "fr" && process.env.SAFARI_LAB_FR === "1") ||
+      (language !== undefined && ["fr", "fr-FR", "en-US", "es", "pl"].includes(language) &&
+       process.env.SAFARI_LAB_LOCALES?.split(",").includes(language));
+    // Keep the edition chosen upstream (including Spanish approval and Polish fallback).
+    if (enabled && source &&
         process.env.MODULAR_RENDER === "sandbox-v2" && process.env.VERCEL_ENV === "preview") {
       return { ...post, description: source };
     }

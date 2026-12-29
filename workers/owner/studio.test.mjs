@@ -28,9 +28,16 @@ const path=(await hit("/studio",303,owner,save)).headers.get("location");
 const pub="/preview/"+path.split("=")[1].split("&")[0];
 await hit(pub,404);
 await hit(path,409,owner,save);
+const beforeRepeat=new Map(objects);
+await hit(path,303,owner,{...save,revision:1});
+assert.deepEqual(objects,beforeRepeat);
 await hit(path.replace("lang=fr","lang=es"),303,owner,{...save,revision:1,title:"Hola"});
 await hit(path,303,owner,{csrf,revision:2,action:"publish"});
 assert.match(await get(pub+"?lang=es"),/Hola/);
+const beforePublishedRepeat=new Map(objects);
+await hit(path,303,owner,{...save,revision:3});
+assert.deepEqual(objects,beforePublishedRepeat);
+await hit(path,409,owner,{...save,revision:2});
 assert.match(await get("/preview"),/Test/);
 for(let i=0;i<2;i++){
  const page=await hit(pub,200),visitor=page.headers.get("set-cookie").split(";")[0];
@@ -122,3 +129,4 @@ assert.match(await get(publicPath+"?lang=pl"),/Tytuł/);
 await update("withdraw",9);
 await hit(publicPath,404);
 console.log("MCP V2 draft / approval / cover revocation OK");
+

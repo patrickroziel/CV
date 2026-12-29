@@ -30,7 +30,7 @@ export default async function NotesPage({ searchParams }: { searchParams?: Promi
           subtitle: pl(subtitle) || post.subtitle, description: pl(description) || post.description }, locale);
       }
     }
-    return feedPreview(language==="es"?spanishPreview(post):post, locale);
+    return feedPreview(language==="es"?spanishPreview(post):post, locale, language);
   }));
   return (
     <main className="no-print relative z-10 min-h-screen pb-20 pt-24 sm:pt-28">

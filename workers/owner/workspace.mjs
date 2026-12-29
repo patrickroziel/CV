@@ -43,6 +43,15 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
 
    else if(action==="save"&&langs.includes(input.lang)){
       const title=text(input.title,200),body=text(input.body,150000);
+      // Only compare the current working edition. Never reuse a withdrawn snapshot.
+      const prior=old.versions[input.lang];
+      if(prior?.title===title){
+        const previous=(await store.read(prior.ref))?.value;
+        if(previous?.title===title&&previous.body===body){
+          if((await current())?.etag!==etag)fail("conflict",409);
+          return {id:key,revision:old.revision,visible:!!live(old),publishedRevision:live(old)?.revision??null};
+        }
+      }
       const ref=await stage("edition",{title,body});
       doc.versions[input.lang]={title,ref};
    }else if(action==="restore"&&old.previous){
@@ -181,3 +190,4 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
  }
  return {call,route};
 }
+
