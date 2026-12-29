@@ -3,7 +3,7 @@ import {execFileSync} from "node:child_process";
 const config=JSON.parse(readFileSync("wrangler.dynamic.jsonc","utf8"));
 if(config.name!=="patrickroziel-dynamic-sandbox"||config.routes||config.route)throw Error("Not sandbox");
 const check=config.vars.VERIFY_LIVE;
-if(["owner","visitors"].includes(check))process.exit(0);
+if(["owner","visitors","continuity"].includes(check))process.exit(0);
 if(!["inspect","owner-mobile"].includes(check)){
  execFileSync("npx",["wrangler","deploy","--config","wrangler.dynamic.jsonc"],{stdio:"inherit"});
 }

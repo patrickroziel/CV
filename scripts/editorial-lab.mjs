@@ -1,3 +1,6 @@
+import {workspace} from "../workers/owner/workspace.mjs";
+import {EditorialError} from "../workers/owner/config.mjs";
+import {sha256} from "../workers/owner/crypto.mjs";
 // Isolated R2 test tenant. No production bindings or external fetch.
 const root="patrick-roziel/sandbox/editorial-lab-v1/";
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -8,14 +11,15 @@ const deny=()=>reply({},404);
 const languages=["fr","en","pl","es"];
 const valid=(s,n)=>typeof s==="string"&&s.trim().length>0&&s.length<=n;
 async function lab(request,env){
+ const url=new URL(request.url),studio=url.pathname.match(/^\/studio-test\/([a-f0-9-]{36})(\/studio|\/preview(?:\/[a-f0-9-]{36})?)$/);
  const m=new URL(request.url).pathname.match(/^\/v1\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})\/(edit|view|index|lights|asset|interactions|moderation|store|cover-a|cover-b|catalog)$/);
- if(!m||request.headers.has("origin"))return deny();
- const [,id,op]=m;
- const reader=["view","index","lights","asset","interactions","cover-a","cover-b","catalog"].includes(op);
+ if(!studio&&(!m||request.headers.has("origin")))return deny();
+ const [,id,op]=studio||m;
+ const reader=studio?op!=="/studio":["view","index","lights","asset","interactions","cover-a","cover-b","catalog"].includes(op);
  const token=reader?env.READER:env.EDITOR;
  if(!token||request.headers.get("authorization")!=="Bearer "+token)return deny();
  const key=await crypto.subtle.importKey("raw",bytes(env.KEY),"AES-GCM",false,["encrypt","decrypt"]);
- const prefix=root+id+"/";
+ const prefix=root+(studio?"studio-test/":"")+id+"/";
  async function put(name,value,etag){
    const iv=crypto.getRandomValues(new Uint8Array(12));
    const c=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(prefix+name)},key,enc.encode(JSON.stringify(value)));
@@ -28,6 +32,19 @@ async function lab(request,env){
    const data=new Uint8Array(await obj.arrayBuffer());
    const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12),additionalData:enc.encode(prefix+name)},key,data.slice(12));
    return {etag:obj.etag,value:JSON.parse(dec.decode(raw))};
+ }
+ if(studio){
+   const base="https://patrickroziel-editorial-lab.patrickroziel.workers.dev";
+   if(url.origin!==base||!["GET","POST"].includes(request.method))return deny();
+   url.pathname=op;
+   const store={read:get,async write(k,v,e){if(!await put(k,v,e))throw new EditorialError("conflict","conflict",409)}};
+   const read=name=>request.headers.get("cookie")?.split(/;\s*/).find(x=>x.startsWith("__Host-"+name+"="))?.split("=")[1]||"";
+   const cookie=(k,v)=>({"set-cookie":"__Host-"+k+"="+v+"; Secure; HttpOnly; SameSite=Lax; Path=/"});
+   const esc=s=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+   const html=(body,h)=>new Response(body,{headers:{...head,...h,"content-type":"text/html; charset=utf-8"}});
+   const go=location=>new Response(null,{status:303,headers:{...head,location}});
+   try{return await workspace({store,esc,html,go,head:{...head,"content-security-policy":"default-src 'none'"},base,admin:async()=>!reader,sessionKey:sha256(token+":"+id),read,cookie}).route(request,url)}
+   catch(e){if(e instanceof EditorialError)return reply({},e.status);throw e}
  }
  if(op==="catalog"||op.startsWith("cover-")){
    if(request.method!=="GET")return deny();

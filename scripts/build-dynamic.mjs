@@ -8,6 +8,13 @@ const config=JSON.parse(await readFile("wrangler.dynamic.jsonc","utf8"));
 assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
+if(config.vars.VERIFY_LIVE==="continuity"){
+ const {PATH,LAB_EDITOR,LAB_READER}=process.env;
+ const a=spawn("node",["scripts/test-studio-remote.mjs"],{stdio:"inherit",env:{PATH,LAB_EDITOR,LAB_READER}});
+ const b=spawn("node",["scripts/check-continuity.mjs"],{stdio:"inherit",env:{PATH}});
+ const codes=await Promise.all([a,b].map(child=>new Promise(resolve=>child.on("exit",resolve))));
+ process.exit(codes.every(code=>code===0)?0:1);
+}
 if(config.vars.VERIFY_LIVE==="owner-mobile"&&config.vars.OWNER_CHECK==="vault-veto"){
  execFileSync("node",["scripts/veto.test.mjs"],{stdio:"inherit",env:{PATH:process.env.PATH}});
  await mkdir(".shadow",{recursive:true});

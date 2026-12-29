@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+const base="https://patrickroziel-editorial-lab.patrickroziel.workers.dev",root=base+"/studio-test/"+crypto.randomUUID();
+const {LAB_EDITOR:editor,LAB_READER:reader}=process.env;
+assert.ok(editor&&reader&&editor!==reader);
+async function hit(path,status,token=reader,cookie="",data){
+ const body=data?new URLSearchParams(data):undefined;
+ const r=await fetch(root+path,{method:data?"POST":"GET",headers:{authorization:"Bearer "+token,origin:base,cookie},body,redirect:"manual",signal:AbortSignal.timeout(20000)});
+ assert.equal(r.status,status,path.split("?")[0]);
+ return r;
+}
+const get=async(path,token,cookie)=>(await hit(path,200,token,cookie)).text();
+const field=(s,k)=>s.match(new RegExp('name="'+k+'" value="([^"]+)"'))[1];
+await hit("/studio",404);
+const csrf=field(await get("/studio",editor),"csrf");
+const save={csrf,revision:0,action:"save",title:"Test",body:"<script>test</script>"};
+const path=(await hit("/studio",303,editor,"",save)).headers.get("location");
+const pub="/preview/"+path.split("=")[1].split("&")[0];
+await hit(pub,404);
+await hit(path,409,editor,"",save);
+for(const [i,l] of ["en","pl","es"].entries())await hit(path.replace("lang=fr","lang="+l),303,editor,"",{...save,revision:i+1,title:"TEST-"+l});
+const change=(action,revision)=>hit(path,303,editor,"",{csrf,revision,action});
+await change("publish",4);
+for(const l of ["en","pl","es"])assert.ok((await get(pub+"?lang="+l)).includes("TEST-"+l));
+assert.match(await get("/preview"),/Test/);
+console.log("STUDIO_PAGES_4_OK");
+const cookies=[];
+for(let i=0;i<2;i++){
+ const page=await hit(pub,200),visitor=page.headers.get("set-cookie").split(";")[0];
+ cookies.push(visitor);
+ const html=await page.text();
+ assert.doesNotMatch(html,/<script>/);
+ const token=field(html,"token");
+ await hit(pub,303,reader,visitor,{token,revision:5,action:"like"});
+ await hit(pub,303,reader,visitor,{token,revision:5,action:"comment",body:"pending"+i});
+}
+assert.notEqual(...cookies);
+assert.match(await get(pub),/J’aime · 2/);
+assert.doesNotMatch(await get(pub),/pending/);
+const admin=await get(path,editor);
+const moderate={csrf,action:"moderate",comment:field(admin,"comment"),version:field(admin,"version"),decision:"approved"};
+await hit(path,404,reader,"",moderate);
+await hit(path,303,editor,"",moderate);
+await hit(path,409,editor,"",moderate);
+assert.match(await get(pub),/pending0/);
+assert.doesNotMatch(await get(pub),/pending1/);
+await change("withdraw",5);
+await hit(pub,404);
+assert.doesNotMatch(await get("/preview"),/Test/);
+await hit(path,303,editor,"",{...save,revision:6,title:"Corrigé"});
+await change("publish",7);
+assert.match(await get(pub),/Corrigé/);
+assert.match(await get("/preview"),/Corrigé/);
+assert.match(await get(pub),/pending0/);
+assert.match(await get(pub+"?lang=es"),/TEST-es/);
+await change("withdraw",8);
+await hit(pub,404);
+console.log("STUDIO_TWO_VISITORS_MODERATION_REPUBLISH_OK");

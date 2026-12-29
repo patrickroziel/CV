@@ -46,6 +46,18 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
       if(!mime)fail("image_required");
       doc.cover=await stage("cover",{mime,data:bytes.toString("base64")});
    }else fail();
+   // Only the changed document is materialized. Reuse unchanged language fragments.
+   if(doc.visible){
+     const pages={};
+     for(const [language,version] of Object.entries(doc.versions)){
+       const prior=old.pages?.[language];
+       if(prior?.source===version.ref){pages[language]=prior;continue}
+       const {title,body}=(await store.read(version.ref)).value;
+       const fragment={title:esc(title),body:esc(body).replaceAll("\n","<br>")};
+       pages[language]={source:version.ref,ref:await stage("page",fragment)};
+     }
+     doc.pages=pages;
+   }
    if(old.revision)doc.previous=await stage("revision",old);
    docs[key]=doc;
    const index=Object.entries(docs).filter(([,d])=>d.visible).map(([id,d])=>({id,revision:d.revision,titles:Object.fromEntries(Object.entries(d.versions).map(([k,v])=>[k,v.title])),cover:!!d.cover}));
@@ -98,10 +110,13 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    }
    if(!key&&!edit){
      if(isPost)no();
+     if((await current())?.etag!==snapshot?.etag)no();
      return html("<p>Publications de test approuvées</p>"+(snapshot?.value.index||[]).map(x=>'<p><a href="/preview/'+x.id+'">'+esc(x.titles.fr)+'</a></p>').join(""));
    }
    const v=d?.versions[language];
-   const entry=v?(await store.read(v.ref)).value:null;
+   const page=!edit&&v&&d.pages?.[language];
+   if(page&&page.source!==v.ref)no();
+   const entry=v?(await store.read(page?page.ref:v.ref)).value:null;
    if(!edit&&!entry)no();
    if(d&&url.searchParams.has("cover")&&!isPost){
      if(!d.cover)no();
@@ -139,7 +154,8 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    }
    if((await current())?.etag!==snapshot.etag)no();
    const hidden='<input type="hidden" name="token" value="'+hash+'"><input type="hidden" name="revision" value="'+d.revision+'">';
-   return output(links+'<h2>'+esc(entry.title)+'</h2>'+image+'<p>'+esc(entry.body).replaceAll("\n","<br>")+'</p><form method="post">'+hidden+button(liked?"unlike":"like",(liked?"Retirer mon J’aime":"J’aime")+" · "+state.likes.length)+'</form>'+state.comments.filter(c=>c.state==="approved").map(c=>'<p>'+esc(c.text)+'</p>').join("")+'<form method="post">'+hidden+'<textarea required name="body" maxlength="800"></textarea>'+button("comment","Envoyer pour modération")+'</form>',cookie("visitor",visitor,86400));
+   const rendered=page?entry:{title:esc(entry.title),body:esc(entry.body).replaceAll("\n","<br>")};
+   return output(links+'<h2>'+rendered.title+'</h2>'+image+'<p>'+rendered.body+'</p><form method="post">'+hidden+button(liked?"unlike":"like",(liked?"Retirer mon J’aime":"J’aime")+" · "+state.likes.length)+'</form>'+state.comments.filter(c=>c.state==="approved").map(c=>'<p>'+esc(c.text)+'</p>').join("")+'<form method="post">'+hidden+'<textarea required name="body" maxlength="800"></textarea>'+button("comment","Envoyer pour modération")+'</form>',cookie("visitor",visitor,86400));
  }
  return {call,route};
 }
