@@ -1,3 +1,7 @@
+## Limite de production depuis la bascule du 29 décembre 2026
+
+Le [registre de continuité](cloudflare-continuity.md) identifie les quatre Workers gelés. Les liaisons SITE, VAULT et ARCHIVE du Worker principal suivent les versions actives. Toute expérimentation doit rester sur des chemins de stockage séparés de la projection et des médias actifs. Ne pas utiliser le bouton de blocage historique comme outil de test. L'ancien site Vercel est suspendu.
+
 ## Préparation des pages et contrôles de révocation
 
 Le module workspace commun à owner et editorial-lab prépare les fragments de texte échappés avant activation, par édition modifiée. Les pages déjà préparées sont réutilisées si leur source est identique. Un échec avant le remplacement du pointeur ne change pas la version servie. Le laboratoire de test emploie une partition UUID distincte et ne connaît aucune session owner. Les anciennes éditions du studio sont lues en compatibilité. Ne jamais publier des essais de laboratoire sur les 297 routes.
