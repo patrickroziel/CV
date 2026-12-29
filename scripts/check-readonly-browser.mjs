@@ -23,14 +23,15 @@ try{
    });
    const release=await (await page.request.get(base+"/release.json")).json();
    console.log("LIVE_COMMIT",release.commit,release.routes.length);
-   if(release.commit!=="2fa596c44693aaea95bb8b41cd38bcd711319204")throw Error("unexpected release");
+   if(release.commit!==(process.env.EXPECT_RELEASE||"2fa596c44693aaea95bb8b41cd38bcd711319204"))throw Error("unexpected release");
    const routes=new Set(release.routes);
    const pl=release.routes.find(x=>x.startsWith("/pl/notes/"));
-   for(const path of ["/fr/notes","/scope","/work","/fr/lights",...(width===390?["/fr/scope",pl||"/notes?lang=pl",...release.spanish.map(row=>row.path+"?lang=es"),...[...new Set(release.spanish.map(row=>"/"+row.path.split("/")[1]+"?lang=es"))]]:[])]){
+   for(const path of ["/fr/notes","/scope","/work","/fr/lights",...(width===390?["/fr/scope",...release.routes.filter(p=>/^\/(fr\/)?g\//.test(p)).slice(0,2),pl||"/notes?lang=pl",...release.spanish.map(row=>row.path+"?lang=es"),...[...new Set(release.spanish.map(row=>"/"+row.path.split("/")[1]+"?lang=es"))]]:[])]){
      blocked=errors=images=0;
      const r=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:25000});
      await page.waitForTimeout(2000);
      const state=await page.evaluate(()=>[document.body.innerText.length,document.documentElement.scrollWidth-innerWidth,Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.getBoundingClientRect().top<innerHeight).length]);
+     if(path.includes("/g/")&&await page.getByText(/Cette page n.est pas disponible|This page is not available|Chargement…|Loading…/).count())process.exitCode=1;
      if(path.endsWith("?lang=es")){
        const row=release.spanish.find(x=>path===x.path+"?lang=es");
        const hasTitle=!row||(await page.locator("body").innerText()).includes(row.title);
@@ -38,7 +39,7 @@ try{
        if(!hasTitle||await page.locator("html").getAttribute("lang")!=="es")process.exitCode=1;
      }
      const links=await page.evaluate(()=>[...new Set(Array.from(document.links).filter(a=>a.origin===location.origin).map(a=>a.pathname))]);
-     console.log("LINKS",path,await page.locator("html").getAttribute("lang"),links.length,links.filter(x=>!routes.has(x)&&!x.startsWith("/api/")).slice(0,4).join(","));
+     console.log("LINKS",path,await page.locator("html").getAttribute("lang"),links.length,links.filter(x=>!routes.has(x)&&!x.startsWith("/api/")).length);
      console.log("OUTAGE",width,path,r?.status(),...state,blocked,errors,images);
      if(r?.headers()["x-site-mode"]!=="read-only"||r?.status()!==200||!state[0]||state[1]>0||state[2]||blocked||errors)process.exitCode=1;
    }

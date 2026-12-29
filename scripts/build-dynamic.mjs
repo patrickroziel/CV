@@ -97,6 +97,18 @@ try {
   }
   assert.ok(xml);
   const routes=new Set([...xml.matchAll(/https:\/\/patrickroziel\.com(\/[^"<]*)/g)].map(m=>m[1]).filter(x=>/^\/(?:(?:fr|en|pl|es)(?:\/|$))?(?:(?:notes|scope|air|work|lights)(?:\/[a-zA-Z0-9_%.-]+)*)?$/.test(x)&&!x.includes("..")));
+  if(config.vars.VERIFY_LIVE==="extended"){
+    const baseline=await (await fetch("https://patrickroziel-dynamic-sandbox.patrickroziel.workers.dev/release.json",{redirect:"error",signal:AbortSignal.timeout(20000)})).json();
+    assert.ok(baseline.routes.length>=297&&baseline.routes.every(path=>routes.has(path)||/^\/(fr\/)?g\//.test(path)));
+    const publicData=JSON.parse(await readFile(".shadow/public.json","utf8"));
+    const approved=new Set((publicData.ghostPages??[]).filter(g=>g.visible===true).map(g=>g.slug));
+    for(const [,path] of xml.matchAll(/https:\/\/patrickroziel\.com(\/(?:fr\/)?g\/[a-z0-9-]{1,80})(?=["<])/g)){
+      assert.ok(approved.has(path.split("/").pop()),"Unexpected supplementary page");
+      routes.add(path);
+    }
+    assert.ok(baseline.routes.every(path=>routes.has(path)));
+    console.log("SUPPLEMENTARY",approved.size,routes.size);
+  }
   console.log("Public routes",routes.size);
   assert.ok(routes.size>=297&&routes.size<700);
   const {stripTypeScriptTypes}=await import("node:module");
@@ -117,6 +129,9 @@ try {
     assert.ok(routes.has(entry.path),"Unknown Spanish canonical route");
     variants.add(entry.path);
     variants.add(entry.path.startsWith("/scope/")?"/scope":"/notes");
+  }
+  if(config.vars.VERIFY_LIVE==="extended"){
+    assert.ok(/^[a-f0-9]{40}$/.test(process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||""),"Missing commit identity");
   }
   await writeFile(out+"/release.json",JSON.stringify({commit:process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||"scope-proxy-1",routes:[...routes],spanish}));
   const queue=[...routes,...[...variants].map(p=>p+"?lang=es")];

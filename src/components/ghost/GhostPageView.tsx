@@ -11,11 +11,12 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { isGhostSlug, slugifyGhost } from "@/lib/ghost-pages";
 import { ContactButton } from "@/components/layout/ContactButton";
 
-export function GhostPageView({ slug }: { slug: string }) {
+import type { GhostPage } from "@/lib/types";
+export function GhostPageView({ slug, published }: { slug: string; published?: GhostPage }) {
   const ui = useEditionCopy();
   const { data, isHydrated, editMode, l, updateGhostPage, removeGhostPage, showToast } = usePortfolio();
   const router = useRouter();
-  const page = (data.ghostPages ?? []).find((item) => item.slug === slug);
+  const page = published ?? (data.ghostPages ?? []).find((item) => item.slug === slug);
   const [title, setTitle] = useState(page?.title ?? "");
   const [slugDraft, setSlugDraft] = useState(slug);
 
@@ -24,7 +25,7 @@ export function GhostPageView({ slug }: { slug: string }) {
     setSlugDraft(page?.slug ?? slug);
   }, [page?.id, page?.title, page?.slug, slug]);
 
-  if (!isHydrated) {
+  if (!isHydrated && !published) {
     return <GhostShell><p className="text-sm text-zinc-400">{ui("Chargement…")}</p></GhostShell>;
   }
   if (!page || (!page.visible && !editMode)) {

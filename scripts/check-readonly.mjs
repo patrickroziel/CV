@@ -12,7 +12,7 @@ const backup=await(await hit(rescue+"/archive")).text();
 console.log("RESCUE_ARCHIVE",backup.match(/<a\b/g)?.length);
 assert.ok(backup.includes("/fr/notes"));
 const {commit,routes}=await(await hit(base+"/release.json")).json();
-assert.equal(routes.length,297);
+assert.ok(routes.length>=297);
 const queue=[...routes],links=new Set(),assets=new Set(),failed=[];
 async function inspect(){
  while(queue.length){
@@ -46,3 +46,4 @@ async function more(){
 await Promise.all(Array.from({length:3},more));
 console.log("SECONDARY",links.size,bad.length,JSON.stringify([...new Set(bad.map(x=>x.join(":")))]));
 assert.equal(failed.length,0);
+assert.equal(bad.length,0);
