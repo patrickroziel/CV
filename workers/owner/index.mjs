@@ -65,7 +65,7 @@ async function handle(req,env){
      if(m.method==="notifications/initialized")return new Response(null,{status:202,headers:head});
      if(m.method==="ping")return ok({});
      if(m.method==="tools/list")return ok({tools:tools.filter(t=>t.annotations.readOnlyHint||principal.scopes.includes("sandbox:draft"))});
-     if(m.method==="tools/call"&&["sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
+     if(m.method==="tools/call"&&["sandbox_cover","sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
        try{
          const result=await studio.call(m.params.name,m.params.arguments||{},principal.scopes);
          return ok({content:[{type:"text",text:JSON.stringify(result)}]});

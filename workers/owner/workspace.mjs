@@ -12,9 +12,13 @@ export const tools=[
  schema("editorial_identity","Vérifier le compte propriétaire du bac Cloudflare."),
  schema("sandbox_list","Lister les essais isolés et leurs révisions."),
  schema("sandbox_get","Lire une édition de test.",{id,lang},["id","lang"]),
+ schema("sandbox_cover","Préparer une couverture PNG/JPEG de test en base64, sans métadonnées privées, jusqu’à 450 000 octets. Publication réservée au propriétaire.",{id,revision:{type:"integer",minimum:1},data:{type:"string",maxLength:600000}},["id","revision","data"],true),
  schema("sandbox_save","Créer ou corriger un brouillon Cloudflare en texte simple. Pour créer, omettre id et utiliser revision 0. Une édition par appel. La publication nécessite une action dans le back-office.",{id,lang,revision:{type:"integer",minimum:0},title:{type:"string",maxLength:200},body:{type:"string",maxLength:150000}},["lang","revision","title","body"],true)
 ];
 export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
+ // Legacy visible documents have no separate snapshot until the next mutation.
+ const snapshotOf=d=>({revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
+ const live=d=>d?.published??(d?.visible?snapshotOf(d):null);
  const current=()=>store.read("studio-active");
  const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
  async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
@@ -27,9 +31,16 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    const old=docs[key]||{revision:0,versions:{},visible:false};
    if(old.revision!==input.revision)fail("conflict",409);
    const doc={...old,versions:{...old.versions},revision:old.revision+1};
-   if(action==="withdraw")doc.visible=false;
+   doc.published=live(old);
+   if(action==="withdraw"){doc.visible=false;doc.published=null}
+   else if(action==="revokeCover"&&doc.published?.cover){
+     const ref=doc.published.cover;
+     doc.revoked=[...new Set([...(old.revoked||[]),ref])];
+     if(doc.cover===ref)doc.cover=null;
+     doc.published={...doc.published,cover:null,revision:doc.revision};
+   }
    else if(action==="publish"&&old.versions.fr)doc.visible=true;
-   else if(old.visible)fail("withdraw_first",409);
+
    else if(action==="save"&&langs.includes(input.lang)){
       const title=text(input.title,200),body=text(input.body,150000);
       const ref=await stage("edition",{title,body});
@@ -37,7 +48,7 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    }else if(action==="restore"&&old.previous){
       const backup=(await store.read(old.previous))?.value;
       if(!backup)no();
-      doc.versions=backup.versions;doc.cover=backup.cover;doc.visible=false;
+      doc.versions=backup.versions;doc.cover=doc.revoked?.includes(backup.cover)?null:backup.cover;
    }else if(action==="cover"){
       const file=input.file;
       if(!file?.size||file.size>1500000)fail();
@@ -47,7 +58,7 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
       doc.cover=await stage("cover",{mime,data:bytes.toString("base64")});
    }else fail();
    // Only the changed document is materialized. Reuse unchanged language fragments.
-   if(doc.visible){
+   if(action==="publish"){
      const pages={};
      for(const [language,version] of Object.entries(doc.versions)){
        const prior=old.pages?.[language];
@@ -57,24 +68,35 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
        pages[language]={source:version.ref,ref:await stage("page",fragment)};
      }
      doc.pages=pages;
+     if(doc.cover&&doc.revoked?.includes(doc.cover))fail("revoked",409);
+     doc.published=snapshotOf(doc);
    }
    if(old.revision)doc.previous=await stage("revision",old);
+   // Older readers must never expose an unapproved working version.
+   doc.visible=action==="publish";
    docs[key]=doc;
-   const index=Object.entries(docs).filter(([,d])=>d.visible).map(([id,d])=>({id,revision:d.revision,titles:Object.fromEntries(Object.entries(d.versions).map(([k,v])=>[k,v.title])),cover:!!d.cover}));
+   const index=Object.entries(docs).map(([id,d])=>[id,live(d)]).filter(([,d])=>d).map(([id,d])=>({id,revision:d.revision,titles:Object.fromEntries(Object.entries(d.versions).map(([k,v])=>[k,v.title])),cover:!!d.cover}));
    await store.write("studio-active",{docs,index},etag);
-   return {id:key,revision:doc.revision,visible:doc.visible};
+   return {id:key,revision:doc.revision,visible:!!live(doc),publishedRevision:live(doc)?.revision??null};
  }
  async function call(name,args,scopes){
+   if(name==="sandbox_cover"){
+     if(!scopes.includes("sandbox:draft"))fail("insufficient_scope",403);
+     const data=text(args.data,600000);
+     const bytes=Buffer.from(data,"base64");
+     if(bytes.toString("base64")!==data)fail();
+     return change({id:args.id,revision:args.revision,action:"cover",file:new Blob([bytes])});
+   }
    if(name==="sandbox_save"){
      if(!scopes.includes("sandbox:draft"))fail("insufficient_scope",403);
      return change({...args,action:"save"});
    }
    const {docs}=await fresh();
-   if(name==="sandbox_list")return Object.entries(docs).map(([id,d])=>({id,revision:d.revision,visible:d.visible,languages:Object.keys(d.versions)}));
+   if(name==="sandbox_list")return Object.entries(docs).map(([id,d])=>({id,revision:d.revision,visible:!!live(d),publishedRevision:live(d)?.revision??null,hasDraftCover:!!d.cover,languages:Object.keys(d.versions)}));
    if(name==="sandbox_get"&&uuid.test(args.id)&&langs.includes(args.lang)){
      const d=docs[args.id],v=d?.versions[args.lang];
      if(!v)no();
-     return {id:args.id,revision:d.revision,visible:d.visible,edition:(await store.read(v.ref)).value};
+     return {id:args.id,revision:d.revision,visible:!!live(d),publishedRevision:live(d)?.revision??null,hasDraftCover:!!d.cover,edition:(await store.read(v.ref)).value};
    }
    no();
  }
@@ -91,7 +113,7 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    const language=langs.includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"fr";
    const snapshot=await current(),docs=snapshot?.value.docs||{};
    if(key&&(!uuid.test(key)||!docs[key]))no();
-   const d=docs[key];
+   const d=edit?docs[key]:live(docs[key]);
    if(!edit&&key&&!d?.visible)no();
    const interactions="studio-reactions-"+key;
    const list=key?await store.read(interactions):null;
@@ -130,10 +152,10 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    if(edit){
      const menu=Object.entries(docs).map(([id,row])=>'<p><a href="?id='+id+'">'+esc(row.versions.fr?.title||Object.values(row.versions)[0]?.title||id)+'</a></p>').join("");
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
-     const actions=d?.visible?'<p><a href="/preview/'+key+'">Page de test publique</a></p>'+form(rev+button("withdraw","Retirer avant modification")):
+     const actions=(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
-       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr?form(rev+button("publish","Rendre toutes les éditions de cet essai publiques sur Cloudflare")):""):"");
-     return output('<p>Tests uniquement. Texte simple. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a> · <a href="/guard">Bloquer un média historique de test</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
+       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr?form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
+     return output('<p>Tests uniquement. Texte simple. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
    }
    const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());
    const hash=sha256(key+":"+visitor);
