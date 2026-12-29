@@ -51,3 +51,42 @@ await hit(pub,404);
 await hit(path,303,owner,{csrf,revision:4,action:"restore"});
 await hit(pub,404);
 console.log("Studio OK");
+
+process.env.EDITORIAL_BASE_URL=base;
+const config="patrick-roziel/sandbox/owner-v1/editorial-github-owner";
+AUTH.put(config,JSON.stringify(seal({clientId:"fixture"},config)),{onlyIf:{}});
+const oauth="/api/editorial/oauth/",redirect_uri="https://chatgpt.com/connector_platform_oauth_redirect";
+async function json(path,data,bearer,status=200){
+ const payload=JSON.stringify(data);
+ const r=await worker.fetch(new Request(base+path,{method:"POST",headers:{"content-type":"application/json","content-length":String(Buffer.byteLength(payload)),authorization:"Bearer "+bearer},body:payload}),{AUTH});
+ assert.equal(r.status,status,path);
+ return r.json();
+}
+async function authorize(path,scope){
+ const {client_id}=await json(oauth+"register",{redirect_uris:[redirect_uri]},"",201);
+ const code_verifier=randomBytes(32).toString("base64url"),resource=base+path;
+ const query=new URLSearchParams({resource,redirect_uri,client_id,scope,code_challenge:Buffer.from(sha256(code_verifier),"hex").toString("base64url"),code_challenge_method:"S256",state:"fixture",response_type:"code"});
+ const request=await hit(oauth+"authorize?"+query,200,owner);
+ const body=await request.text();
+ const accepted=await hit(oauth+"authorize",303,owner+"; "+request.headers.get("set-cookie").split(";")[0],{request:field(body,"request"),csrf:field(body,"csrf")});
+ const code=new URL(accepted.headers.get("location")).searchParams.get("code");
+ const args={client_id,redirect_uri,code_verifier,resource,code,grant_type:"authorization_code"};
+ const token=await(await hit(oauth+"token",200,"",args)).json();
+ await hit(oauth+"token",400,"",args);
+ return {client_id,token:token.access_token};
+}
+const v1="/api/editorial/mcp",v2="/api/editorial/v2/mcp";
+const one=await authorize(v1,"editorial:read sandbox:draft"),two=await authorize(v2,"editorial:read");
+const call=(name,args)=>({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}});
+await json(v1,call("sandbox_list"),two.token,401);
+const input={revision:0,lang:"fr",title:"privé",body:"essai"};
+const created=await json(v1,call("sandbox_save",input),one.token);
+const draft=JSON.parse(created.result.content[0].text);
+assert.equal(draft.visible,false);
+assert.equal((await json(v2,call("sandbox_save",input),two.token)).result.isError,true);
+const readback=await json(v2,call("sandbox_get",{id:draft.id,lang:"fr"}),two.token);
+assert.equal(JSON.parse(readback.result.content[0].text).edition.title,input.title);
+await hit("/preview/"+draft.id,404);
+await hit(oauth+"revoke",200,"",one);
+await json(v1,call("sandbox_list"),one.token,401);
+console.log("MCP integration OK");
