@@ -1,3 +1,11 @@
+## Safari • candidat préparé après essai personnel
+
+Patrick a ouvert le laboratoire sur son iPhone sans nouveau message de perte de connexion. Commit f38b3ec, voir [préparation et retour arrière](safari-release.md). Aucun changement en production. Version 9b68ed95-088a-43d6-ba52-a4b18b3a8e25 conservée. Le code actif et le laboratoire ont été comparés aux modules GitHub. Les contrôles locaux couvrent le candidat adapté au domaine, les deux hôtes, la navigation ordinaire, le refus des écritures, l’indisponibilité du coffre, le verrou source et la révocation. La variante compacte FR reste inactive.
+
+Contrôles distants sur le laboratoire 04864121-40c9-442c-b14b-c7c37789b45a. 303 HTML, 48 destinations supplémentaires et 113 HEAD de médias avec longueur positive et no-store, tous HTTP 200. Préchargements RSC 204 sans corps et navigations normales 200. Le contrôle final WebKit Linux sur 390, 768 et 1440 px a affiché les 17 pages attendues, 4 langues échantillonnées, sans débordement ni image visible terminée en erreur. Aller-retour accueil/Scope réussi. 130 réponses de préchargement 204. Le proxy local impose une exception TLS dans le contexte de test uniquement.
+
+La suite navigateur stricte reste rouge. Lors de la dernière passe, les exceptions concernent uniquement Google Video sur Work. Une comparaison directe à 390 px a reproduit deux erreurs Google Video sur chaque version. Aucun test de lecture vidéo complète réussi. Les premiers essais en navigation rapide ont également montré des requêtes annulées en quittant une page, notamment des préchargements sur les deux versions, et un délai du pilote sur un clic à 390 px non reproduit lors de la dernière passe. Conserver ces réserves et vérifier la vidéo sur appareil réel avant une validation sans réserve. Ne pas modifier le Worker actif, les DNS ni wrangler.dynamic.jsonc sans accord.
+
 ## Safari • 29 décembre 2026 en soirée, production inchangée
 
 Commit cd942a2. Laboratoire https://patrickroziel-safari-lab.patrickroziel.workers.dev/ version 04864121-40c9-442c-b14b-c7c37789b45a. Worker séparé, uniquement sur workers.dev, sans clé, route de zone ni écriture. Liaisons internes SITE, VAULT et ARCHIVE en lecture seule. Les quatre versions actives du secours ont été recontrôlées et sont inchangées. Aucun accord pour intervenir sur le site en service.
