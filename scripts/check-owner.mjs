@@ -10,7 +10,8 @@ const post=data=>({method:"POST",headers:{"content-type":"application/json"},bod
 const landing=await hit("/",200);
 assert.equal(landing.headers.get("referrer-policy"),"strict-origin");
 const page=await landing.text();
-await hit("/",200,{headers:{origin:"null"}});
+// Node fetch is a CORS request. Only document navigation may enter with an opaque origin.
+await hit("/",403,{mode:"cors",headers:{origin:"null"}});
 await hit("/setup",303);
 const miss=await hit("/missing",404,{headers:{accept:"text/html"}});
 assert.match(await miss.text(),/Revenir/);

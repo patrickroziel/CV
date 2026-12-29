@@ -9,6 +9,10 @@ try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
  const page=await ctx.newPage();
  await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+ await page.route(base+"/",route=>route.continue({headers:{...route.request().headers(),origin:"null"}}),{times:1});
+ const landing=await page.goto(base);
+ console.log("OWNER_NAVIGATION",landing.status());
+ if(landing.status()!==200)throw Error("Mobile navigation failed");
  await page.goto(base);
  if(await page.locator("form[action='/setup']").count()){
    const pending=page.waitForResponse(r=>r.url()===base+"/setup");
