@@ -1,12 +1,14 @@
 # Continuité du 29 décembre 2026
 
-## Situation active • 29 décembre 2026 après la suspension de Vercel
+Retour Safari disponible sur 9b68ed95-088a-43d6-ba52-a4b18b3a8e25. Voir [procédure](safari-release.md).
+
+## Situation active • mise à jour du 30 décembre 2026 après la suspension de Vercel
 
 **Le domaine est déjà basculé en lecture seule.** Patrick rapporte la suspension à 11 h 59, son autorisation de la bascule temporaire, 14 réponses HTTP 200 sur 14 après propagation et la validation du refus des écritures. Le relevé Cloudflare confirme les deux routes, quatre A proxifiés avec IP initiales, les vérifications Google et Bing, DOMAIN_APPROVED=yes et les versions actives à 100 % ci-dessous.
 
 | Worker à préserver | Version | Fonction |
 | --- | --- | --- |
-| patrickroziel-continuity | 9b68ed95-088a-43d6-ba52-a4b18b3a8e25 | patrickroziel.com/* et www.patrickroziel.com/* |
+| patrickroziel-continuity | 847802c3-7465-4bc9-a712-980652d75406 | patrickroziel.com/* et www.patrickroziel.com/* |
 | patrickroziel-dynamic-sandbox | 43852db1-db78-4db6-87f2-0bcb858a28c7 | SITE, 303 pages |
 | patrickroziel-media-sandbox | 5586d243-a31e-41f7-9cf9-7700c6505c88 | VAULT, 113 références et contrôle de révision |
 | patrickroziel-migration | bbdcb930-1619-49f6-9302-9d94aedff6e9 | ARCHIVE, secours historique |

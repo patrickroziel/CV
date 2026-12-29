@@ -1,3 +1,11 @@
+## 30 décembre 2026 • correctif Safari en production
+
+Autorisation explicite reçue. Seul patrickroziel-continuity a été déployé. Version 847802c3-7465-4bc9-a712-980652d75406 relue à 100 %, source scripts/continuity-safari-candidate.mjs. SITE, VAULT et ARCHIVE restent gelés. Aucun changement de DNS, HTTP/3, IPv6, 0-RTT ou de graphisme. La production reste en lecture seule.
+
+Retour immédiat dans Cloudflare Workers → patrickroziel-continuity → Deployments → restaurer 9b68ed95-088a-43d6-ba52-a4b18b3a8e25 à 100 %, puis contrôler les deux hôtes et relancer /usr/bin/python3 scripts/check-public-safari.py avec requests. Ne pas reconstruire SITE. scripts/continuity-worker.mjs représente la version précédente.
+
+Après déploiement, 303/303 pages HTML complètes en lecture seule, 48/48 autres destinations internes en HEAD et 113/113 médias en GET avec contenu non vide, type attendu et no-store, tous HTTP 200. Une référence inconnue renvoie 404. Apex et www refusent POST (405). Cinq routes vérifiées avec préchargement RSC (204 vide) puis navigation sans en-tête (200). Le contrôle de révision et les refus du coffre restent obligatoires. Aucun test destructif de révocation en production. L'essai personnel iPhone concernait le laboratoire.
+
 ## Safari • candidat préparé après essai personnel
 
 Patrick a ouvert le laboratoire sur son iPhone sans nouveau message de perte de connexion. Commit f38b3ec, voir [préparation et retour arrière](safari-release.md). Aucun changement en production. Version 9b68ed95-088a-43d6-ba52-a4b18b3a8e25 conservée. Le code actif et le laboratoire ont été comparés aux modules GitHub. Les contrôles locaux couvrent le candidat adapté au domaine, les deux hôtes, la navigation ordinaire, le refus des écritures, l’indisponibilité du coffre, le verrou source et la révocation. La variante compacte FR reste inactive.
