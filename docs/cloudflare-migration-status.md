@@ -1,3 +1,11 @@
+## 29 décembre 2026 — connexion mobile, formulaire rétabli
+
+Worker patrickroziel-owner version b65f4db9-af8b-4adb-a8fe-124d460360d9. Commits 31124e0 et 19b51f1. L'ancienne politique no-referrer pouvait entraîner Origin null pour le POST. Réponse 403 {} reproduite en fournissant cette origine. Le navigateur de Patrick n'a pas été instrumenté. Les formulaires HTML utilisent désormais strict-origin et /setup exige également un jeton associé à un cookie sécurisé. Ne jamais autoriser Origin null pour une écriture. Les erreurs de navigation 403 et 404 affichent un lien de retour. GET /setup redirige vers la page d'entrée.
+
+Build 371da1fd-a1a5-45e2-80e2-6eca5a4b81c8 réussi sur le Worker réel. Navigation mobile 200 puis formulaire GitHub obtenu en HTTP 200 avec origine correcte sous Chromium en émulation iPhone. Pas de test physique Safari. Contrôles négatifs réussis pour origines étrangères, jeton erroné, callbacks invalides, routes inconnues, MCP anonymes et URI de retour étrangère. Le test s'arrête avant l'envoi à GitHub. Le premier contrôle 1970455a confondait requête CORS et navigation. Aucun assouplissement OAuth pour le faire passer.
+
+Reprise utilisateur sur https://patrickroziel-owner.patrickroziel.workers.dev/ dans un nouvel onglet Safari. Attendre la confirmation GitHub personnelle. Ne demander ni code ni clé. VERIFY_LIVE est en mode owner-mobile, remettre release uniquement lors du prochain déploiement public de préproduction. Aucun remplacement du secours ou du candidat public. Production /fr/notes HTTP 200 au contrôle, sans garantie de maintien. Enregistrements Bing et Google présents, révision source du coffre inchangée. Les blocages de bascule ci-dessous restent ouverts.
+
 ## 28 décembre 2026 — préproduction 2fa596c, attente de connexion personnelle
 
 Branche architecture/modular-shadow-v1. Aucun changement de production ou DNS. Présence des enregistrements Bing et Google constatée par lecture, sans copie des valeurs. Secours bbdcb930 à 100 %. Dernier déploiement Vercel observé 9161e232. Aucune bascule autorisée.
