@@ -1,5 +1,6 @@
 export const SCOPES = [
     "editorial:read",
+    "sandbox:draft",
     "offline_access"
 ];
 export class EditorialError extends Error {

@@ -1,0 +1,145 @@
+import {opaque,sha256} from "./crypto.mjs";
+import {Buffer} from "node:buffer";
+import {EditorialError} from "./config.mjs";
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const langs=["fr","en","pl","es"];
+const fail=(code="invalid",status=400)=>{throw new EditorialError(code,code,status)};
+const text=(s,n)=>{if(typeof s!=="string"||!s.trim()||s.length>n)fail();return s};
+const no=()=>fail("missing",404);
+const schema=(name,description,properties={},required=[],write=false)=>({name,description,inputSchema:{type:"object",properties,required,additionalProperties:false},annotations:{readOnlyHint:!write,destructiveHint:false,openWorldHint:false},securitySchemes:[{type:"oauth2",scopes:write?["editorial:read","sandbox:draft"]:["editorial:read"]}]});
+const id={type:"string",format:"uuid"},lang={type:"string",enum:langs};
+export const tools=[
+ schema("editorial_identity","Vérifier le compte propriétaire du bac Cloudflare."),
+ schema("sandbox_list","Lister les essais isolés et leurs révisions."),
+ schema("sandbox_get","Lire une édition de test.",{id,lang},["id","lang"]),
+ schema("sandbox_save","Créer ou corriger un brouillon Cloudflare en texte simple. Pour créer, omettre id et utiliser revision 0. Une édition par appel. La publication nécessite une action dans le back-office.",{id,lang,revision:{type:"integer",minimum:0},title:{type:"string",maxLength:200},body:{type:"string",maxLength:150000}},["lang","revision","title","body"],true)
+];
+export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
+ const current=()=>store.read("studio-active");
+ const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
+ async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
+ async function change(input){
+   const {docs,etag}=await fresh();
+   const action=input.action,create=!input.id&&input.revision===0&&action==="save";
+   const key=create?crypto.randomUUID():input.id;
+   if(typeof key!=="string"||!uuid.test(key)||(!create&&!docs[key]))no();
+   if(create&&Object.keys(docs).length>=50)fail("limit");
+   const old=docs[key]||{revision:0,versions:{},visible:false};
+   if(old.revision!==input.revision)fail("conflict",409);
+   const doc={...old,versions:{...old.versions},revision:old.revision+1};
+   if(action==="withdraw")doc.visible=false;
+   else if(action==="publish"&&old.versions.fr)doc.visible=true;
+   else if(old.visible)fail("withdraw_first",409);
+   else if(action==="save"&&langs.includes(input.lang)){
+      const title=text(input.title,200),body=text(input.body,150000);
+      const ref=await stage("edition",{title,body});
+      doc.versions[input.lang]={title,ref};
+   }else if(action==="restore"&&old.previous){
+      const backup=(await store.read(old.previous))?.value;
+      if(!backup)no();
+      doc.versions=backup.versions;doc.cover=backup.cover;doc.visible=false;
+   }else if(action==="cover"){
+      const file=input.file;
+      if(!file?.size||file.size>1500000)fail();
+      const bytes=Buffer.from(await file.arrayBuffer());
+      const mime=bytes.subarray(0,8).toString("hex")==="89504e470d0a1a0a"?"image/png":bytes.subarray(0,3).toString("hex")==="ffd8ff"?"image/jpeg":null;
+      if(!mime)fail("image_required");
+      doc.cover=await stage("cover",{mime,data:bytes.toString("base64")});
+   }else fail();
+   if(old.revision)doc.previous=await stage("revision",old);
+   docs[key]=doc;
+   const index=Object.entries(docs).filter(([,d])=>d.visible).map(([id,d])=>({id,revision:d.revision,titles:Object.fromEntries(Object.entries(d.versions).map(([k,v])=>[k,v.title])),cover:!!d.cover}));
+   await store.write("studio-active",{docs,index},etag);
+   return {id:key,revision:doc.revision,visible:doc.visible};
+ }
+ async function call(name,args,scopes){
+   if(name==="sandbox_save"){
+     if(!scopes.includes("sandbox:draft"))fail("insufficient_scope",403);
+     return change({...args,action:"save"});
+   }
+   const {docs}=await fresh();
+   if(name==="sandbox_list")return Object.entries(docs).map(([id,d])=>({id,revision:d.revision,visible:d.visible,languages:Object.keys(d.versions)}));
+   if(name==="sandbox_get"&&uuid.test(args.id)&&langs.includes(args.lang)){
+     const d=docs[args.id],v=d?.versions[args.lang];
+     if(!v)no();
+     return {id:args.id,revision:d.revision,visible:d.visible,edition:(await store.read(v.ref)).value};
+   }
+   no();
+ }
+ const csrf=sha256("studio:"+sessionKey);
+ const form=items=>'<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="'+csrf+'">'+items+'</form>';
+ const button=(action,label)=>'<button name="action" value="'+action+'">'+label+'</button>';
+ async function route(req,url){
+   const edit=url.pathname==="/studio";
+   const isPost=req.method==="POST";
+   if(edit&&!await admin())return isPost?no():go("/login");
+   if(isPost&&(req.headers.get("origin")!==base||Number(req.headers.get("content-length")||Infinity)>(edit?1700000:5000)))fail("origin",403);
+   const input=isPost?Object.fromEntries(await req.formData()):{};
+   const key=edit?url.searchParams.get("id")||"":url.pathname.split("/")[2]||"";
+   const language=langs.includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"fr";
+   const snapshot=await current(),docs=snapshot?.value.docs||{};
+   if(key&&(!uuid.test(key)||!docs[key]))no();
+   const d=docs[key];
+   if(!edit&&key&&!d?.visible)no();
+   const interactions="studio-reactions-"+key;
+   const list=key?await store.read(interactions):null;
+   const state=list?.value||{likes:[],comments:[]};
+   if(edit&&isPost){
+     if(input.csrf!==csrf)fail("csrf",403);
+     if(input.action==="moderate"){
+       const comment=state.comments.find(c=>c.id===input.comment);
+       if(!comment||!["approved","rejected"].includes(input.decision)||input.version!==list.etag)fail("conflict",409);
+       comment.state=input.decision;
+       await store.write(interactions,state,list.etag);
+       return go("/studio?id="+key);
+     }
+     const result=await change({...input,id:key,revision:Number(input.revision),lang:language});
+     return go("/studio?id="+result.id+"&lang="+language);
+   }
+   if(!key&&!edit){
+     if(isPost)no();
+     return html("<p>Publications de test approuvées</p>"+(snapshot?.value.index||[]).map(x=>'<p><a href="/preview/'+x.id+'">'+esc(x.titles.fr)+'</a></p>').join(""));
+   }
+   const v=d?.versions[language];
+   const entry=v?(await store.read(v.ref)).value:null;
+   if(!edit&&!entry)no();
+   if(d&&url.searchParams.has("cover")&&!isPost){
+     if(!d.cover)no();
+     const image=(await store.read(d.cover)).value;
+     if((await current())?.etag!==snapshot.etag)no();
+     return new Response(Buffer.from(image.data,"base64"),{headers:{...head,"content-type":image.mime,"content-security-policy":"sandbox; default-src 'none'"}});
+   }
+   const links=langs.filter(l=>edit||d.versions[l]).map(l=>'<a href="?id='+key+'&lang='+l+'">'+l.toUpperCase()+'</a>').join(" · ");
+   const image=d?.cover?'<p><img width="260" alt="Couverture" src="?id='+key+'&lang='+language+'&cover=1"></p>':"";
+   const output=(body,h={})=>html(body,{"content-security-policy":head["content-security-policy"]+"; img-src 'self'",...h});
+   if(edit){
+     const menu=Object.entries(docs).map(([id,row])=>'<p><a href="?id='+id+'">'+esc(row.versions.fr?.title||Object.values(row.versions)[0]?.title||id)+'</a></p>').join("");
+     const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
+     const actions=d?.visible?'<p><a href="/preview/'+key+'">Page de test publique</a></p>'+form(rev+button("withdraw","Retirer avant modification")):
+       form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
+       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr?form(rev+button("publish","Rendre toutes les éditions de cet essai publiques sur Cloudflare")):""):"");
+     return output('<p>Tests uniquement. Texte simple. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
+   }
+   const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());
+   const hash=sha256(key+":"+visitor);
+   const liked=state.likes.includes(hash);
+   if(isPost){
+     if(!read("visitor")||input.token!==hash||Number(input.revision)!==d.revision)fail("conflict",409);
+     if(input.action==="like"||input.action==="unlike"){
+       const set=new Set(state.likes);if(input.action==="like")set.add(hash);else set.delete(hash);
+       if(set.size>500)fail("limit",429);
+       state.likes=[...set];
+     }else if(input.action==="comment"){
+       if(state.comments.length>=100||state.comments.filter(c=>c.author===hash&&c.time>Date.now()-3600000).length>=5)fail("limit",429);
+       state.comments.push({id:crypto.randomUUID(),author:hash,text:text(input.body,800),state:"pending",time:Date.now()});
+     }else fail();
+     if((await current())?.etag!==snapshot.etag)no();
+     await store.write(interactions,state,list?.etag??null);
+     return go(url.pathname+"?lang="+language);
+   }
+   if((await current())?.etag!==snapshot.etag)no();
+   const hidden='<input type="hidden" name="token" value="'+hash+'"><input type="hidden" name="revision" value="'+d.revision+'">';
+   return output(links+'<h2>'+esc(entry.title)+'</h2>'+image+'<p>'+esc(entry.body).replaceAll("\n","<br>")+'</p><form method="post">'+hidden+button(liked?"unlike":"like",(liked?"Retirer mon J’aime":"J’aime")+" · "+state.likes.length)+'</form>'+state.comments.filter(c=>c.state==="approved").map(c=>'<p>'+esc(c.text)+'</p>').join("")+'<form method="post">'+hidden+'<textarea required name="body" maxlength="800"></textarea>'+button("comment","Envoyer pour modération")+'</form>',cookie("visitor",visitor,86400));
+ }
+ return {call,route};
+}

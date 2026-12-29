@@ -1,3 +1,4 @@
+import {workspace,tools} from "./workspace.mjs";
 import {EditorialOAuth,authorizationMetadata,protectedResourceMetadata} from "./oauth.mjs";
 import {GitHubOwnerSetup} from "./github-setup.mjs";
 import {opaque,sha256,seal,unseal} from "./crypto.mjs";
@@ -45,6 +46,8 @@ async function handle(req,env){
  const need=()=>json({error:"access_denied"},403);
  const sessionKey="session-"+sha256(read("owner"));
  const admin=async()=>{if(!read("owner"))return false;const s=await store.read(sessionKey);return s?.value.id===307225840&&s.value.expires>Date.now()};
+ const studio=workspace({store,esc,html,go,head,base,admin,sessionKey,read,cookie});
+ if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
  if(get&&path==="/.well-known/oauth-authorization-server")return json(authorizationMetadata());
  for(const endpoint of EDITORIAL_MCP_PATHS){
    if(get&&path==="/.well-known/oauth-protected-resource"+endpoint)return json(protectedResourceMetadata(base+endpoint));
@@ -52,14 +55,20 @@ async function handle(req,env){
      if(!post)return json({},405);
      const auth=req.headers.get("authorization")||"";
      const principal=auth.startsWith("Bearer ")?await oauth.authenticate(auth.slice(7),base+endpoint).catch(()=>null):null;
-     if(!principal?.scopes.includes("editorial:read"))return json({error:"invalid_token"},401,{"www-authenticate":'Bearer resource_metadata="'+base+'/.well-known/oauth-protected-resource'+endpoint+'", scope="editorial:read"'});
-     if(Number(req.headers.get("content-length")||Infinity)>32768)return need();
+     if(!principal?.scopes.includes("editorial:read"))return json({error:"invalid_token"},401,{"www-authenticate":'Bearer resource_metadata="'+base+'/.well-known/oauth-protected-resource'+endpoint+'", scope="editorial:read sandbox:draft"'});
+     if(Number(req.headers.get("content-length")||Infinity)>700000)return need();
      const m=await req.json();
      const ok=result=>json({jsonrpc:"2.0",id:m.id,result});
      if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 sandbox":"Editorial sandbox",version:"1.0.0"}});
      if(m.method==="notifications/initialized")return new Response(null,{status:202,headers:head});
      if(m.method==="ping")return ok({});
-     if(m.method==="tools/list")return ok({tools:[{name:"editorial_identity",description:"Vérifie la connexion propriétaire isolée.",inputSchema:{type:"object",properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}}]});
+     if(m.method==="tools/list")return ok({tools:tools.filter(t=>t.annotations.readOnlyHint||principal.scopes.includes("sandbox:draft"))});
+     if(m.method==="tools/call"&&["sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
+       try{
+         const result=await studio.call(m.params.name,m.params.arguments||{},principal.scopes);
+         return ok({content:[{type:"text",text:JSON.stringify(result)}]});
+       }catch(e){return ok({isError:true,content:[{type:"text",text:e instanceof EditorialError?e.code:"unavailable"}]})}
+     }
      if(m.method==="tools/call"&&m.params?.name==="editorial_identity"){
        await store.write("verified-"+opaque(),{endpoint,at:Date.now()},null);
        return ok({content:[{type:"text",text:"Propriétaire GitHub vérifié. Accès de test sans publication. "+endpoint}]});
@@ -68,7 +77,7 @@ async function handle(req,env){
    }
  }
  if(get&&path==="/"){
-   if(await admin())return html('<p>Identité GitHub de patrickroziel vérifiée. Aucune écriture de production.</p><form method="post" action="/logout"><button>Déconnexion</button></form>');
+   if(await admin())return html('<p>Identité GitHub de patrickroziel vérifiée. Aucune écriture de production.</p><p><a href="/studio">Ouvrir le back-office de test</a></p><form method="post" action="/logout"><button>Déconnexion</button></form>');
    if(await setup.credentials())return html('<a href="/login">Se connecter avec GitHub</a>');
    const nonce=opaque();
    return html('<p>Créer une application GitHub privée réservée à cette préproduction. Aucun droit sur les dépôts.</p><form method="post" action="/setup"><input type="hidden" name="nonce" value="'+nonce+'"><button>Préparer la connexion GitHub</button></form>',cookie("form",sha256(nonce)));
@@ -117,7 +126,7 @@ async function handle(req,env){
    const data=await oauth.pending(id);
    if(!await admin())return go("/login?request="+encodeURIComponent(id));
    const csrf=await oauth.issueConsent(id);
-   return html('<p>Autoriser ChatGPT à vérifier votre identité de test pour '+esc(data.value.resource)+' ? Aucune écriture.</p><form method="post"><input type="hidden" name="request" value="'+esc(id)+'"><input type="hidden" name="csrf" value="'+esc(csrf)+'"><button>Autoriser la vérification</button></form>',cookie("csrf",sha256(id+":"+csrf)));
+   return html('<p>Autoriser ChatGPT à vérifier votre identité et lire les essais de '+esc(data.value.resource)+' ? Droits demandés : '+esc(data.value.scopes.join(', '))+'. sandbox:draft permet de créer et modifier les brouillons de test. Aucune publication directe ni écriture de production.</p><form method="post"><input type="hidden" name="request" value="'+esc(id)+'"><input type="hidden" name="csrf" value="'+esc(csrf)+'"><button>Autoriser ces accès</button></form>',cookie("csrf",sha256(id+":"+csrf)));
  }
  if(!post||Number(req.headers.get("content-length")||Infinity)>16384)return need();
  if(action==="register")return json(await oauth.register(await req.json()),201);
