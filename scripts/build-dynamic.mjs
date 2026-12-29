@@ -8,6 +8,17 @@ const config=JSON.parse(await readFile("wrangler.dynamic.jsonc","utf8"));
 assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
+if(config.vars.VERIFY_LIVE==="grants"){
+ const {PATH,LAB_EDITOR}=process.env;
+ const env={PATH,NODE_OPTIONS:"--require="+process.cwd()+"/scripts/no-vercel.cjs"};
+ await mkdir(".shadow",{recursive:true});
+ execFileSync("node",["--import","tsx","scripts/restore-sandbox.ts"],{stdio:"inherit",env:{...env,SANDBOX_READER_KEY:process.env.SANDBOX_READER_KEY}});
+ execFileSync("node",["scripts/inspect-links.mjs"],{stdio:"inherit",env});
+ const a=spawn("node",["--import","tsx","scripts/test-media-grants.ts"],{stdio:"inherit",env:{...env,LAB_EDITOR,EDITORIAL_LAB:"isolated"}});
+ const b=spawn("node",["scripts/verify-continuity-media.mjs"],{stdio:"inherit",env});
+ const codes=await Promise.all([a,b].map(child=>new Promise(resolve=>child.on("exit",resolve))));
+ process.exit(codes.every(code=>code===0)?0:1);
+}
 if(config.vars.VERIFY_LIVE==="readonly"){
  const env={PATH:process.env.PATH,NODE_OPTIONS:"--require="+process.cwd()+"/scripts/no-vercel.cjs"};
  for(const file of ["continuity.test","check-owner","check-readonly"])execFileSync("node",["scripts/"+file+".mjs"],{stdio:"inherit",env});

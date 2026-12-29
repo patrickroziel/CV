@@ -12,7 +12,10 @@ export default {async fetch(req,env){
    const url=new URL(req.url),p=url.pathname;
    if(url.protocol!=="https:"||!(url.hostname===preview||(env.DOMAIN_APPROVED==="yes"&&["patrickroziel.com","www.patrickroziel.com"].includes(url.hostname))))return stop(404);
    if(!["GET","HEAD"].includes(req.method))return stop(405);
-   if(/%2f|%5c|%00|%2e|\/\//i.test(p))return stop(404);
+   // Lights IDs may embed a percent-encoded media URL. Never fetch the embedded URL.
+   // Keep the address in the browser, serve only the corresponding gallery shell.
+   const gallery=p.match(/^(\/(?:fr\/)?lights)\/[^/]{1,2048}$/);
+   if(!gallery&&(/%2f|%5c|%00|%2e|\/\//i.test(p)))return stop(404);
    if(p==="/robots.txt")return stop(200,"User-agent: *\nDisallow: /\n");
    const asset=p.match(/^\/(?:sandbox-media00000000000\/)?(api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160})$/);
    const staticFile=p.startsWith("/_next/static/");
@@ -20,7 +23,7 @@ export default {async fetch(req,env){
    if(/^\/(?:studio|admin|login|guard|backoffice|preview|\.well-known|baseline-lights|measure-lights)(?:[/.]|$)/.test(p))return stop(404);
    if(!staticFile&&!asset&&!await approved(env))return stop(503,"Vérification des publications temporairement indisponible.");
    const target=new URL(sandbox);
-   target.pathname=p;
+   target.pathname=gallery?gallery[1]:p;
    for(const k of ["lang","src","url","w","q","part","category","page","card"])if(url.searchParams.has(k))target.searchParams.set(k,url.searchParams.get(k));
    const opt={redirect:"manual",method:req.method};
    let r;
