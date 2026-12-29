@@ -8,6 +8,11 @@ const config=JSON.parse(await readFile("wrangler.dynamic.jsonc","utf8"));
 assert.equal(config.name,"patrickroziel-dynamic-sandbox");
 assert.deepEqual(config.r2_buckets,[{binding:"SHADOW",bucket_name:"patrickroziel-staging-content"}]);
 assert.ok(!config.route&&!config.routes&&config.assets.directory===".dynamic-pages");
+if(config.vars.VERIFY_LIVE==="readonly"){
+ const env={PATH:process.env.PATH,NODE_OPTIONS:"--require="+process.cwd()+"/scripts/no-vercel.cjs"};
+ for(const file of ["continuity.test","check-owner","check-readonly"])execFileSync("node",["scripts/"+file+".mjs"],{stdio:"inherit",env});
+ process.exit(0);
+}
 if(config.vars.VERIFY_LIVE==="continuity"){
  const {PATH,LAB_EDITOR,LAB_READER}=process.env;
  const a=spawn("node",["scripts/test-studio-remote.mjs"],{stdio:"inherit",env:{PATH,LAB_EDITOR,LAB_READER}});
