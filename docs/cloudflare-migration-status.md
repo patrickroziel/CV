@@ -1,3 +1,11 @@
+## 29 décembre • Contrôles sous panne simulée
+
+La passerelle patrickroziel-continuity est maintenant en version b3dcbeec-804b-491e-9a11-8067153f9b02. La version initiale a passé le build 7921cc62-692a-4014-ba42-007977565a7d, 297 réponses HTML 200 et 16 chargements Chromium à 390, 768 et 1440 px, 4 langues échantillonnées, Vercel bloqué. Sur 52 destinations hors inventaire, 18 étaient en erreur. f580ddd sert le fil Lights pour les identifiants contenant des URL encodées sans aller chercher ces URL. 14 liens réparés. Les quatre restants correspondent à deux pages annexes visibles en deux langues. 76b3c45 étend la génération à ces pages approuvées seulement. Build 6a86ba12-903e-422c-912d-ce50d83a39f9 à contrôler avant de communiquer la version. Si nécessaire restaurer la version 1e70bfe9-e61e-4044-90e6-edc0b780dba6 du seul dynamic-sandbox. Ne jamais modifier migration.
+
+Build 116da011-157f-4710-bd1b-31ae99764852 réussi. Les 113 références ont répondu 200 sur la passerelle, sans cache ni appel à Vercel. Sur un jeu de droits indépendant chiffré R2 dérivé des 113 chemins, les révisions d’essai ont donné 113, 113, 112 puis 112 accès. Les anciens droits sont refusés entre deux versions et une révision obsolète est rejetée. Aucun veto sur les objets réels. Cette preuve ne remplace pas l’intégration du producteur historique. La seule autorité sur les médias actuels reste le coffre, son ETag global et ses blocages individuels.
+
+Production Vercel déclarée READY a69f3f9c. Dernière préproduction Vercel de la branche 9161e232, aucun de ces nouveaux commits n’a déclenché Vercel. Ne supprimer aucun déploiement.
+ 
 ## 29 décembre, préparation urgente avant 11 h Paris
 
 Accord DNS absent. Consulter [la procédure de continuité](cloudflare-continuity.md). Le nouveau point d’entrée isolé est https://patrickroziel-continuity.patrickroziel.workers.dev/fr/notes. Version a8ba8cc6-2e72-4c89-8f6b-3c41d1e6d85d, code dff390f. Cibles à figer pendant les essais, dynamic-sandbox 1e70bfe9-e61e-4044-90e6-edc0b780dba6, media-sandbox 5586d243-a31e-41f7-9cf9-7700c6505c88, migration bbdcb930-1619-49f6-9302-9d94aedff6e9. Aucun accès aux bases privées par la passerelle. Le portfolio source conserve l’ETag attendu au contrôle, pas de réécriture.

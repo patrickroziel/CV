@@ -1,3 +1,9 @@
+## Préparation des pages et contrôles de révocation
+
+Le module workspace commun à owner et editorial-lab prépare les fragments de texte échappés avant activation, par édition modifiée. Les pages déjà préparées sont réutilisées si leur source est identique. Un échec avant le remplacement du pointeur ne change pas la version servie. Le laboratoire de test emploie une partition UUID distincte et ne connaît aucune session owner. Les anciennes éditions du studio sont lues en compatibilité. Ne jamais publier des essais de laboratoire sur les 297 routes.
+
+Le prototype isolated-media.ts utilise une partition remoteLabStore dédiée et vide. Ne pas la partager avec la projection de chapitres. Il compare un ensemble approuvé côté serveur à la liste des références, journalise chaque génération par empreinte et commute par ETag. Une absence de référence retire le droit et un veto conservé empêche sa réapparition automatique. Ne jamais accepter ces ensembles du navigateur. Les entrées du test sont les chemins de la projection approuvée avec des révisions synthétiques. Avant exploitation, alimenter les deux ensembles depuis le véritable écrivain authentifié, lier la décision à la version des octets et à celle de la source, puis vérifier la révocation au dernier moment. Aucune réutilisation d’un test comme autorisation de production.
+
 ## Studio de test et coffre • 29 décembre 2026
 
 Les deux ressources MCP du Worker owner partagent les mêmes brouillons. Chaque jeton reste lié à une seule ressource. editorial:read permet la lecture de test et sandbox:draft ajoute uniquement la rédaction. La publication publique exige la session propriétaire, l’origine exacte, le jeton du formulaire et la bonne révision. Ne pas élargir les anciens consentements. Conserver les deux connecteurs existants.
