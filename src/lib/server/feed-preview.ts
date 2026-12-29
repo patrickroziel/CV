@@ -11,7 +11,15 @@ import type { NativeLocale } from "@/lib/editions/urls";
 export function feedPreview(post: SocialPost, locale: NativeLocale) {
   const scope = post.universe === "air";
   const source = getL(post.description, locale);
-  if (!scope && coercePostCategory(post) !== "Livre") return post;
+  if (!scope && coercePostCategory(post) !== "Livre") {
+    // Opt-in only for an isolated, full-navigation French feed build.
+    // Keep the entire inline article, never write the projection to the editor.
+    if (locale === "fr" && process.env.SAFARI_LAB_FR === "1" &&
+        process.env.MODULAR_RENDER === "sandbox-v2" && process.env.VERCEL_ENV === "preview") {
+      return { ...post, description: source };
+    }
+    return post;
+  }
   const article = prepareArticleParts(source, articleBodyId(scope ? "air" : "notes", post.id), true, !scope);
   return {
     ...post,
