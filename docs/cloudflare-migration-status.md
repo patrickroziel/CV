@@ -1,3 +1,9 @@
+## 30 décembre 2026 • Validation personnelle du studio
+
+Worker owner privé 91597adb-4088-44b5-a589-68049b42b7b7 vérifié à 100 %, retour possible à e3bbaac3-4a2a-4037-9655-79fbe8ffb5f1. Déploiement limité au changement workspace.mjs sur la base active, sans passerelle de publication. Dans Git, le filtre strict de delivery reste réservé à la lecture des pages et couvertures. Le studio conserve son périmètre studio-* pour les éditions et révisions. Ne pas réactiver f968ec2a.
+
+Le formulaire du studio utilisait no-referrer, susceptible de produire Origin null. Il utilise maintenant strict-origin. Un POST sans Content-Length était aussi refusé en 403. Lecture bornée avant analyse, origine exacte, cookie propriétaire et CSRF inchangés. Cause précise sur l’iPhone non observée. Tests locaux approval.test.mjs et delivery.test.mjs réussis. Recharger le formulaire privé avant de valider, puis vérifier frenchApproved via V2. Ne pas approuver à la place du propriétaire.
+
 ## 30 décembre 2026 • Reprise après cc08805
 
 Les catalogues CF 10 et V2 CF 29 sont actualisés. Le constat antérieur des quatre outils est dépassé. Test personnel V2 sur R2 isolé, brouillon ece38acb-e24f-416b-a828-76e7cd348f8f en révision 4. Création riche, couverture, correction et restauration vérifiées avec note et couverture conservées. Aucune publication. Attendre la validation personnelle du français dans le studio avant les traductions EN, PL et ES du test.

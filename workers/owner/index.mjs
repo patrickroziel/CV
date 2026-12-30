@@ -53,7 +53,7 @@ async function handle(req,env){
  const sessionKey="session-"+sha256(read("owner"));
  const admin=async()=>{if(!read("owner"))return false;const s=await store.read(sessionKey);return s?.value.id===307225840&&s.value.expires>Date.now()};
  if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.GUARD_TEST});
- const studioKey=k=>{if(typeof k!=="string"||!/^studio-(?:active|(?:page|cover)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error("scope");return k};
+ const studioKey=k=>{if(typeof k!=="string"||!/^studio-[a-zA-Z0-9_-]+$/.test(k))throw Error("scope");return k};
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
  const studio=workspace({source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);

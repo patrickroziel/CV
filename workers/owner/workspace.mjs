@@ -219,8 +219,30 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    const edit=url.pathname==="/studio";
    const isPost=req.method==="POST";
    if(edit&&!await admin())return isPost?no():go("/login");
-   if(isPost&&(req.headers.get("origin")!==base||Number(req.headers.get("content-length")||Infinity)>(edit?1700000:5000)))fail("origin",403);
-   const input=isPost?Object.fromEntries(await req.formData()):{};
+   let input={};
+   if(isPost){
+     if(req.headers.get("origin")!==base)fail("origin",403);
+     const limit=edit?1700000:5000;
+     const length=req.headers.get("content-length");
+     if(length!==null&&(!/^\d+$/.test(length)||Number(length)>limit))fail("size",413);
+     // HTTP/2 can omit Content-Length. Bound the actual stream before parsing.
+     const reader=req.body?.getReader();
+     if(!reader)fail("body",400);
+     const chunks=[];
+     let size=0;
+     while(true){
+       const {done,value}=await reader.read();
+       if(done)break;
+       size+=value.byteLength;
+       if(size>limit){void reader.cancel().catch(()=>{});fail("size",413)}
+       chunks.push(value);
+     }
+     if(length!==null&&Number(length)!==size)fail("size",400);
+     try{
+       const fields=await new Response(new Blob(chunks),{headers:{"content-type":req.headers.get("content-type")||""}}).formData();
+       input=Object.fromEntries(fields);
+     }catch{fail("body",400)}
+   }
    const key=edit?url.searchParams.get("id")||"":url.pathname.split("/")[2]||"";
    const language=langs.includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"fr";
    const snapshot=await current(),docs=snapshot?.value.docs||{};
@@ -286,7 +308,7 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    }
    const links=langs.filter(l=>edit||d.versions[l]).map(l=>'<a href="?id='+key+'&lang='+l+'">'+l.toUpperCase()+'</a>').join(" · ");
    const image=d?.cover?'<p><img width="260" alt="Couverture" src="?id='+key+'&lang='+language+'&cover=1"></p>':"";
-   const output=(body,h={})=>html(body,{"content-security-policy":head["content-security-policy"]+"; img-src 'self' https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/; media-src https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/","referrer-policy":"no-referrer",...h});
+   const output=(body,h={})=>html(body,{"content-security-policy":head["content-security-policy"]+"; img-src 'self' https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/; media-src https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/","referrer-policy":edit?"strict-origin":"no-referrer",...h});
    if(edit){
      const menu='<a href="/studio?library=1">Sources Notes et Scope</a>'+Object.entries(docs).map(([id,row])=>'<p><a href="?id='+id+'">'+esc(row.versions.fr?.title||Object.values(row.versions)[0]?.title||id)+'</a></p>').join("");
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
