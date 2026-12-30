@@ -1,3 +1,4 @@
+import {renderRich} from "./rich.mjs";
 import {opaque,sha256} from "./crypto.mjs";
 import {Buffer} from "node:buffer";
 import {EditorialError} from "./config.mjs";
@@ -9,6 +10,8 @@ const no=()=>fail("missing",404);
 const schema=(name,description,properties={},required=[],write=false)=>({name,description,inputSchema:{type:"object",properties,required,additionalProperties:false},annotations:{readOnlyHint:!write,destructiveHint:false,openWorldHint:false},securitySchemes:[{type:"oauth2",scopes:write?["editorial:read","sandbox:draft"]:["editorial:read"]}]});
 const id={type:"string",format:"uuid"},lang={type:"string",enum:langs};
 export const tools=[
+ schema("source_preview","Aperçu HTML privé assaini et paginé de la source ou du brouillon. Ne publie rien.",{id,lang,offset:{type:"integer",minimum:0},draft:{type:"boolean"}},["id","lang"]),
+ schema("source_correct","Corriger une occurrence de texte unique du brouillon français privé en conservant les balises. Nouvelle validation requise.",{id,revision:{type:"integer",minimum:1},before:{type:"string",maxLength:4000},after:{type:"string",maxLength:4000}},["id","revision","before","after"],true),
  schema("source_list","Identifiants et langues de la projection publique figée."),
  schema("source_read","Lire un segment HTML de la source figée sans modifier le contenu.",{id,lang,offset:{type:"integer",minimum:0}},["id","lang"]),
  schema("source_draft","Copier le français de la projection en brouillon privé, sans écrasement ni publication.",{id,hash:{type:"string",pattern:"^[a-f0-9]{64}$"}},["id","hash"],true),
@@ -115,11 +118,42 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    return change({revision:0,action:"save",lang:"fr",title:src.edition.title,body:src.edition.description},src);
  }
  async function segment(id,lang,offset=0){
-   const {edition,hash,revision,section}=await source.read(id,lang);
+   const src=await source.read(id,lang);
+   const {edition,hash,revision,section}=src;
    if(!Number.isSafeInteger(offset)||offset<0||offset>edition.description.length)fail();
-   return {id,lang,section,sourceRevision:revision,hash,title:edition.title,subtitle:edition.subtitle,offset,length:edition.description.length,html:edition.description.slice(offset,offset+4096)};
+   return {id,lang,section,sourceRevision:revision,hash,previewStats:offset===0?renderRich(src).stats:undefined,title:edition.title,subtitle:edition.subtitle,offset,length:edition.description.length,html:edition.description.slice(offset,offset+4096)};
+ }
+ async function preview(id,lang,draft=false,offset=0){
+   const src=await source.read(id,lang);
+   let working,rev;
+   if(draft){
+     const {docs,etag}=await fresh();
+     const d=docs[id],v=d?.versions[lang];
+     if(!d?.source||!v||d.source.revision!==src.revision)no();
+     const saved=await store.read(v.ref);
+     if(!saved)no();
+     working={...saved.value,cover:!!d.cover};rev=d.revision;
+     if((await current())?.etag!==etag)fail("conflict",409);
+   }
+   const {html,stats}=renderRich(src,working);
+   if(!Number.isSafeInteger(offset)||offset<0||offset>html.length)fail();
+   return {id,lang,draft,revision:rev,stats,length:html.length,offset,html:html.slice(offset,offset+4096)};
  }
  async function call(name,args,scopes){
+   if(name==="source_preview")return preview(args.id,args.lang,args.draft===true,args.offset);
+   if(name==="source_correct"){
+     if(!scopes.includes("sandbox:draft"))fail("insufficient_scope",403);
+     const {docs}=await fresh(),d=docs[args.id];
+     if(!d?.source||!d.versions.fr)no();
+     if(d.revision!==args.revision)fail("conflict",409);
+     const before=text(args.before,4000),after=text(args.after,4000);
+     if(/[<>]|\[\[|\]\]/.test(before+after))fail();
+     const {body,title}=(await store.read(d.versions.fr.ref)).value;
+     const i=body.indexOf(before);
+     if(i<0||i!==body.lastIndexOf(before))fail("ambiguous",409);
+     const corrected=body.slice(0,i)+after+body.slice(i+before.length);
+     return change({id:args.id,revision:d.revision,action:"save",lang:"fr",title,body:corrected});
+   }
    if(name==="source_list")return source.list();
    if(name==="source_read")return segment(args.id,args.lang,args.offset);
    if(name==="source_draft"){
@@ -150,6 +184,10 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
  const csrf=sha256("studio:"+sessionKey);
  const form=items=>'<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="'+csrf+'">'+items+'</form>';
  const button=(action,label)=>'<button name="action" value="'+action+'">'+label+'</button>';
+ function richPage(src,working,cover){
+   const rendered=renderRich(src,working);
+   return html((cover?'<img alt="Couverture" src="?id='+src.id+'&amp;cover=1">':"")+rendered.html,{"content-security-policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; media-src https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/; img-src 'self' https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/ https://encrypted-tbn0.gstatic.com/images https://assets.nicematin.com/articles/ https://i.scdn.co/image/ https://www.clashmusic.com/wp-content/uploads/","referrer-policy":"no-referrer"});
+ }
  async function route(req,url){
    const edit=url.pathname==="/studio";
    const isPost=req.method==="POST";
@@ -166,8 +204,10 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
        await importDraft(id,input.hash);
        return go("/studio?id="+id);
      }
-     const src=await source.read(id,"fr");
-     return html("<h2>"+esc(src.edition.title)+"</h2>"+form('<input type="hidden" name="hash" value="'+src.hash+'">'+button("import","Copier en brouillon privé")));
+     const src=await source.read(id,language);
+     if(url.searchParams.has("render"))return richPage(src);
+     if(language!=="fr")no();
+     return html('<a href="?source='+id+'&amp;render=1">Aperçu privé</a><h2>'+esc(src.edition.title)+"</h2>"+form('<input type="hidden" name="hash" value="'+src.hash+'">'+button("import","Copier en brouillon privé")));
    }
    if(edit&&!key&&!isPost&&url.searchParams.has("library")){
      const rows=await source.list();
@@ -200,6 +240,12 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    const page=!edit&&v&&d.pages?.[language];
    if(page&&page.source!==v.ref)no();
    const entry=v?(await store.read(page?page.ref:v.ref)).value:null;
+   if(edit&&!isPost&&url.searchParams.has("render")){
+     if(!d?.source||!entry)no();
+     const src=await source.read(key,language);
+     if(src.revision!==d.source.revision||(await current())?.etag!==snapshot.etag)no();
+     return richPage(src,{...entry,cover:!!d.cover},d.cover);
+   }
    if(!edit&&!entry)no();
    if(d&&url.searchParams.has("cover")&&!isPost){
      if(!d.cover)no();
@@ -213,10 +259,10 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    if(edit){
      const menu='<a href="/studio?library=1">Sources Notes et Scope</a>'+Object.entries(docs).map(([id,row])=>'<p><a href="?id='+id+'">'+esc(row.versions.fr?.title||Object.values(row.versions)[0]?.title||id)+'</a></p>').join("");
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
-     const actions=(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
+     const actions=(d?.source&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
        (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!d.source&&!missing(d).length?form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
-     return output('<p>Tests uniquement. Texte simple. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
+     return output('<p>Brouillons privés et essais uniquement. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
    }
    const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());
    const hash=sha256(key+":"+visitor);

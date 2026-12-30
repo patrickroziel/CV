@@ -32,7 +32,7 @@ export function library(bucket){
    const [{meta,locales},edition]=await Promise.all([object(e[path+"meta"],e[path+"meta"]),object(hash,hash)]);
    check(meta.id===id&&meta.visible===true&&!meta.contentHidden&&locales.includes(lang));
    check(typeof edition.title==="string"&&typeof edition.description==="string");
-   return {id,section:row.section,lang,hash,revision,edition};
+   return {id,section:row.section,lang,hash,revision,edition,meta};
  }
  return {list,read};
 }

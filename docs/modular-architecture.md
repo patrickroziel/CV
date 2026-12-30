@@ -1,3 +1,11 @@
+## Rendu riche privé et convergence Editorial V2
+
+Le Worker owner 1.3.0 expose source_preview et source_correct avec les huit outils précédents. La prévisualisation privée reconstruit uniquement des balises autorisées. Les attributs libres, scripts, styles et iframes du texte original ne sont jamais réinjectés. Les images du coffre passent par les URL publiques contrôlées. Liens vers YouTube et X, vidéos directes sans préchargement, carrousels sous forme de figures, titres, notes, citations et renvois. Il ne s'agit pas encore du rendu Next public. Un rendu sans référence manquante ne garantit pas la disponibilité de chaque ressource.
+
+source_correct opère sur la copie française privée d'une source. Révision et occurrence unique obligatoires. La structure et les marqueurs restent contrôlés, la validation personnelle est à renouveler. Aucune publication directe. Le studio ne rend pas les traductions absentes de la projection comme si elles étaient approuvées. FR validé personnellement puis traduction intégrale EN, PL, ES. Préserver les originaux et leurs UUID.
+
+La cible est une seule application Editorial V2. Avant de retirer les autres, rapprocher les capacités historiques (préparation, commit, vérification, restauration, téléversement, vidéo, images, liens, notices et Lights), le rendu par langue, les droits et sauvegardes. Vérifier la réauthentification personnelle et la liste effective des outils. Le Worker expose des fonctions de test qui n'ont pas encore la parité avec l'ancien connecteur.
+ 
 ## Sources de travail du studio Cloudflare
 
 library.mjs verrouille le manifeste projection-v2 par empreinte puis chaque objet par son empreinte. source_list, source_read et source_draft complètent sandbox_cover et les outils précédents. La copie privée associe UUID, version de projection et empreinte FR. Les éditions sources et métadonnées restent immuables. Ne jamais rendre le HTML de travail directement. Structure, marqueurs, liens et visibilité devront être rapprochés avec les sources actives avant de produire un rendu riche assaini. Le verrou de publication reste obligatoire jusqu'à ce rapprochement. Le studio de test ne peut pas piloter le coffre par /guard.

@@ -1,3 +1,11 @@
+## 30 décembre 2026 • après 07a17d0
+
+Le deuxième passage complet après ouverture SEO confirme 257/257 HTML complets, HTTP 200, canoniques conformes, sans noindex HTTP ni meta détecté. Sitemap et robots actifs. Les résultats des moteurs restent à observer.
+
+Version owner 66b8f005-def7-45b0-8815-bbe44a22b0eb à 100 %, code relu, retour disponible sur 48fb5adf-9bb1-4fb6-bb28-39f4826d4407. Aperçu privé et correction française ponctuelle. Voir modular-architecture.md. 202 éditions FR et EN parcourues sur les modules R2 via le moteur de rendu en environnement Cloudflare. Huit références externes initialement refusées, contrôle ciblé réussi après restriction aux chemins des deux hébergeurs supplémentaires. Ce contrôle concerne le balisage, pas le chargement effectif des médias. Tests Node studio, library et rich réussis. Requête anonyme de prévisualisation redirigée vers connexion. Reconnexion personnelle Editorial V2 CF test demandée après expiration de session, sans suppression de connecteur. Pas d'activation éditoriale publique. Le catalogue serveur propose dix outils, la disponibilité côté client doit être vérifiée.
+
+Voir [diagnostic des clés historiques](historical-key-recovery.md). Trois archives chiffrées présentes et script de vérification en lecture seule préparé. Aucun secret consulté, aucun déploiement Vercel, aucune écriture R2 de production. Ne pas lancer l'ancien script de migration.
+
 ## 30 décembre 2026 • ouverture SEO autorisée
 
 Seul patrickroziel-continuity passe à fd44e556-9474-4afc-88dc-22bfa2780c65 à 100 %, modules relus conformes. Précédent Safari 847802c3-7465-4bc9-a712-980652d75406 disponible pour restauration immédiate en cas de régression. Entrée scripts/seo-continuity.mjs, SEO_RELEASE=76b3c45332f7a8212531000e504356a2cd3ce68b. Les 257 URL exactes sans paramètres de l’hôte principal sont ouvertes à l’indexation. www et les variantes hors liste restent protégés. Accès en lecture seule et contrôles du coffre conservés. Ne pas redéployer le candidat Safari seul en oubliant le wrapper SEO.

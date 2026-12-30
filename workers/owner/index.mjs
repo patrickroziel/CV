@@ -64,11 +64,11 @@ async function handle(req,env){
      if(Number(req.headers.get("content-length")||Infinity)>700000)return need();
      const m=await req.json();
      const ok=result=>json({jsonrpc:"2.0",id:m.id,result});
-     if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 sandbox":"Editorial sandbox",version:"1.2.0"}});
+     if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 sandbox":"Editorial sandbox",version:"1.3.0"}});
      if(m.method==="notifications/initialized")return new Response(null,{status:202,headers:head});
      if(m.method==="ping")return ok({});
      if(m.method==="tools/list")return ok({tools:tools.filter(t=>t.annotations.readOnlyHint||principal.scopes.includes("sandbox:draft"))});
-     if(m.method==="tools/call"&&["source_list","source_read","source_draft","sandbox_cover","sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
+     if(m.method==="tools/call"&&["source_preview","source_correct","source_list","source_read","source_draft","sandbox_cover","sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
        try{
          const result=await studio.call(m.params.name,m.params.arguments||{},principal.scopes);
          return ok({content:[{type:"text",text:JSON.stringify(result)}]});

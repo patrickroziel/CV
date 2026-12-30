@@ -15,7 +15,7 @@ Retour avant ouverture SEO disponible sur 847802c3-7465-4bc9-a712-980652d75406. 
 
 Ne pas modifier les DNS. Aucun redéploiement de ces quatre Workers sans validation préalable. Le nom dynamic-sandbox est trompeur, il sert le domaine. Ne pas modifier wrangler.dynamic.jsonc sur architecture/modular-shadow-v1, unique chemin surveillé par le déclencheur cfccbea0-6c2b-40fb-81be-307ee2d341bf. Dernière compilation observée 6a86ba12-903e-422c-912d-ce50d83a39f9. Ne pas toucher aux pointeurs R2 actifs, aux objets du coffre ni au portfolio. La révision globale protège les accès, sa modification peut entraîner une indisponibilité. Ne pas utiliser /guard du Worker owner pour tester, il cible les copies actives.
 
-Le code du Worker de continuité vérifié sur Cloudflare renvoie X-Robots-Tag noindex, nofollow et robots.txt Disallow: /. Les vérifications DNS ne rétablissent pas l’indexation. Préparer le référencement hors production. Ne pas réactiver les écritures Vercel ou retirer les connecteurs existants. La bascule définitive et le retour arrière restent soumis à un nouvel accord explicite.
+Depuis l’ouverture autorisée le 30 décembre, le domaine principal publie robots.txt et sitemap.xml pour 257 URL canoniques. Voir cloudflare-migration-status.md. Ne pas rouvrir les écritures de production ou supprimer les anciens connecteurs.
 
 
 ## Service réduit
