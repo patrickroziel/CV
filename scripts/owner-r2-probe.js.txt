@@ -1,0 +1,52 @@
+// Cloudflare code mode regression only. Prepend workspace.mjs stripped of imports/exports.
+// Synthetic identities and records. Unique private namespace, no reuse of real credentials.
+const session=crypto.randomUUID(),base="https://test.invalid";
+const root="/accounts/"+accountId+"/r2/buckets/patrickroziel-staging-content/objects/patrick-roziel/sandbox/probe-"+session+"/";
+const opaque=()=>crypto.randomUUID(),sha256=()=>session;
+class EditorialError extends Error{}
+const Buffer={from:(input,encoding)=>{
+ const bytes=encoding==="base64"?Uint8Array.from(atob(input),x=>x.charCodeAt(0)):new Uint8Array(input);
+ const wrap=a=>({length:a.length,subarray:(i,j)=>wrap(a.subarray(i,j)),toString:f=>f==="hex"?Array.from(a,x=>x.toString(16).padStart(2,"0")).join(""):btoa(String.fromCharCode(...a))});
+ if(encoding==='base64'){bytes.toString=()=>wrap(bytes).toString('base64');return bytes}return wrap(bytes);
+}};
+const refs=new Map();
+const check=x=>{if(!x)throw Error("probe failed")};
+const store={
+ async read(k){
+  if(!refs.has(k))return null;
+  let r=await cloudflare.request({method:"GET",path:root+refs.get(k)});
+  if(typeof r==="string")r=JSON.parse(r);
+  check(r.etag===refs.get(k));return r;
+ },
+ async write(k,value,etag){
+  check((refs.get(k)||null)===etag);
+  const next=opaque();
+  const r=await cloudflare.request({method:"PUT",path:root+next,body:{etag:next,value}});
+  if(r?.success===false)throw Error("write failed");
+  refs.set(k,next);
+ }
+};
+const w=workspace({base,sessionKey:session,admin:async()=>true,store,esc:s=>s,go:()=>true});
+const save=(lang,revision,id)=>w.call("sandbox_save",{lang,revision,id,title:lang,body:"fixture "+lang},["sandbox:draft"]);
+const docId=(await save("fr",0)).id;
+const url=new URL(base+"/studio?id="+docId);
+async function action(action,revision){
+ const body=new URLSearchParams({action,revision:String(revision),csrf:session});
+ await w.route(new Request(url,{method:"POST",headers:{origin:base,"content-length":String(body.toString().length)},body}),url);
+}
+await action("approveFr",1);
+await save("en",2,docId);await save("pl",3,docId);await save("es",4,docId);
+const data="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+await w.call("sandbox_cover",{id:docId,revision:5,data},["sandbox:draft"]);
+await action("publish",6);
+const snapshot=async()=>(await store.read("studio-active")).value;
+const first=await snapshot(),doc=first.docs[docId].published;
+check(first.index.length===1&&Object.keys(doc.pages).length===4&&(await store.read(doc.cover)).value.data===data);
+await action("revokeCover",7);
+check(!(await snapshot()).docs[docId].published.cover);
+await action("withdraw",8);
+check(!(await snapshot()).index.length);
+await action("restore",9);
+const after=await snapshot();
+check(!after.index.length&&!after.docs[docId].cover&&!after.docs[docId].published);
+return {pages:4,cover:true,revocation:true,withdraw:true,restoredPrivate:true,revision:after.docs[docId].revision};

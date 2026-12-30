@@ -1,8 +1,8 @@
 import {sha256} from "./crypto.mjs";
-const prefix="patrick-roziel/sandbox/approved-assets-v1/";
+const prefix="patrick-roziel/sandbox/guard-fixtures-v1/";
 export async function guard(req,{admin,base,sessionKey,html,go,esc,bucket}){
  const deny=()=>new Response(null,{status:403,headers:{"cache-control":"private, no-store"}});
- if(!await admin())return deny();
+ if(!bucket||!await admin())return deny();
  const manifest=await bucket.get(prefix+"active");
  if(!manifest)return deny();
  const {entries}=await manifest.json();

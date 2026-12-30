@@ -1,3 +1,7 @@
+## Sources de travail du studio Cloudflare
+
+library.mjs verrouille le manifeste projection-v2 par empreinte puis chaque objet par son empreinte. source_list, source_read et source_draft complètent sandbox_cover et les outils précédents. La copie privée associe UUID, version de projection et empreinte FR. Les éditions sources et métadonnées restent immuables. Ne jamais rendre le HTML de travail directement. Structure, marqueurs, liens et visibilité devront être rapprochés avec les sources actives avant de produire un rendu riche assaini. Le verrou de publication reste obligatoire jusqu'à ce rapprochement. Le studio de test ne peut pas piloter le coffre par /guard.
+
 ## Règle éditoriale permanente du 30 décembre 2026
 
 Rédaction française, validation personnelle de la révision enregistrée par Patrick, traduction intégrale anglaise, polonaise et espagnole. La validation est liée à la référence immuable française. Chaque traduction déclare la référence validée. Un nouveau texte français impose une nouvelle validation et la mise à jour des trois traductions. Le studio de test ne publie que sur action personnelle après ces contrôles. Le remplacement de la couverture ne modifie pas le texte de référence. Le studio est limité au texte simple, ne pas y importer un chapitre riche en l’aplatissant. Voir cloudflare-migration-status.md pour les limites de production et le rapprochement des interactions.

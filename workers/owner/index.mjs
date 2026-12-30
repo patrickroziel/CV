@@ -1,3 +1,4 @@
+import {library} from "./library.mjs";
 import {guard} from "./guard.mjs";
 import {workspace,tools} from "./workspace.mjs";
 import {EditorialOAuth,authorizationMetadata,protectedResourceMetadata} from "./oauth.mjs";
@@ -47,10 +48,10 @@ async function handle(req,env){
  const need=()=>json({error:"access_denied"},403);
  const sessionKey="session-"+sha256(read("owner"));
  const admin=async()=>{if(!read("owner"))return false;const s=await store.read(sessionKey);return s?.value.id===307225840&&s.value.expires>Date.now()};
- if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.AUTH});
+ if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.GUARD_TEST});
  const studioKey=k=>{if(typeof k!=="string"||!/^studio-[a-zA-Z0-9_-]+$/.test(k))throw Error("scope");return k};
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
- const studio=workspace({store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
+ const studio=workspace({source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
  if(get&&path==="/.well-known/oauth-authorization-server")return json(authorizationMetadata());
  for(const endpoint of EDITORIAL_MCP_PATHS){
@@ -63,11 +64,11 @@ async function handle(req,env){
      if(Number(req.headers.get("content-length")||Infinity)>700000)return need();
      const m=await req.json();
      const ok=result=>json({jsonrpc:"2.0",id:m.id,result});
-     if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 sandbox":"Editorial sandbox",version:"1.0.0"}});
+     if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 sandbox":"Editorial sandbox",version:"1.2.0"}});
      if(m.method==="notifications/initialized")return new Response(null,{status:202,headers:head});
      if(m.method==="ping")return ok({});
      if(m.method==="tools/list")return ok({tools:tools.filter(t=>t.annotations.readOnlyHint||principal.scopes.includes("sandbox:draft"))});
-     if(m.method==="tools/call"&&["sandbox_cover","sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
+     if(m.method==="tools/call"&&["source_list","source_read","source_draft","sandbox_cover","sandbox_save","sandbox_list","sandbox_get"].includes(m.params?.name)){
        try{
          const result=await studio.call(m.params.name,m.params.arguments||{},principal.scopes);
          return ok({content:[{type:"text",text:JSON.stringify(result)}]});
