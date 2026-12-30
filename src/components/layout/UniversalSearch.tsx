@@ -88,11 +88,12 @@ export function UniversalSearch() {
       }}>
         {results.map(result => {
           const { Icon, label, color } = universes[result.universe];
-          return <li key={result.id}><Link href={result.href} onClick={() => setOpen(false)} className="block rounded-xl border border-white/10 bg-white/[0.04] p-3 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-200">
+          const ResultLink=result.id.startsWith("v2:")?"a":Link;
+          return <li key={result.id}><ResultLink href={result.href} onClick={() => setOpen(false)} className="block rounded-xl border border-white/10 bg-white/[0.04] p-3 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-200">
             <span className={"flex items-center gap-1.5 text-xs " + color}><Icon className="h-4 w-4" />{label}</span>
             <span className="mt-1 block break-words font-semibold text-zinc-50">{result.title}</span>
             <span className="mt-1 block break-words text-sm text-zinc-300">{result.excerpt}</span>
-          </Link></li>;
+          </ResultLink></li>;
         })}
       </ul>
     </DialogContent>

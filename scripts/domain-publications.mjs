@@ -1,4 +1,5 @@
 import continuity from "./navigation-release.mjs";
+import {searchModule} from "./v2-search.mjs";
 import {reader} from "./publication-reader.mjs";
 import {reserved,safe,batch,searchIndex,extendSitemap} from "./publication-catalog.mjs";
 // Exact revisions by default. Following future owner-approved revisions is an
@@ -13,6 +14,9 @@ const stop=status=>new Response(null,{status,headers:{"cache-control":"private, 
 export default {async fetch(req,env){
  const u=new URL(req.url);
  const configured=env.PUBLICATION_HTML_READY||env.PUBLICATION_FOLLOW_IDS;
+ if(configured&&env.PUBLICATIONS_ENABLED==="yes"&&env.DOMAIN_APPROVED==="yes"&&env.PUBLISHER&&
+    u.origin==="https://patrickroziel.com"&&req.method==="GET"&&u.pathname==="/search-worker.js"&&!u.search)
+   return searchModule(await continuity.fetch(req,env));
  const document=env.PUBLICATIONS_ENABLED==="yes"&&configured&&!reserved.has(u.pathname)&&
    u.origin==="https://patrickroziel.com"&&!u.search&&u.pathname.match(/^\/(?:(fr|pl|es)\/)?(notes|scope|lights)\/([a-z0-9-]{1,160})$/);
  const sitemap=u.pathname==="/sitemap.xml"&&env.PUBLICATIONS_ENABLED==="yes"&&configured&&u.origin==="https://patrickroziel.com"&&!u.search&&req.method==="GET";
