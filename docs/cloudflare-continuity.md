@@ -1,6 +1,6 @@
 # Continuité du 29 décembre 2026
 
-Retour Safari disponible sur 9b68ed95-088a-43d6-ba52-a4b18b3a8e25. Voir [procédure](safari-release.md).
+Retour avant ouverture SEO disponible sur 847802c3-7465-4bc9-a712-980652d75406. Le référencement est autorisé sur 257 pages du domaine principal. Retour Safari antérieur disponible sur 9b68ed95-088a-43d6-ba52-a4b18b3a8e25. Voir [procédure](safari-release.md).
 
 ## Situation active • mise à jour du 30 décembre 2026 après la suspension de Vercel
 
@@ -8,7 +8,7 @@ Retour Safari disponible sur 9b68ed95-088a-43d6-ba52-a4b18b3a8e25. Voir [procéd
 
 | Worker à préserver | Version | Fonction |
 | --- | --- | --- |
-| patrickroziel-continuity | 847802c3-7465-4bc9-a712-980652d75406 | patrickroziel.com/* et www.patrickroziel.com/* |
+| patrickroziel-continuity | fd44e556-9474-4afc-88dc-22bfa2780c65 | patrickroziel.com/* et www.patrickroziel.com/* |
 | patrickroziel-dynamic-sandbox | 43852db1-db78-4db6-87f2-0bcb858a28c7 | SITE, 303 pages |
 | patrickroziel-media-sandbox | 5586d243-a31e-41f7-9cf9-7700c6505c88 | VAULT, 113 références et contrôle de révision |
 | patrickroziel-migration | bbdcb930-1619-49f6-9302-9d94aedff6e9 | ARCHIVE, secours historique |

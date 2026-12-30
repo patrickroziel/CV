@@ -1,3 +1,9 @@
+## 30 décembre 2026 • ouverture SEO autorisée
+
+Seul patrickroziel-continuity passe à fd44e556-9474-4afc-88dc-22bfa2780c65 à 100 %, modules relus conformes. Précédent Safari 847802c3-7465-4bc9-a712-980652d75406 disponible pour restauration immédiate en cas de régression. Entrée scripts/seo-continuity.mjs, SEO_RELEASE=76b3c45332f7a8212531000e504356a2cd3ce68b. Les 257 URL exactes sans paramètres de l’hôte principal sont ouvertes à l’indexation. www et les variantes hors liste restent protégés. Accès en lecture seule et contrôles du coffre conservés. Ne pas redéployer le candidat Safari seul en oubliant le wrapper SEO.
+
+Avant activation 257 HTML complets avec canonique et noindex HTTP, aucun blocage meta détecté. Après activation, 225 indexables et 32 anciennes réponses durant la propagation. Les 32 ont ensuite toutes passé le contrôle. Scripts à rejouer avec Python requests, check-canonical.py --indexable et check-seo-live.py. Sitemap XML validé avec les 257 URL, robots.txt annonce son adresse. /studio et média inconnu 404, manifeste toujours noindex. Pas de soumission manuelle aux consoles ni de résultat d'indexation garanti. Aucun changement de DNS ou de protocole réseau.
+
 ## 30 décembre 2026 • après 798c0a9, sources réelles en lecture et préparation privée
 
 Version owner 48fb5adf-9bb1-4fb6-bb28-39f4826d4407, précédente 9bcdbfe9-b842-487c-908e-5be436b35f9f. Modules distants relus. Ne pas restaurer l'ancien /guard relié au coffre actif. Le nouveau requiert GUARD_TEST absent et un préfixe distinct. Aucun changement du Worker de continuité, du DNS ou de l'indexation. AUTH reste lié au bucket partagé, isolation applicative du chemin /guard et non séparation physique des buckets.
