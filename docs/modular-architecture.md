@@ -1,3 +1,7 @@
+## Nouvelle chaîne Editorial V2 • 30 décembre 2026
+
+Voir [les contrats et la procédure](editorial-v2-cloudflare.md). Les outils d’écriture préparent et enregistrent des brouillons privés sur le Worker Cloudflare. La publication explicite dans le studio met à jour la préproduction. Les données historiques restent en lecture seule. La configuration de l'émetteur OAuth est verrouillée sur le domaine du Worker. Aucune variable Vercel requise par le code de workers/owner. Aucune dépendance aux archives pour les nouvelles éditions. Les procédures antérieures décrivent les états successifs du projet.
+
 ## Rendu riche privé et convergence Editorial V2
 
 Le Worker owner 1.3.0 expose source_preview et source_correct avec les huit outils précédents. La prévisualisation privée reconstruit uniquement des balises autorisées. Les attributs libres, scripts, styles et iframes du texte original ne sont jamais réinjectés. Les images du coffre passent par les URL publiques contrôlées. Liens vers YouTube et X, vidéos directes sans préchargement, carrousels sous forme de figures, titres, notes, citations et renvois. Il ne s'agit pas encore du rendu Next public. Un rendu sans référence manquante ne garantit pas la disponibilité de chaque ressource.

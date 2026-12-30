@@ -1,3 +1,9 @@
+## Point de reprise • V2 après e8ee362
+
+[Mode d'emploi et limites](editorial-v2-cloudflare.md). Catalogue V2 testé sur OAuth local, 29 commandes avec droits de brouillon, 12 avec lecture seule, 10 sur le premier endpoint. Les quatre outils actuellement exposés par ChatGPT ne permettent pas d’invoquer directement les nouvelles commandes. La connexion personnelle V2 fonctionne pour la lecture. Actualiser le catalogue V2 et valider les nouveaux contrats avant tout retrait de connecteur.
+
+Test d'intégration distant R2 en mode code avec adaptateurs de test et identité simulée, quatre éditions avec notes, index, recherche de titres et Lights puis retrait réussis. Aucune écriture de production. Worker owner e3bbaac3-4a2a-4037-9655-79fbe8ffb5f1 et continuité fd44e556-9474-4afc-88dc-22bfa2780c65 relus à 100 %. Aucun essai Vercel de déchiffrement en raison du HTTP 402 et de l'absence de canal privé autorisé pour les secrets.
+
 ## 30 décembre 2026 • V2 Cloudflare 2.0.0, serveur de préproduction
 
 Version owner e3bbaac3-4a2a-4037-9655-79fbe8ffb5f1 à 100 %, retour disponible sur 66b8f005-def7-45b0-8815-bbe44a22b0eb. Les deux connecteurs existants sont conservés. Le seul chemin /api/editorial/v2/mcp reçoit les dix-neuf opérations supplémentaires du module v2.mjs. Les contrats sont propres à Cloudflare, sans dépendance de configuration Vercel. Les anciens noms ne garantissent pas la compatibilité des arguments. Le connecteur personnel Cloudflare V2 relit à nouveau la liste privée et le chapitre 1 français, 6 sections, 7 images, 6 notes, 1 média et aucune référence non résolue détectée. Côté client quatre outils sont visibles. Vérifier la redécouverte des outils avant de retirer une ancienne application.
