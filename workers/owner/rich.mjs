@@ -10,7 +10,11 @@ function target(value,image=false){
    const u=new URL(value.replaceAll("&amp;","&"),site);
    if(u.protocol!=="https:"||u.username||u.password||u.port)return "";
    if(image){
-     if(u.origin===site&&/^\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(u.pathname))return site+u.pathname;
+     // Frozen pages used an alias. Resolve only the exact path on the site.
+   // Keep the same protected HTTP endpoint, never translate into an R2 key.
+   if(u.origin===site&&!u.search&&!u.hash&&/^\/sandbox-media00000000000\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(u.pathname))
+     return site+u.pathname.slice("/sandbox-media00000000000".length);
+   if(u.origin===site&&/^\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(u.pathname))return site+u.pathname;
      if(u.hostname==="encrypted-tbn0.gstatic.com"&&u.pathname==="/images"&&/^tbn:[\w-]+$/.test(u.searchParams.get("q")||""))return text(u.href);
      if(u.hostname==="assets.nicematin.com"&&u.pathname.startsWith("/articles/"))return text(u.origin+u.pathname);
      if(u.hostname==="i.scdn.co"&&/^\/image\/[a-f0-9]{40}$/i.test(u.pathname))return u.origin+u.pathname;

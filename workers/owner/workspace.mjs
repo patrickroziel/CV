@@ -24,7 +24,7 @@ export const tools=[
 ];
 export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
  // Legacy visible documents have no separate snapshot until the next mutation.
- const snapshotOf=d=>({section:d.section,rich:d.rich,revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
+ const snapshotOf=d=>({publishedAt:d.publishedAt,section:d.section,rich:d.rich,revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
  const live=d=>d?.published??(d?.visible?snapshotOf(d):null);
  const approved=d=>!!d?.versions.fr && d.approvedFr===d.versions.fr.ref;
  const missing=d=>langs.slice(1).filter(l=>!approved(d)||d.versions[l]?.sourceFr!==d.approvedFr);
@@ -65,9 +65,12 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
       const prior=old.versions[input.lang];
       if(old.source){
         const src=await source.read(key,"fr");
-        if(src.hash!==old.source.hash)fail("source_changed",409);
+        if(src.hash!==old.source.hash||src.revision!==old.source.revision)fail("source_changed",409);
+        // Keep each historical edition's own note keys, anchors and markup.
+        const localized=input.lang==="fr"?src:await source.read(key,input.lang);
+        if(localized.revision!==src.revision)fail("source_changed",409);
         const structure=t=>JSON.stringify(t.match(/<[^>]*>|\[\[(?:NOTE|MEDIA):[^\]]+\]\]/g)||[]);
-        if(structure(body)!==structure(src.edition.description))fail("structure_changed",409);
+        if(structure(body)!==structure(localized.edition.description))fail("structure_changed",409);
       }
       const priorValue=prior?(await store.read(prior.ref))?.value:null;
       if(prior&&!priorValue)no();
@@ -107,13 +110,14 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    }else fail();
    // Only the changed document is materialized. Reuse unchanged language fragments.
    if(action==="publish"){
-     const pages={};
+     const pages={},loaded={};
      const french=doc.rich?(await store.read(doc.versions.fr.ref))?.value:null;
      if(doc.rich&&!french)no();
      for(const [language,version] of Object.entries(doc.versions)){
        const prior=old.pages?.[language];
        if(prior?.source===version.ref&&!!prior.rich===!!doc.rich){pages[language]=prior;continue}
-       const data=(await store.read(version.ref)).value;
+       const data=language==="fr"&&french?french:(await store.read(version.ref)).value;
+       loaded[language]=data;
        if(doc.rich){
          validateEdition(data,language==="fr"?null:french);
          const result=renderEdition(data,language);
@@ -128,6 +132,19 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
      }
      doc.pages=pages;
      if(doc.cover&&doc.revoked?.includes(doc.cover))fail("revoked",409);
+     // Freeze only display data from the approved revision. Draft changes must
+     // not mutate a previous publication through a shared version object.
+     if(doc.rich){
+       const versions={};
+       for(const [language,v] of Object.entries(doc.versions)){
+         const e=loaded[language]??(language==="fr"?french:(await store.read(v.ref))?.value);
+         if(!e)no();
+         const summary=e.body.replace(/<[^>]*>|\[\[(?:NOTE|MEDIA):[^\]]+\]\]/g," ").replace(/\s+/g," ").trim().slice(0,420);
+         versions[language]={...v,summary,subtitle:e.subtitle||"",category:french.category||"",collection:french.collection||"",coverVideoUrl:e.coverVideoUrl||"",poster:e.coverVideoPoster||""};
+       }
+       doc.versions=versions;
+     }
+     doc.publishedAt=old.publishedAt||new Date().toISOString();
      doc.published=snapshotOf(doc);
    }
    if(old.revision)doc.previous=await stage("revision",old);

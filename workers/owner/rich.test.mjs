@@ -20,3 +20,9 @@ console.log("Rich text, image allowlist, links and footnotes OK");
 const sample=renderRich({lang:"fr",edition:{title:"test",description:"[[MEDIA:g]]"},meta:{inlineMedia:[{id:"g",type:"carousel",items:[{type:"image",url},{type:"video",url:"https://media.patrickroziel.com/patrick-roziel/social/v.mp4"}]}]}});
 assert.equal(sample.stats.unresolved,0);
 assert.match(sample.html,/<figure><img.*<video controls preload="none"/);
+const alias="/sandbox-media00000000000/api/editorial/assets/00000000-0000-0000-0000-000000000000/image.png";
+const embedded=value=>renderRich(src,{title:"X",body:'<img src="'+value+'">'});
+assert.ok(embedded(alias).html.includes("https://patrickroziel.com/api/editorial/assets/"));
+for(const denied of ["https://example.org"+alias,alias+"?signature=test",alias.replace("0000/","0001/").replace("sandbox-media","unknown-")]){
+ assert.equal(embedded(denied).stats.images,0);
+}

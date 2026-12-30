@@ -1,4 +1,6 @@
 "use client";
+import { PublicationPaths } from "@/components/i18n/EditionLink";
+import { usePublicationStream } from "@/components/medias/usePublicationStream";
 import { notesLabel } from "@/lib/notes-label";
 import { PublicationIndexToolbar } from "@/components/shared/PublicationIndexToolbar";
 import { PinnedPublicationCard } from "@/components/shared/PinnedPublicationCard";
@@ -97,14 +99,15 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
     if (typeof tag === "string") setActiveTag(tag);
   }, []);
 
+  const stream=usePublicationStream("notes", language, editMode, seedPosts);
   const posts = useMemo(() => {
-    const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
+    const source = !editMode && (seedPosts.length || stream.posts.length) ? [...stream.posts,...seedPosts] : (data.socialPosts ?? []);
     const list = [...source].filter(post => post.universe !== "air").sort((a, b) => {
       if (a.order !== b.order) return a.order - b.order;
       return (b.date || "").localeCompare(a.date || "");
     });
     return editMode ? list : list.filter((post) => post.visible !== false);
-  }, [data.socialPosts, editMode, isHydrated, seedPosts]);
+  }, [stream.posts, data.socialPosts, editMode, isHydrated, seedPosts]);
 
   const scopedPosts = useMemo(() => {
     const list = posts.filter((post) => categoryOf(post) === scope);
@@ -150,7 +153,7 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
   };
 
   return (
-    <div onClickCapture={feed.remember} className="notes-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+    <PublicationPaths.Provider value={stream.links}><div onClickCapture={feed.remember} className="notes-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
       <aside className="notes-desktop-rail min-w-0">
         <nav className="universe-rail space-y-0.5" aria-label={ui("Catégories")}>
           {FILTERS.map(({id, icon: Icon}) => {
@@ -263,7 +266,8 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
             </p>
           </div>
         )}
-      </section>
+      {stream.enabled && <div ref={stream.end} aria-hidden="true" className="h-0" />}
+    </section>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent size="form" className="max-h-[90vh] overflow-y-auto">
@@ -309,6 +313,6 @@ export function NotesFeed({ seedPosts = [], initialCategory = "Livre" }: { seedP
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
-    </div>
+    </div></PublicationPaths.Provider>
   );
 }

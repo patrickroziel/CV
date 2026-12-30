@@ -1,11 +1,13 @@
 "use client";
+import { PublicationPaths } from "@/components/i18n/EditionLink";
+import { usePublicationStream } from "@/components/medias/usePublicationStream";
 import { ScopeHeader, ScopeNavigation, type ScopeNavEntry } from "./ScopeNavigation";
 import { PublicationIndexToolbar } from "@/components/shared/PublicationIndexToolbar";
 import { PinnedPublicationCard } from "@/components/shared/PinnedPublicationCard";
 import { openCardSurface } from "@/components/shared/openCardSurface";
 import { getScopeCatalog, inScopeView, ordinalPost, scopeCollectionOf, scopeCopy, type ScopeView, scopeSeriesLabel, scopeRubricOf, scopeViewPath } from "@/lib/scope";
 import { useEditionCopy } from "@/components/i18n/useEditionCopy";
-import Link from "@/components/i18n/EditionLink";
+import Link, {useEditionLanguage} from "@/components/i18n/EditionLink";
 import { useFeedWindow } from "@/components/medias/useFeedWindow";
 import { useLayoutEffect, useMemo, useState, Fragment } from "react";
 import { ArrowUpRight, FilePlus2, Pencil, Pin, Trash2 } from "lucide-react";
@@ -49,12 +51,14 @@ export function AirFeed({ seedPosts = [], navigationEntries = [], view }: { seed
     if (typeof tag === "string") setActiveTag(tag);
   }, []);
 
+  const editionLanguage=useEditionLanguage();
+  const stream=usePublicationStream("scope", editionLanguage, editMode, seedPosts);
   const posts = useMemo(() => {
-    const source = !editMode && seedPosts.length ? seedPosts : (data.socialPosts ?? []);
+    const source = !editMode && (seedPosts.length || stream.posts.length) ? [...stream.posts,...seedPosts] : (data.socialPosts ?? []);
     return source
       .filter(p => p.universe === "air" && (editMode || p.visible !== false) && inScopeView(p,view,data.scopeCatalog))
       .sort(view && "collection" in view ? ordinalPost : (a,b) => a.order - b.order || b.date.localeCompare(a.date));
-  }, [data.socialPosts, data.scopeCatalog, editMode, isHydrated, seedPosts, view]);
+  }, [stream.posts, data.socialPosts, data.scopeCatalog, editMode, isHydrated, seedPosts, view]);
   const visiblePosts = useMemo(() => {
     const filtered=independentOnly ? posts.filter(post=>!scopeCollectionOf(post)) : posts;
     if (!activeTag) return filtered;
@@ -77,7 +81,7 @@ export function AirFeed({ seedPosts = [], navigationEntries = [], view }: { seed
     else addSocialPost({...values,universe:"air",order:0},replacePinnedId);
     setCreateOpen(false); setEditing(null);
   };
-  return <div onClickCapture={feed.remember} className="scope-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
+  return <PublicationPaths.Provider value={stream.links}><div onClickCapture={feed.remember} className="scope-feed-layout mx-auto grid min-w-0 max-w-[1180px] gap-4 px-3 pb-28 sm:px-6 md:gap-6 md:pb-40 lg:px-8">
     <ScopeNavigation catalog={catalog} locale={lang} view={view} entries={railEntries}/>
     <section aria-label="Scope" className="mx-auto w-full min-w-0 max-w-[760px]">
     {!view&&<h1 className="sr-only">Scope</h1>}
@@ -178,6 +182,7 @@ export function AirFeed({ seedPosts = [], navigationEntries = [], view }: { seed
         onSubmit={publish} onCancel={()=>{setCreateOpen(false);setEditing(null)}} submitLabel={editing?"Enregistrer":"Publier"} />
       </DialogContent>
     </Dialog>
+    {stream.enabled && <div ref={stream.end} aria-hidden="true" className="h-0" />}
     </section>
     <AirTagTicker
       tags={tags}
@@ -185,5 +190,5 @@ export function AirFeed({ seedPosts = [], navigationEntries = [], view }: { seed
       onClear={() => setActiveTag(null)}
       onToggle={(tag) => setActiveTag((current) => current?.toLocaleLowerCase("fr") === tag.toLocaleLowerCase("fr") ? null : tag)}
     />
-  </div>;
+  </div></PublicationPaths.Provider>;
 }

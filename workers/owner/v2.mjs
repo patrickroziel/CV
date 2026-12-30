@@ -178,7 +178,17 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
    }
    if(name==="editorial_verify"){
      if(!d)fail("missing",404);
-     return {id:args.id,revision:d.revision,...status(d),publishedRevision:pub?.revision??null,
+     let historical;
+     if(d.source){
+       const src=await source.read(args.id,"fr");
+       if(src.hash!==d.source.hash||src.revision!==d.source.revision)fail("source_changed",409);
+       const working=await entry(d.versions.fr);
+       const {stats}=renderRich(src,{...working,cover:!!d.cover});
+       if((await fresh()).etag!==etag)fail("conflict",409);
+       historical={sourceRevision:src.revision,language:"fr",stats,
+         complete:!stats.unsupported&&!stats.unresolved,publicationLocked:true};
+     }
+     return {id:args.id,revision:d.revision,...status(d),historical,publishedRevision:pub?.revision??null,
        hasDraftCover:!!d.cover,hasPublishedCover:!!pub?.cover,materialized:Object.keys(pub?.pages||{}),
        studio:base+"/studio?id="+args.id,preview:pub?base+"/preview/"+args.id:null,production:false};
    }

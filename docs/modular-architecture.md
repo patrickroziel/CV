@@ -1,3 +1,11 @@
+## Intégration V2 progressive • 30 décembre 2026
+
+Les données de carte sont projetées à la publication depuis l'édition validée. La date de première publication, le classement français, le sous-titre localisé, l'extrait et la couverture sont portés par le cliché publié. La sauvegarde d'un brouillon ultérieur ne modifie pas ce cliché. La copie historique reste distincte, sans écrasement de la source.
+
+Dans une compilation isolée, NEXT_PUBLIC_V2_FEEDS=1 raccorde NotesFeed et AirFeed aux cartes V2 via usePublicationStream. Désactivé par défaut. Les cinq cartes montées progressivement dans le navigateur restent indépendantes des lots réseau de 24. Les nouvelles cartes sont fusionnées sans remplacer un UUID existant. Les liens localisés sont fournis par PublicationPaths. À chaque page, la génération calculée sur les UUID et révisions évite de fusionner deux états. Le changement de langue annule les requêtes. En cas d'échec, la vue historique reste disponible. L'édition ne lit jamais ce flux.
+
+scripts/domain-publications.mjs reste hors production. Le flux, la recherche /api/publications/{lang}/search et le supplément du sitemap exigent PUBLICATION_HTML_READY, liste explicite id@révision séparée par des virgules. Ne déclarer une révision que si ses quatre pages HTML sont servies et validées. Le contrôle ne fabrique pas ces pages. Les routes de lecture JSON restent protégées par DOMAIN_PUBLICATIONS et les conditions du coffre. Une liste d'habilitation de production ne doit jamais inclure les données de test. Le prochain raccordement devra automatiser la confirmation des quatre rendus par un manifeste publié atomiquement avec la révision. Ne pas utiliser une approbation manuelle comme solution définitive.
+
 ## Passerelle de lecture V2 • 30 décembre 2026
 
 Le point d'entrée candidat scripts/domain-publications.mjs conserve seo-continuity pour les autres routes. Il exige le domaine approuvé, PUBLICATIONS_ENABLED=yes, la liaison PUBLISHER vers owner et le coffre prêt. Aucun cookie transmis. Owner exige une liste explicite DOMAIN_PUBLICATIONS d'UUID séparés par des virgules. Laisser ces options absentes en production. Le nom interne seul ne constitue pas un contrôle d'identité.
