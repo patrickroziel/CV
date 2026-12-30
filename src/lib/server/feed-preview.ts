@@ -18,9 +18,13 @@ export function feedPreview(post: SocialPost, locale: NativeLocale, language?: s
       (language !== undefined && ["fr", "fr-FR", "en-US", "es", "pl"].includes(language) &&
        process.env.SAFARI_LAB_LOCALES?.split(",").includes(language));
     // Keep the edition chosen upstream (including Spanish approval and Polish fallback).
-    if (enabled && source &&
-        process.env.MODULAR_RENDER === "sandbox-v2" && process.env.VERCEL_ENV === "preview") {
-      return { ...post, description: source };
+    const isolated = process.env.MODULAR_RENDER === "sandbox-v2" &&
+      process.env.VERCEL_ENV !== "production" &&
+      (process.env.VERCEL_ENV === "preview" || process.env.CF_NAVIGATION_LAB === "1");
+    if (enabled && source && isolated) {
+      // Do not ship translation tracking hashes in a read-only feed.
+      // Keep localized titles (URLs), notes and the selected full article.
+      return { ...post, description: source, englishSources: undefined };
     }
     return post;
   }

@@ -22,8 +22,9 @@ export default {async fetch(req,env){
    if(!await ready())return stop(503);
    const read=p=>env.PUBLISHER.fetch("https://publication.internal"+p,{method:"GET",redirect:"manual"});
    const lang=u.pathname.split("/")[3];
+   const feed=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/feed\/(notes|scope|lights)\/(0|[1-9]\d{0,3})$/);
    const resolve=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/resolve\/(notes|scope|lights)\/([a-z0-9-]{1,160})$/);
-   let path=u.pathname,expected;
+   let path=feed?"/api/publications/"+lang+"/index":u.pathname,expected;
    if(resolve){
      expected=(lang==="en"?"":"/"+lang)+"/"+resolve[2]+"/"+resolve[3];
      if(reserved.has(expected))return stop(404);
@@ -45,7 +46,13 @@ export default {async fetch(req,env){
        data.entries=data.entries.filter(e=>safe(e,lang));
        data.lights=data.lights.filter(e=>safe(e,lang));
      }else if(!safe(data,lang)||(expected&&expected!==data.path))return stop(404);
-     body=JSON.stringify(data);
+     if(feed){
+       const section=feed[2],offset=Number(feed[3])*24;
+       const rows=section==="lights"?data.lights:data.entries.filter(e=>e.section===section);
+       // Send only the requested language and page. Do not mix the snapshot with the frozen site.
+       const items=rows.slice(offset,offset+24).map(({alternates,...card})=>card);
+       body=JSON.stringify({lang,section,items,total:rows.length,next:offset+items.length<rows.length?Number(feed[3])+1:null});
+     }else body=JSON.stringify(data);
    }else if(!path.endsWith("/cover"))return stop(503);
    return new Response(req.method==="HEAD"?null:body,{headers:{"content-type":type,"cache-control":"private, no-store","x-robots-tag":"noindex","content-security-policy":"default-src 'none'; sandbox","x-content-type-options":"nosniff"}});
  }catch{return stop(503)}
