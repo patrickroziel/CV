@@ -1,3 +1,11 @@
+## 30 décembre 2026 • Quatre éditions, après bd3b70b
+
+Validation personnelle réussie en révision 5. Le connecteur réel V2 CF a enregistré EN, PL, ES en révisions 6, 7, 8 et relu les titres, le balisage, le renvoi et la note traduite. frenchApproved=true, translationsRequired=[], hasDraftCover=true, publishedRevision=null, materialized=[]. Garder ece38acb-e24f-416b-a828-76e7cd348f8f privé et hors de toute liste de diffusion.
+
+Versions Cloudflare déposées sans trafic : owner b7050666-fffa-4ad2-a698-e3280ba8aed2, continuity 4e610e55-bc07-4535-8948-107c63031936 avec liaison PUBLISHER vers le service owner. Actifs inchangés à 100 % respectivement 91597adb-4088-44b5-a589-68049b42b7b7 et fd44e556-9474-4afc-88dc-22bfa2780c65. La liaison vise le service actif, elle ne relie pas deux versions inactives. Aucune activation de PUBLICATIONS_ENABLED ni DOMAIN_PUBLICATIONS.
+
+Le candidat propose GET /api/publications/{lang}/resolve/{section}/{slug} avec path et alternates. Anglais sans préfixe, autres langues préfixées. Régression locale node workers/owner/delivery.test.mjs réussie avec liaison simulée, résolution dans chaque langue, adresse absente, collision avec un chapitre historique et retrait. Aucune modification du site. Prochaine étape : utiliser deux instances isolées avec une publication autorisée pour la préproduction, intégrer les données JSON dans les gabarits et fils existants, vérifier les URL HTML, le sitemap et le retrait avant validation publique. Ne jamais exposer le brouillon de contrôle. Les corrections de sources historiques restent exclues.
+
 ## 30 décembre 2026 • Validation personnelle du studio
 
 Worker owner privé 91597adb-4088-44b5-a589-68049b42b7b7 vérifié à 100 %, retour possible à e3bbaac3-4a2a-4037-9655-79fbe8ffb5f1. Déploiement limité au changement workspace.mjs sur la base active, sans passerelle de publication. Dans Git, le filtre strict de delivery reste réservé à la lecture des pages et couvertures. Le studio conserve son périmètre studio-* pour les éditions et révisions. Ne pas réactiver f968ec2a.

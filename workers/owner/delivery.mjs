@@ -11,14 +11,23 @@ export async function delivery(req,env,store){
  const approved=new Set(env.DOMAIN_PUBLICATIONS.split(","));
  const snap=await store.read("studio-active");
  if(!snap)return deny();
- const entries=[];
+ const entries=[],paths=new Set();
  for(const [key,d] of Object.entries(snap.value.docs)){
    const live=d.published;
    if(!approved.has(key)||d.source||!live?.visible||!live.rich||!["scope","notes","lights"].includes(live.section))continue;
    if(!langs.every(l=>live.versions[l]?.ref&&live.pages[l]?.rich&&live.pages[l].source===live.versions[l].ref))continue;
    if(live.cover&&d.revoked?.includes(live.cover))return deny(503);
    const v=live.versions[lang],root="/api/publications/"+lang+"/"+key+"/"+live.revision;
-   const row={id:key,lang,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
+   const alternates={};
+   for(const l of langs){
+     const slug=live.versions[l].slug;
+     if(!slug||slug.length>160||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return deny(503);
+     const path=(l==="en"?"":"/"+l)+"/"+live.section+"/"+slug;
+     if(paths.has(path))return deny(503);
+     paths.add(path);
+     alternates[l]=path;
+   }
+   const row={id:key,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
    entries.push(row);
  }
  const stable=async()=>snap.etag===(await store.read("studio-active"))?.etag;
