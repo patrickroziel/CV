@@ -28,7 +28,7 @@ export async function delivery(req,env,store){
      alternates[l]=path;
    }
    const row={id:key,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
-   entries.push({...row,publishedAt:live.publishedAt,subtitle:v.subtitle,summary:v.summary,
+   entries.push({...row,visuals:v.visuals,byline:v.author,publishedAt:live.publishedAt,subtitle:v.subtitle,summary:v.summary,
      category:v.category,collection:v.collection,coverVideoUrl:v.coverVideoUrl,poster:v.poster});
  }
  entries.sort((a,b)=>(b.publishedAt||"").localeCompare(a.publishedAt||"")||a.id.localeCompare(b.id));

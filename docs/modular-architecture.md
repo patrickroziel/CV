@@ -1,3 +1,9 @@
+## Lecteur candidat après 128966a
+
+scripts/domain-publications.mjs délègue à navigation-release pour le site figé. Les 257 URL SEO et les 46 autres chemins de la génération 76b3c453 sont réservés. Actualiser scripts/reserved-pages.mjs et les trois CSS du lecteur si la génération change. Le lecteur HTML assemble les fragments enrichis du snapshot en lecture seule avec canonical, hreflang, titre, couverture et navigation. Il utilise les classes existantes mais sa parité avec le lecteur React complet reste à vérifier. Pas d'activation publique ni de remplacement des pages historiques.
+
+PUBLICATION_HTML_READY conserve sa sémantique UUID@révision. PUBLICATION_FOLLOW_IDS est une autorisation distincte, facultative, pour suivre les révisions publiées par le propriétaire de chaque UUID indiqué, sous réserve de la liste DOMAIN_PUBLICATIONS côté owner et des quatre fragments cohérents. Laisser ces variables absentes en production. La recherche expose les champs pondérés du moteur existant, à raccorder encore à son interface. LightsFeed charge par lots supplémentaires les couvertures, citations, vidéos et visuels directs du domaine média autorisé. Les liens externes et intégrations complexes ne sont pas déclarés équivalents. Le préchargement paginé n'est pas actif sur SITE. Tester scripts/check-v2-stream.mjs et workers/owner/delivery.test.mjs avant tout changement de contrat.
+
 ## Intégration V2 progressive • 30 décembre 2026
 
 Les données de carte sont projetées à la publication depuis l'édition validée. La date de première publication, le classement français, le sous-titre localisé, l'extrait et la couverture sont portés par le cliché publié. La sauvegarde d'un brouillon ultérieur ne modifie pas ce cliché. La copie historique reste distincte, sans écrasement de la source.

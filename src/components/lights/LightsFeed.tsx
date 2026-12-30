@@ -455,7 +455,7 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
     if(filter!=="all" || detail)void next(projected);
     return ()=>{observer.disconnect();controller.abort()};
   },[projected,loaded,more,filter,detail]);
-  const items = useMemo(
+  const frozenItems = useMemo(
     () => projected ? projected.first.concat(extra) : projection && failed && !editMode ? projection.first.concat(extra) : collectLightCards({
       posts: data.socialPosts ?? [],
       projects: data.projects ?? [],
@@ -467,6 +467,60 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
     }),
     [projection,projected,extra,failed,data.socialPosts, data.projects, data.lightNotes, data.mainShowreel, data.featureVideos, l, editMode],
   );
+  const v2End=useRef<HTMLDivElement>(null);
+  const [updates,setUpdates]=useState<{language:string;cards:LightCard[]}>({language:"",cards:[]});
+  useEffect(()=>{
+    if(editMode||process.env.NEXT_PUBLIC_V2_FEEDS!=="1")return;
+    const controller=new AbortController();
+    const lang=language.split("-")[0];
+    let observer:IntersectionObserver|undefined;
+    function nearEnd(){
+      return new Promise<void>(resolve=>{
+        if(!v2End.current||!("IntersectionObserver" in window)){resolve();return}
+        observer=new IntersectionObserver(entries=>{
+          if(entries.some(entry=>entry.isIntersecting)){observer?.disconnect();resolve()}
+        },{rootMargin:"800px"});
+        observer.observe(v2End.current);
+        controller.signal.addEventListener("abort",()=>resolve(),{once:true});
+      });
+    }
+    async function read(){
+      const cards:LightCard[]=[];
+      let generation="";
+      for(let page=0;page<7;page++){
+        const r=await fetch("/api/publications/"+lang+"/feed/lights/"+page,{cache:"no-store",credentials:"omit",signal:controller.signal});
+        if(!r.ok)throw Error();
+        const data=await r.json();
+        if(!data.generation||data.lang!==lang||data.items.length>24||(page&&data.generation!==generation))throw Error();
+        generation=data.generation;
+        for(const row of data.items){
+          const seen=new Set<string>();
+          const add=(id:string,kind:"image"|"video"|"quote",mediaUrl:string|null,text:string)=>{
+            if(mediaUrl&&seen.has(mediaUrl))return;
+            if(mediaUrl)seen.add(mediaUrl);
+            cards.push({id:"v2-"+row.id+"-"+id,kind,text,date:row.publishedAt.slice(0,10),postedAt:row.publishedAt,
+              mediaUrl,thumb:kind==="image"?mediaUrl:null,embed:null,file:kind==="video",href:row.path,
+              source:row.section,author:row.byline||"",quoteSource:"",sourceUrl:null,ownId:null,ratio:"original"});
+          };
+          if(row.section==="lights")add("quote","quote",null,row.summary||row.title);
+          if(row.cover)add("cover","image",row.cover,row.title);
+          if(row.coverVideoUrl)add("motion","video",row.coverVideoUrl,row.title);
+          for(const m of row.visuals||[])add("media-"+m.id,m.kind,m.url,m.caption||row.title);
+        }
+        if(controller.signal.aborted)return;
+        setUpdates({language,cards:cards.slice()});
+        if(data.next===null)break;
+        await nearEnd();
+        if(controller.signal.aborted)return;
+        if(data.next!==page+1)throw Error();
+      }
+
+    }
+    void read().catch(()=>{if(!controller.signal.aborted)setUpdates({language,cards:[]})});
+    return ()=>{observer?.disconnect();controller.abort()};
+  },[editMode,language]);
+  const additions=!editMode&&updates.language===language?updates.cards:[];
+  const items=additions.length?[...additions,...frozenItems]:frozenItems;
   focusId=focusId??detail;
   const visible = filter === "all" ? items : items.filter((item) => item.kind === filter);
   const articles = (data.socialPosts ?? []).filter((post) => post.visible !== false);
@@ -500,7 +554,7 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
           <nav aria-label={ui("Filtres")} className="space-y-0.5">
             {FILTERS.map((entry) => {
               const active = filter === entry.id;
-              const total = projected ? (entry.id==="all"?projected.total:projected.counts[entry.id]??0) : entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
+              const total = projected ? (entry.id==="all"?projected.total+additions.length:(projected.counts[entry.id]??0)+additions.filter(x=>x.kind===entry.id).length) : entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
               return (
                 <button
                   key={entry.id}
@@ -521,7 +575,7 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
         <nav aria-label={ui("Filtres")} className="section-menu-bar mt-3 md:hidden">
           {FILTERS.map((entry) => {
             const active = filter === entry.id;
-            const total = projected ? (entry.id==="all"?projected.total:projected.counts[entry.id]??0) : entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
+            const total = projected ? (entry.id==="all"?projected.total+additions.length:(projected.counts[entry.id]??0)+additions.filter(x=>x.kind===entry.id).length) : entry.id === "all" ? items.length : items.filter((item) => item.kind === entry.id).length;
             const Icon = FILTER_ICONS[entry.id];
             return (
               <button
@@ -594,7 +648,7 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
                     text={item.text}
                   />
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    {item.href ? (
+                    {item.href && item.id.startsWith("v2-") ? <a href={item.href} className="text-[11px] font-medium text-zinc-300 underline-offset-2 hover:text-white hover:underline">{ui(" Ouvrir l’article ")}</a> : item.href ? (
                       <Link href={item.href} className="text-[11px] font-medium text-zinc-300 underline-offset-2 hover:text-white hover:underline">{ui(" Ouvrir l’article ")}</Link>
                     ) : <span />}
                     {!focusId && <Link href={`/lights/${encodeURIComponent(item.id)}`} data-card-primary className="text-[11px] text-zinc-400 hover:text-white" aria-label={ui("Ouvrir la publication")}>{ui("Ouvrir")}</Link>}
@@ -631,6 +685,7 @@ export function LightsFeed({focusId,projection}:{focusId?:string;projection?:Lig
           })}
         </ol>
       )}
+      {process.env.NEXT_PUBLIC_V2_FEEDS==="1"&&!editMode&&<div ref={v2End} aria-hidden="true" />}
       {more && <div ref={marker} aria-busy="true" />}
       {failed && <button type="button" onClick={()=>setFailed(false)}>{ui("Réessayer")}</button>}
       {embedNote && <p className="mt-4 text-sm text-cyan-100">{ui(embedNote)}</p>}

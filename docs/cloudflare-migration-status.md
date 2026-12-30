@@ -1,3 +1,11 @@
+## 30 décembre 2026 • Navigation Safari en production et lecteur V2 en préparation
+
+Après 196495e et 128966a, déploiement autorisé de patrickroziel-continuity e05520d0-395b-436f-ad96-7c90c0989db6, version 64e00dab-f3f4-4442-afdb-301434080902 à 100 % relue après vérifications. Aucune modification DNS. Retour immédiat si régression : sur ce seul Worker sélectionner la version fd44e556-9474-4afc-88dc-22bfa2780c65 à 100 %, vérifier la version active, les pages, les médias et le sitemap. Les liaisons et le runtime des deux versions ont été comparés avant déploiement. Ne pas promouvoir le candidat éditorial à la place.
+
+Contrôles GET sur le domaine avec revalidation : 303/303 pages HTML complètes, navigation intégrée sur les huit rubriques FR/EN, robots et sitemap conformes, liste des 257 URL inchangée. 113/113 chemins médias distincts extraits des pages, HTTP 200, corps non vide, type média et no-store. Référence inconnue 404. Aucune révocation réelle provoquée. Aucun essai physique supplémentaire sur iPhone après promotion.
+
+V2 : code dans Git uniquement depuis cette étape, owner reste 88366dd0. Tests locaux de rendu HTML, quatre canoniques/alternatives, HEAD, expiration d'une approbation par révision, suivi ciblé, retrait et révocation, recherche et sitemap 257 → 261 → 257 sur données synthétiques. LightsFeed transpilé, aucune compilation complète du site. Pas de mise en service éditoriale. OAuth V2 CF exige une reconnexion demandée. Après reconnexion tester une copie privée sans écraser un brouillon. Ne pas exposer le brouillon de contrôle. Tester les composants compilés sur une copie de SITE, les collections, Lights, le moteur de recherche et les pages HTML sur appareil. Vérifier la parité avant de proposer toute activation. Le verrou des sources historiques reste nécessaire. Conserver les anciens connecteurs.
+
 ## 30 décembre 2026 • Intégration V2 après 196495e
 
 Owner privé déployé en préproduction 88366dd0-b025-41c6-b74e-e89acd137f15, configuration et ressources identiques à 91597adb-4088-44b5-a589-68049b42b7b7 (retour). Sans session /studio renvoie 303, l’index interne via workers.dev renvoie 404. Domaine et DNS inchangés. Safari reste un candidat distinct sans trafic. Les deux connecteurs ont demandé la réauthentification. Seul V2 CF est nécessaire au prochain test.
