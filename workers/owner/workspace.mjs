@@ -13,12 +13,15 @@ export const tools=[
  schema("sandbox_list","Lister les essais isolés et leurs révisions."),
  schema("sandbox_get","Lire une édition de test.",{id,lang},["id","lang"]),
  schema("sandbox_cover","Préparer une couverture PNG/JPEG de test en base64, sans métadonnées privées, jusqu’à 450 000 octets. Publication réservée au propriétaire.",{id,revision:{type:"integer",minimum:1},data:{type:"string",maxLength:600000}},["id","revision","data"],true),
- schema("sandbox_save","Créer ou corriger un brouillon Cloudflare en texte simple. Pour créer, omettre id et utiliser revision 0. Une édition par appel. La publication nécessite une action dans le back-office.",{id,lang,revision:{type:"integer",minimum:0},title:{type:"string",maxLength:200},body:{type:"string",maxLength:150000}},["lang","revision","title","body"],true)
+ schema("sandbox_save","Créer ou corriger un brouillon Cloudflare en texte simple. Pour créer, omettre id et utiliser revision 0. Français en premier. Attendre la validation personnelle de cette version dans le studio avant toute traduction intégrale EN, PL et ES. Une édition par appel. La publication nécessite une action dans le back-office.",{id,lang,revision:{type:"integer",minimum:0},title:{type:"string",maxLength:200},body:{type:"string",maxLength:150000}},["lang","revision","title","body"],true)
 ];
 export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
  // Legacy visible documents have no separate snapshot until the next mutation.
  const snapshotOf=d=>({revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
  const live=d=>d?.published??(d?.visible?snapshotOf(d):null);
+ const approved=d=>!!d?.versions.fr && d.approvedFr===d.versions.fr.ref;
+ const missing=d=>langs.slice(1).filter(l=>!approved(d)||d.versions[l]?.sourceFr!==d.approvedFr);
+ const status=d=>({frenchApproved:approved(d),translationsRequired:missing(d)});
  const current=()=>store.read("studio-active");
  const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
  async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
@@ -39,25 +42,31 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
      if(doc.cover===ref)doc.cover=null;
      doc.published={...doc.published,cover:null,revision:doc.revision};
    }
-   else if(action==="publish"&&old.versions.fr)doc.visible=true;
+   else if(action==="approveFr"&&input.lang==="fr"&&old.versions.fr)doc.approvedFr=old.versions.fr.ref;
+   else if(action==="publish"){
+     if(!approved(old)||missing(old).length)fail("translations_required",409);
+   }
 
    else if(action==="save"&&langs.includes(input.lang)){
+      if(input.lang!=="fr"&&!approved(old))fail("approval_required",409);
       const title=text(input.title,200),body=text(input.body,150000);
       // Only compare the current working edition. Never reuse a withdrawn snapshot.
       const prior=old.versions[input.lang];
-      if(prior?.title===title){
+      if(prior?.title===title&&(input.lang==="fr"||prior.sourceFr===old.approvedFr)){
         const previous=(await store.read(prior.ref))?.value;
         if(previous?.title===title&&previous.body===body){
           if((await current())?.etag!==etag)fail("conflict",409);
-          return {id:key,revision:old.revision,visible:!!live(old),publishedRevision:live(old)?.revision??null};
+          return {...status(doc),id:key,revision:old.revision,visible:!!live(old),publishedRevision:live(old)?.revision??null};
         }
       }
       const ref=await stage("edition",{title,body});
       doc.versions[input.lang]={title,ref};
+      if(input.lang==="fr")delete doc.approvedFr;
+      else doc.versions[input.lang].sourceFr=old.approvedFr;
    }else if(action==="restore"&&old.previous){
       const backup=(await store.read(old.previous))?.value;
       if(!backup)no();
-      doc.versions=backup.versions;doc.cover=doc.revoked?.includes(backup.cover)?null:backup.cover;
+      doc.versions=backup.versions;delete doc.approvedFr;doc.cover=doc.revoked?.includes(backup.cover)?null:backup.cover;
    }else if(action==="cover"){
       const file=input.file;
       if(!file?.size||file.size>1500000)fail();
@@ -86,7 +95,7 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
    docs[key]=doc;
    const index=Object.entries(docs).map(([id,d])=>[id,live(d)]).filter(([,d])=>d).map(([id,d])=>({id,revision:d.revision,titles:Object.fromEntries(Object.entries(d.versions).map(([k,v])=>[k,v.title])),cover:!!d.cover}));
    await store.write("studio-active",{docs,index},etag);
-   return {id:key,revision:doc.revision,visible:!!live(doc),publishedRevision:live(doc)?.revision??null};
+   return {...status(doc),id:key,revision:doc.revision,visible:!!live(doc),publishedRevision:live(doc)?.revision??null};
  }
  async function call(name,args,scopes){
    if(name==="sandbox_cover"){
@@ -101,11 +110,11 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
      return change({...args,action:"save"});
    }
    const {docs}=await fresh();
-   if(name==="sandbox_list")return Object.entries(docs).map(([id,d])=>({id,revision:d.revision,visible:!!live(d),publishedRevision:live(d)?.revision??null,hasDraftCover:!!d.cover,languages:Object.keys(d.versions)}));
+   if(name==="sandbox_list")return Object.entries(docs).map(([id,d])=>({id,revision:d.revision,visible:!!live(d),publishedRevision:live(d)?.revision??null,...status(d),hasDraftCover:!!d.cover,languages:Object.keys(d.versions)}));
    if(name==="sandbox_get"&&uuid.test(args.id)&&langs.includes(args.lang)){
      const d=docs[args.id],v=d?.versions[args.lang];
      if(!v)no();
-     return {id:args.id,revision:d.revision,visible:!!live(d),publishedRevision:live(d)?.revision??null,hasDraftCover:!!d.cover,edition:(await store.read(v.ref)).value};
+     return {id:args.id,revision:d.revision,visible:!!live(d),publishedRevision:live(d)?.revision??null,...status(d),hasDraftCover:!!d.cover,edition:(await store.read(v.ref)).value};
    }
    no();
  }
@@ -163,7 +172,7 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
      const actions=(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
-       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr?form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
+       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!missing(d).length?form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
      return output('<p>Tests uniquement. Texte simple. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
    }
    const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());
@@ -190,4 +199,3 @@ export function workspace({store,esc,html,go,head,base,admin,sessionKey,read,coo
  }
  return {call,route};
 }
-

@@ -31,11 +31,15 @@ await hit(path,409,owner,save);
 const beforeRepeat=new Map(objects);
 await hit(path,303,owner,{...save,revision:1});
 assert.deepEqual(objects,beforeRepeat);
-await hit(path.replace("lang=fr","lang=es"),303,owner,{...save,revision:1,title:"Hola"});
-await hit(path,303,owner,{csrf,revision:2,action:"publish"});
+await hit(path.replace("lang=fr","lang=es"),409,owner,{...save,revision:1,title:"Hola"});
+await hit(path,303,owner,{csrf,revision:1,action:"approveFr"});
+await hit(path,409,owner,{csrf,revision:2,action:"publish"});
+for(const [i,lang] of ["en","pl","es"].entries())
+ await hit(path.replace("lang=fr","lang="+lang),303,owner,{...save,revision:2+i,title:"Hola",body:"text "+lang});
+await hit(path,303,owner,{csrf,revision:5,action:"publish"});
 assert.match(await get(pub+"?lang=es"),/Hola/);
 const beforePublishedRepeat=new Map(objects);
-await hit(path,303,owner,{...save,revision:3});
+await hit(path,303,owner,{...save,revision:6});
 assert.deepEqual(objects,beforePublishedRepeat);
 await hit(path,409,owner,{...save,revision:2});
 assert.match(await get("/preview"),/Test/);
@@ -44,8 +48,8 @@ for(let i=0;i<2;i++){
  const html=await page.text();
  assert.doesNotMatch(html,/<script>/);
  const token=field(html,"token");
- await hit(pub,303,visitor,{token,revision:3,action:"like"});
- await hit(pub,303,visitor,{token,revision:3,action:"comment",body:"secret"+i});
+ await hit(pub,303,visitor,{token,revision:6,action:"like"});
+ await hit(pub,303,visitor,{token,revision:6,action:"comment",body:"secret"+i});
 }
 assert.match(await get(pub),/J’aime · 2/);
 assert.doesNotMatch(await get(pub),/secret/);
@@ -53,9 +57,9 @@ const admin=await get(path,owner);
 await hit(path,303,owner,{csrf,action:"moderate",comment:field(admin,"comment"),version:field(admin,"version"),decision:"approved"});
 assert.match(await get(pub),/secret0/);
 assert.doesNotMatch(await get(pub),/secret1/);
-await hit(path,303,owner,{csrf,revision:3,action:"withdraw"});
+await hit(path,303,owner,{csrf,revision:6,action:"withdraw"});
 await hit(pub,404);
-await hit(path,303,owner,{csrf,revision:4,action:"restore"});
+await hit(path,303,owner,{csrf,revision:7,action:"restore"});
 await hit(pub,404);
 console.log("Studio OK");
 
@@ -102,31 +106,41 @@ const writer=await authorize(v2,"editorial:read sandbox:draft");
 const api=async(name,args,token=writer.token)=>(await json(v2,call(name,args),token)).result;
 const id=draft.id,editPath="/studio?id="+id,publicPath="/preview/"+id;
 const update=async(action,revision)=>hit(editPath,303,owner,{csrf,revision,action});
-await update("publish",1);
-const patch={id,revision:2,lang:"fr",title:"Nouvelle version",body:"Nouvelle version privée"};
-assert.equal(JSON.parse((await api("sandbox_save",patch)).content[0].text).publishedRevision,2);
+async function translate(rev){
+ await update("approveFr",rev++);
+ for(const lang of ["en","pl","es"]){
+  const r=await api("sandbox_save",{id,revision:rev++,lang,title:lang==="pl"?"Tytuł":lang,body:"test "+lang});
+  assert.equal(JSON.parse(r.content[0].text).revision,rev);
+ }
+}
+await translate(1);
+await update("publish",5);
+const patch={id,revision:6,lang:"fr",title:"Nouvelle version",body:"Nouvelle version privée"};
+const saved=JSON.parse((await api("sandbox_save",patch)).content[0].text);
+assert.equal(saved.publishedRevision,6);
+assert.equal(saved.frenchApproved,false);
 assert.equal((await api("sandbox_save",patch)).isError,true);
+assert.equal((await api("sandbox_save",{...patch,action:"approveFr",revision:7,lang:"es"})).isError,true);
 assert.doesNotMatch(await get(publicPath),/Nouvelle version/);
 assert.doesNotMatch(await get("/preview"),/Nouvelle version/);
-await api("sandbox_save",{...patch,revision:3,lang:"pl",title:"Tytuł"});
-await hit(publicPath+"?lang=pl",404);
-const image={id,revision:4,data:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="};
+await translate(7);
+const image={id,revision:11,data:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="};
 assert.equal((await api("sandbox_cover",image,two.token)).isError,true);
 assert.equal((await api("sandbox_cover",{...image,data:"YWJj"})).isError,true);
-assert.equal(JSON.parse((await api("sandbox_cover",image)).content[0].text).revision,5);
+assert.equal(JSON.parse((await api("sandbox_cover",image)).content[0].text).revision,12);
 await hit(publicPath+"?cover=1",404);
-await update("publish",5);
+await update("publish",12);
 assert.match(await get(publicPath),/Nouvelle version/);
 assert.match(await get("/preview"),/Nouvelle version/);
 assert.match(await get(publicPath+"?lang=pl"),/Tytuł/);
 assert.equal(Buffer.from(await(await hit(publicPath+"?cover=1",200)).arrayBuffer()).toString("base64"),image.data);
-await update("revokeCover",6);
+await update("revokeCover",13);
 await hit(publicPath+"?cover=1",404);
-await update("restore",7);
-await update("publish",8);
+await update("restore",14);
+await update("approveFr",15);
+await update("publish",16);
 await hit(publicPath+"?cover=1",404);
 assert.match(await get(publicPath+"?lang=pl"),/Tytuł/);
-await update("withdraw",9);
+await update("withdraw",17);
 await hit(publicPath,404);
 console.log("MCP V2 draft / approval / cover revocation OK");
-

@@ -1,3 +1,15 @@
+## 30 décembre 2026 • connecteurs personnels Cloudflare autorisés
+
+Worker patrickroziel-owner déployé à 100 % en version 9bcdbfe9-b842-487c-908e-5be436b35f9f, modules relus conformes. Précédent 70259f39-6570-4623-be77-029b4120b712 à conserver pour urgence, il ne connaît pas les validations et snapshots récents. Ne pas revenir à un ancien écrivain après de nouvelles publications. Aucun autre Worker modifié. Le studio ne peut appeler le stockage que pour les clés studio- du préfixe isolé. /guard reste séparé et inchangé, relié au coffre actif. Aucun essai de révocation sur le site en service.
+
+Les deux identités GitHub personnelles ont répondu. Essai privé 3685db7f-28c2-435a-9756-e3c74b25d666 créé avec Editorial, relu et corrigé par V2, corrigé par Editorial puis relu par V2 en révision 3. Ne pas le publier. Refus distant approval_required confirmé. Une ancienne forme de réponse en lecture V1 observée pendant la propagation. Les écritures ont ensuite toutes deux renvoyé le nouveau statut. Les anciens connecteurs sont conservés.
+
+### Règle permanente pour toute nouvelle rédaction et correction
+
+Rédiger en français. Patrick valide personnellement la version française enregistrée dans /studio (onglet FR). Puis traduire intégralement en anglais, polonais et espagnol, titres, corps, intertitres, notes, légendes et métadonnées applicables compris. Ne pas résumer ni remplir les champs par du français. Vérifier la fidélité avant publication. Le studio texte simple contrôle la présence et la révision source des trois éditions, pas leur qualité. Une correction FR exige une nouvelle validation. Une publication explicite génère les fragments et l’index de /preview. Les connecteurs ne peuvent pas approuver. Aucun envoi automatique à un service payant.
+
+Tests locaux studio.test.mjs réussis avec OAuth simulé, modération, couvertures, révocation, retrait et restauration. sandbox_cover servi par le Worker mais absent des outils actuellement exposés par les deux applications. Actualiser leur liste d’outils. Pas de test propriétaire distant des boutons de validation. Les 101 publications riches, les interactions historiques et les 113 médias restent séparés du studio de test. Conserver le verrou de source et le secours. Le studio ne doit pas servir de remplacement aux vrais chapitres.
+
 ## 30 décembre 2026 • correctif Safari en production
 
 Autorisation explicite reçue. Seul patrickroziel-continuity a été déployé. Version 847802c3-7465-4bc9-a712-980652d75406 relue à 100 %, source scripts/continuity-safari-candidate.mjs. SITE, VAULT et ARCHIVE restent gelés. Aucun changement de DNS, HTTP/3, IPv6, 0-RTT ou de graphisme. La production reste en lecture seule.
