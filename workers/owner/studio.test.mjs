@@ -144,3 +144,89 @@ assert.match(await get(publicPath+"?lang=pl"),/Tytuł/);
 await update("withdraw",17);
 await hit(publicPath,404);
 console.log("MCP V2 draft / approval / cover revocation OK");
+
+
+const toolList={jsonrpc:"2.0",id:2,method:"tools/list"};
+const catalog=(await json(v2,toolList,writer.token)).result.tools;
+assert.ok(catalog.some(t=>t.name==="editorial_prepare"));
+assert.ok(!(await json(v2,toolList,two.token)).result.tools.some(t=>t.name==="editorial_prepare"));
+const oldClient=await authorize(v1,"editorial:read sandbox:draft");
+assert.ok(!(await json(v1,toolList,oldClient.token)).result.tools.some(t=>t.name==="editorial_prepare"));
+async function request(name,args){
+ const resp=await api(name,args);
+ assert.ok(!resp.isError,resp.content[0].text);
+ return JSON.parse(resp.content[0].text);
+}
+const commit=({proposalId,contentSha256})=>request("editorial_commit",{proposalId,contentSha256});
+const edition=lang=>({title:"Titre "+lang,subtitle:"Sous-titre "+lang,body:"<h2>Section "+lang+"</h2><p>Texte "+lang+" [[NOTE:a]] [[MEDIA:b]]</p>",category:"Musique",
+ explanatoryNotes:[{id:"a",body:"Note "+lang,sourceUrl:"https://example.org/"}],
+ inlineMedia:[{id:"b",type:"youtube",url:"https://www.youtube.com/watch?v=fixture",caption:"Clip "+lang}]});
+const prep=await request("editorial_prepare",{lang:"fr",section:"notes",revision:0,changes:edition("fr")});
+assert.equal((await api("editorial_commit",{proposalId:prep.proposalId,contentSha256:"bad"})).isError,true);
+const post=await commit(prep);
+assert.equal(post.revision,1);
+assert.equal(post.id,prep.id);
+await assert.rejects(commit(prep));
+const studio="/studio?id="+post.id,reader="/preview/"+post.id;
+const translateRich=(lang,revision,changes=edition(lang))=>request("editorial_prepare",{id:post.id,lang,revision,changes});
+await assert.rejects(translateRich("es",1));
+await hit(studio,303,owner,{action:"approveFr",revision:1,csrf});
+await assert.rejects(translateRich("es",2,{...edition("es"),explanatoryNotes:[]}));
+await assert.rejects(translateRich("en",2,{...edition("en"),body:"<script>alert(1)</script>"+edition("en").body}));
+await assert.rejects(translateRich("en",2,{...edition("en"),body:edition("fr").body}));
+let rev=2;
+for(const l of ["en","pl","es"])await commit(await translateRich(l,rev++));
+await hit(reader,404);
+await hit(studio,303,owner,{action:"publish",revision:5,csrf});
+for(const l of ["fr","en","pl","es"]){
+ const view=await get(reader+"?lang="+l);
+ assert.ok(view.includes("<h2>Section "+l+"</h2>")&&view.includes("Note "+l)&&view.includes("Clip "+l));
+}
+const v=await request("editorial_verify",{id:post.id});
+assert.equal(v.materialized.length,4);assert.equal(v.production,false);
+const prior=await translateRich("fr",6,{title:"Nouveau titre"});
+const other=await translateRich("fr",6,{title:"Conflit"});
+await commit(prior);
+await assert.rejects(commit(other));
+assert.match(await get(reader),/Titre fr/);
+assert.equal((await request("editorial_verify",{id:post.id})).frenchApproved,false);
+const backup=await request("editorial_prepare_restore",{id:post.id,revision:7});
+await commit(backup);
+assert.equal((await request("editorial_get",{id:post.id,lang:"fr"})).title,"Titre fr");
+assert.equal((await request("editorial_get_media",{id:post.id,lang:"fr"})).items.length,1);
+await hit(studio,303,owner,{action:"withdraw",revision:8,csrf});
+await hit(reader,404);
+const quote=await request("editorial_light_quote",{title:"Citation",body:"Texte de test",author:"Auteur"});
+assert.equal((await commit(quote)).visible,false);
+console.log("MCP V2 rich publication, translation gates, stale commit, restoration and withdrawal OK");
+assert.equal((await request("editorial_verify_light",{id:post.id,lang:"fr"})).indexed,false);
+let next=9;
+async function amend(name,args){
+ const p=await request(name,{id:post.id,revision:next,...args});
+ const result=await commit(p);
+ assert.equal(result.revision,++next);assert.equal(result.visible,false);
+}
+const url="https://media.patrickroziel.com/patrick-roziel/social/test.mp4",posterUrl="https://media.patrickroziel.com/patrick-roziel/social/test.png";
+await amend("editorial_set_cover_video",{url,posterUrl});
+await amend("editorial_import_url",{item:{id:"video",type:"video",url}});
+await amend("editorial_set_video_poster",{mediaId:"video",posterUrl});
+await amend("editorial_update_media",{item:{id:"video",type:"video",url,caption:"Nouvelle légende"}});
+await amend("editorial_link_preview",{url:"https://example.com/",caption:"Détails"});
+await amend("editorial_remove_inline_media",{mediaId:"video"});
+const updated=await request("editorial_get",{id:post.id,lang:"fr"});
+assert.equal(updated.inlineMedia.length,2);
+assert.ok(!updated.body.includes("[[MEDIA:video]]"));
+assert.equal(updated.coverVideoPoster,posterUrl);
+const file=Buffer.from(image.data,"base64");
+const task=await request("editorial_prepare_upload",{id:post.id,revision:next,size:file.length,contentType:"image/png",sha256:sha256(file)});
+const assetId=task.assetId;
+await assert.rejects(request("editorial_complete_upload",{assetId}));
+await assert.rejects(request("editorial_import_file",{assetId,part:0,data:"AA=="}));
+await request("editorial_import_file",{assetId,part:0,data:image.data});
+await request("editorial_import_file",{assetId,part:0,data:image.data});
+const attached=await request("editorial_complete_upload",{assetId});
+assert.equal(attached.revision,next+1);
+await assert.rejects(request("editorial_complete_upload",{assetId}));
+assert.equal((await request("editorial_verify",{id:post.id})).hasDraftCover,true);
+await hit(reader+"?cover=1",404);
+console.log("MCP V2 media, poster, links, private upload and replay rejection OK");

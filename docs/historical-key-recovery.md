@@ -1,3 +1,7 @@
+## Décision du 30 décembre 2026 après autorisation conditionnelle
+
+Le propriétaire autorise une vérification privée unique uniquement si gratuite et autorisée malgré la suspension, sans réactivation, extraction de clé ni écriture historique. La requête HEAD au déploiement Vercel d'origine a renvoyé 402 DEPLOYMENT_DISABLED. L'état READY d'une compilation ne garantit pas la disponibilité de son exécution. La recherche d'un déploiement disponible filtré sur codex/editorial-mcp n'a rien renvoyé. Un [Sandbox](https://vercel.com/i/agent-sandbox) n'hérite pas automatiquement des secrets du projet. Aucune voie d'exécution confirmée qui respecte toutes les contraintes. Aucune vérification exécutée sur les archives, aucune variable lue, changée ou exportée. Ne jamais réactiver l'hébergement ni recréer les variables pour cette opération. Continuer les nouveaux contenus sur Cloudflare sans attendre ces archives.
+
 # Historique chiffré • contrôle sans divulgation
 
 ## Constat du 30 décembre 2026

@@ -1,0 +1,252 @@
+import {Buffer} from "node:buffer";
+import {opaque,sha256} from "./crypto.mjs";
+import {EditorialError} from "./config.mjs";
+import {renderRich} from "./rich.mjs";
+
+const locales=["fr","en","pl","es"];
+const fail=(code="invalid",status=400)=>{throw new EditorialError(code,code,status)};
+const requireValue=(ok,code)=>{if(!ok)fail(code)};
+const string=(maxLength=300)=>({type:"string",maxLength});
+const id={type:"string",format:"uuid"},revision={type:"integer",minimum:0},lang={type:"string",enum:locales};
+const obj=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
+const note=obj({id:string(120),body:string(8000),sourceUrl:string(2048)},["id","body"]);
+const media=obj({id:string(120),type:{enum:["image","video","youtube","x","text","link"],type:"string"},url:string(2048),posterUrl:string(2048),caption:string(1000),body:string(8000)},["id","type"]);
+const article=obj({
+ coverVideoUrl:string(2048),coverVideoPoster:string(2048),
+ title:string(200),subtitle:string(500),body:string(150000),
+ category:string(100),collection:string(160),author:string(120),slug:string(160),
+ explanatoryNotes:{type:"array",items:note,maxItems:200},inlineMedia:{type:"array",items:media,maxItems:100}
+});
+const define=(name,description,props,required,write=false)=>({
+ name,description,inputSchema:obj(props,required),annotations:{readOnlyHint:!write,destructiveHint:false,openWorldHint:false},
+ securitySchemes:[{type:"oauth2",scopes:write?["editorial:read","sandbox:draft"]:["editorial:read"]}]
+});
+const section={type:"string",enum:["notes","scope","lights"]};
+const assetId=string(43),mediaId=string(120);
+export const v2Tools=[
+ define("editorial_prepare_upload","Réserver le dépôt privé d’une couverture PNG ou JPEG sans métadonnées. 1,5 Mo maximum.",{id,revision,size:{type:"integer",minimum:1},contentType:{type:"string",enum:["image/jpeg","image/png"]},sha256:string(64)},["id","revision","size","contentType","sha256"],true),
+ define("editorial_import_file","Enregistrer un bloc base64 privé de 300 000 octets, sauf le dernier. Numérotation à partir de zéro.",{assetId,part:revision,data:string(400000)},["assetId","part","data"],true),
+ define("editorial_complete_upload","Contrôler le contenu assemblé et enregistrer uniquement la couverture du brouillon.",{assetId},["assetId"],true),
+ define("editorial_link_preview","Préparer une carte lien HTTPS sans récupération distante, avec titre approuvé par le rédacteur.",{id,revision,url:string(2048),caption:string(500)},["id","revision","url","caption"],true),
+ define("editorial_import_url","Préparer une référence à un média HTTPS existant et autorisé. Aucun téléchargement ni copie de fichier.",{id,revision,item:media},["id","revision","item"],true),
+ define("editorial_set_cover_video","Préparer la vidéo de couverture hébergée sur R2 et son affiche.",{id,revision,url:string(2048),posterUrl:string(2048)},["id","revision","url"],true),
+ define("editorial_set_video_poster","Préparer le remplacement de l'affiche d'une vidéo du brouillon français.",{id,revision,mediaId,posterUrl:string(2048)},["id","revision","mediaId","posterUrl"],true),
+ define("editorial_update_media","Préparer le remplacement ciblé d’un média du brouillon français, sans changer l’identifiant.",{id,revision,item:media},["id","revision","item"],true),
+ define("editorial_remove_inline_media","Préparer le retrait d’une référence de la copie de travail française. Conserve les objets et sauvegardes.",{id,revision,mediaId},["id","revision","mediaId"],true),
+ define("editorial_verify_light","Contrôler la présence d’une nouvelle publication dans l’index Lights isolé.",{id,lang},["id","lang"]),
+ define("editorial_list","Bibliothèque et brouillons. Recherche par titre ou UUID.",{query:string(180),offset:revision,section},[]),
+ define("editorial_get","Lire une édition privée avec ses notes, médias et révision. Texte paginé.",{id,lang,offset:revision},["id","lang"]),
+ define("editorial_prepare","Préparer une édition riche en privé. Français avant validation puis traductions intégrales. Ne publie rien.",{id,revision,lang,section,changes:article},["revision","lang","changes"],true),
+ define("editorial_prepare_restore","Préparer le retour à la dernière sauvegarde du brouillon. Ne réactive aucune couverture révoquée.",{id,revision},["id","revision"],true),
+ define("editorial_commit","Enregistrer la préparation en brouillon privé. L'approbation et la publication restent réservées au propriétaire dans le studio.",{proposalId:string(43),contentSha256:string(64)},["proposalId","contentSha256"],true),
+ define("editorial_verify","Vérifier révision, validation française, traductions, disponibilité des pages et de la couverture.",{id},["id"]),
+ define("editorial_get_media","Inventaire des références multimédias d’une édition.",{id,lang},["id","lang"]),
+ define("editorial_list_lights","Cartes Lights issues de la projection et index isolé des nouveaux contenus publiés.",{lang,offset:revision},["lang"]),
+ define("editorial_light_quote","Préparer une citation française pour Lights en brouillon privé.",{title:string(200),body:string(8000),author:string(120)},["title","body","author"],true)
+];
+function validate(value,s){
+ if(s.enum)requireValue(s.enum.includes(value));
+ if(s.type==="object"){
+   requireValue(value&&typeof value==="object"&&!Array.isArray(value));
+   for(const k of s.required)requireValue(Object.hasOwn(value,k));
+   for(const [k,v] of Object.entries(value)){
+     requireValue(Object.hasOwn(s.properties,k));validate(v,s.properties[k]);
+   }
+ }else if(s.type==="array"){
+   requireValue(Array.isArray(value)&&value.length<=s.maxItems);
+   for(const v of value)validate(v,s.items);
+ }else if(s.type==="integer")requireValue(Number.isSafeInteger(value)&&value>=0);
+ else{
+   requireValue(typeof value==="string"&&value.length<=(s.maxLength??200));
+   if(s.format==="uuid")requireValue(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value));
+ }
+}
+const urlSafe=s=>{try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port}catch{return false}};
+const markers=s=>Array.from(s.matchAll(/\[\[(NOTE|MEDIA):([\w-]{1,120})\]\]/g),m=>m[1]+":"+m[2]);
+const ids=items=>items.map(x=>x.id).sort().join(",");
+export function validateEdition(e,fr){
+ validate(e,article);
+ requireValue(e.title?.trim()&&e.body?.trim(),"empty");
+ if(e.slug)requireValue(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(e.slug),"invalid_slug");
+ if(e.coverVideoUrl)requireValue(/^https:\/\/media\.patrickroziel\.com\/patrick-roziel\//.test(e.coverVideoUrl)&&urlSafe(e.coverVideoUrl),"cover_video");
+ if(e.coverVideoPoster)requireValue(e.coverVideoUrl&&urlSafe(e.coverVideoPoster),"poster");
+ const notes=e.explanatoryNotes||[],media=e.inlineMedia||[],refs=markers(e.body);
+ for(const [kind,items] of [["NOTE",notes],["MEDIA",media]]){
+   const keys=new Set(items.map(x=>x.id));
+   requireValue(items.length===keys.size&&items.every(x=>/^[\w-]+$/.test(x.id)&&refs.includes(kind+":"+x.id)),"unused_or_duplicate");
+ }
+ for(const n of notes)requireValue(n.body.trim()&&(!n.sourceUrl||urlSafe(n.sourceUrl)),"note");
+ for(const m of media){
+   requireValue(m.type==="text"?m.body?.trim():urlSafe(m.url),"media");
+   if(m.posterUrl)requireValue(urlSafe(m.posterUrl));
+ }
+ if(fr){
+   requireValue(e.coverVideoUrl===fr.coverVideoUrl&&e.coverVideoPoster===fr.coverVideoPoster,"cover_video_changed");
+   requireValue(JSON.stringify(refs)===JSON.stringify(markers(fr.body))&&ids(notes)===ids(fr.explanatoryNotes||[])&&ids(media)===ids(fr.inlineMedia||[]),"references_changed");
+   requireValue(!fr.subtitle||e.subtitle?.trim(),"subtitle_missing");
+   for(const m of fr.inlineMedia||[]){
+     const t=media.find(x=>x.id===m.id);
+     requireValue(t.type===m.type&&t.url===m.url&&t.posterUrl===m.posterUrl&&(!m.caption||t.caption?.trim()),"media_changed");
+   }
+   for(const n of fr.explanatoryNotes||[])requireValue(notes.find(x=>x.id===n.id).sourceUrl===n.sourceUrl,"note_source_changed");
+   requireValue(e.body.trim()!==fr.body.trim(),"unchanged_translation");
+ }
+ const {stats}=renderEdition(e,"fr");
+ requireValue(!stats.unresolved&&!stats.unsupported,"render_incomplete");
+}
+export function renderEdition(e,language){
+ const list=[...(e.inlineMedia||[])];
+ let body=e.body;
+ if(e.coverVideoUrl){
+   requireValue(!list.some(m=>m.id==="v2_cover_video"));
+   list.push({type:"video",id:"v2_cover_video",url:e.coverVideoUrl,posterUrl:e.coverVideoPoster});
+   body="[[MEDIA:v2_cover_video]]"+body;
+ }
+ return renderRich({lang:language,edition:{...e,description:body},meta:{inlineMedia:list}});
+
+}
+const slugify=title=>title.toLowerCase().replaceAll("ł","l").replaceAll("œ","oe").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").slice(0,120).replace(/^-+|-+$/g,"");
+export function v2Session({store,fresh,live,approved,status,change,source,base}){
+ const entry=async v=>(await store.read(v.ref))?.value??fail("missing",404);
+ return async function run(name,args,scopes){
+   const tool=v2Tools.find(t=>t.name===name);
+   requireValue(tool,"unknown_tool");
+   if(!scopes.includes("editorial:read")||(!tool.annotations.readOnlyHint&&!scopes.includes("sandbox:draft")))fail("insufficient_scope",403);
+   validate(args,tool.inputSchema);
+   if(name==="editorial_commit"){
+     requireValue(/^[\w-]{43}$/.test(args.proposalId));
+     const p=(await store.read("studio-intent-"+args.proposalId))?.value;
+     if(!p||p.expires<=Date.now()||sha256(JSON.stringify(p))!==args.contentSha256)fail("invalid_proposal",409);
+     return change(p.input,null,p.creationId,p.rich);
+   }
+   const {docs,etag}=await fresh();
+   const d=docs[args.id],pub=live(d),offset=args.offset??0;
+   if(name==="editorial_prepare_upload"){
+     if(!d||d.revision!==args.revision)fail("conflict",409);
+     requireValue(args.size<=1500000&&/^[a-f0-9]{64}$/.test(args.sha256));
+     const assetId=opaque(),parts=Math.ceil(args.size/300000);
+     await store.write("studio-upload-"+assetId,{...args,parts,expires:Date.now()+1800000},null);
+     return {assetId,parts,chunkSize:300000};
+   }
+   if(name==="editorial_import_file"||name==="editorial_complete_upload"){
+     requireValue(/^[\w-]{43}$/.test(args.assetId));
+     const key="studio-upload-"+args.assetId;
+     const task=(await store.read(key))?.value;
+     if(!task||task.expires<=Date.now()||docs[task.id]?.revision!==task.revision)fail("stale_upload",409);
+     if(name==="editorial_import_file"){
+       const data=Buffer.from(args.data,"base64"),part=key+"-"+args.part;
+       requireValue(args.part<task.parts&&data.length===Math.min(300000,task.size-args.part*300000)&&data.toString("base64")===args.data);
+       const old=await store.read(part);
+       if(old&&old.value.data!==args.data)fail("conflict",409);
+       if(!old)await store.write(part,{data:args.data},null);
+       return {part:args.part,accepted:true};
+     }
+     const buffers=[];
+     for(let i=0;i<task.parts;i++){
+       const part=await store.read(key+"-"+i);
+       if(!part)fail("incomplete",409);
+       buffers.push(Buffer.from(part.value.data,"base64"));
+     }
+     const data=Buffer.concat(buffers);
+     requireValue(data.length===task.size&&sha256(data)===task.sha256,"checksum");
+     requireValue(task.contentType==="image/png"?data.subarray(0,8).toString("hex")==="89504e470d0a1a0a":data.subarray(0,3).toString("hex")==="ffd8ff","image_required");
+     return change({id:task.id,revision:task.revision,action:"cover",file:new Blob([data])});
+   }
+   if(name==="editorial_verify_light"){
+     const v=pub?.versions[args.lang];
+     return {id:args.id,publishedRevision:pub?.revision??null,indexed:!!(v&&(v.media?.length||pub.cover||pub.section==="lights"||v.coverVideo)),media:v?.media||[],production:false};
+   }
+   if(name==="editorial_list"||name==="editorial_list_lights"){
+     let rows=[];
+     if(name==="editorial_list"){
+       const query=args.query?.toLowerCase()||"";
+       rows=Object.entries(docs).map(([id,x])=>({id,section:x.section??x.source?.section??"notes",title:x.versions.fr?.title,revision:x.revision,...status(x)}));
+       if(args.section!=="lights")rows.push(...(await source.list(true)).filter(x=>!docs[x.id]));
+       rows=rows.filter(x=>(!args.section||x.section===args.section)&&[x.id,x.title].some(t=>t?.toLowerCase().includes(query)));
+     }else{
+       rows=Object.entries(docs).flatMap(([id,x])=>{
+         const l=live(x),v=l?.versions[args.lang];
+         if(!v)return [];
+         const path="/preview/"+id+"?lang="+args.lang;
+         return [...(l.cover||v.coverVideo||l.section==="lights"?[{id,path,title:v.title,cover:!!l.cover}]:[]),...(v.media||[]).map(mediaId=>({id,mediaId,path,title:v.title}))];
+       });
+       const end=Math.max(0,offset-rows.length);
+       const original=await source.lights(args.lang,end);
+       return {total:rows.length+original.total,items:[...rows.slice(offset,offset+24),...original.items].slice(0,24)};
+     }
+     return {total:rows.length,items:rows.slice(offset,offset+25)};
+   }
+   if(name==="editorial_verify"){
+     if(!d)fail("missing",404);
+     return {id:args.id,revision:d.revision,...status(d),publishedRevision:pub?.revision??null,
+       hasDraftCover:!!d.cover,hasPublishedCover:!!pub?.cover,materialized:Object.keys(pub?.pages||{}),
+       studio:base+"/studio?id="+args.id,preview:pub?base+"/preview/"+args.id:null,production:false};
+   }
+   if(name==="editorial_get"||name==="editorial_get_media"){
+     const v=d?.versions[args.lang];
+     const src=!d||d.source?await source.read(args.id,args.lang):null;
+     const e=v?await entry(v):src?{title:src.edition.title,body:src.edition.description,subtitle:src.edition.subtitle}:fail("missing",404);
+     if((await fresh()).etag!==etag)fail("conflict",409);
+     const items=e.inlineMedia||src?.meta?.inlineMedia||[];
+     if(name==="editorial_get_media")return {id:args.id,lang:args.lang,items,sourceCover:src?.meta?.bookCoverUrl,hasDraftCover:!!d?.cover};
+     requireValue(offset<=e.body.length);
+     return {...e,id:args.id,revision:d?.revision??0,lang:args.lang,fromSource:!v,sourceHash:src?.hash,
+       body:e.body.slice(offset,offset+4096),offset,length:e.body.length,explanatoryNotes:e.explanatoryNotes||src?.edition.explanatoryNotes||[],inlineMedia:items};
+   }
+   if(name==="editorial_light_quote")args={revision:0,section:"lights",lang:"fr",changes:args};
+   if(args.id&&!d)fail("use_source_draft",409);
+   if((d?.revision??0)!==args.revision)fail("conflict",409);
+   if(["editorial_link_preview","editorial_import_url","editorial_remove_inline_media","editorial_update_media","editorial_set_video_poster","editorial_set_cover_video"].includes(name)){
+     if(!d?.rich||d.source)fail("source_metadata_locked",409);
+     const fr=await entry(d.versions.fr);
+     let items=[...(fr.inlineMedia||[])],body=fr.body,changes={};
+     if(name==="editorial_set_cover_video"){
+       changes={coverVideoUrl:args.url,coverVideoPoster:args.posterUrl??""};
+     }else{
+       if(name==="editorial_link_preview"||name==="editorial_import_url"){
+         const item=args.item||{id:crypto.randomUUID(),type:"link",url:args.url,caption:args.caption};
+         items.push(item);body+="\n[[MEDIA:"+item.id+"]]";
+       }else{
+         const key=args.item?.id??args.mediaId;
+         const idx=items.findIndex(x=>x.id===key);
+         if(idx<0)fail("missing",404);
+         if(name==="editorial_remove_inline_media"){
+           items.splice(idx,1);body=body.replaceAll("[[MEDIA:"+key+"]]","");
+         }else if(name==="editorial_update_media")items[idx]=args.item;
+         else{
+           requireValue(items[idx].type==="video");
+           items[idx]={...items[idx],posterUrl:args.posterUrl};
+         }
+       }
+       changes={body,inlineMedia:items};
+     }
+     args={id:args.id,revision:args.revision,lang:"fr",changes};
+   }
+   let input,rich;
+   if(name==="editorial_prepare_restore"){
+     if(!d?.previous)fail("no_backup",404);
+     input={action:"restore",id:args.id,revision:d.revision};
+   }else{
+     const locale=args.lang;
+     if(locale!=="fr"&&(!d||!approved(d)))fail("approval_required",409);
+     const prior=d?.versions[locale],old=prior?await entry(prior):{};
+     const next={...old,...args.changes};
+     const section=d?.section??d?.source?.section??args.section??"notes";
+     requireValue(!args.section||args.section===section,"section_conflict");
+     if(d?.source){
+       requireValue(Object.keys(args.changes).every(k=>["title","body"].includes(k)),"source_metadata_locked");
+       requireValue(next.title?.trim()&&next.body?.trim());
+     }else{
+       if(!next.slug&&next.title)next.slug=slugify(next.title)||"publication";
+       validateEdition(next,locale!=="fr"?await entry(d.versions.fr):null);
+       rich={section,edition:next};
+     }
+     input={action:"save",id:args.id,revision:args.revision,lang:locale,title:next.title,body:next.body};
+   }
+   const creationId=args.id?undefined:crypto.randomUUID();
+   const p={input,rich,creationId,expires:Date.now()+1800000};
+   const proposalId=opaque();
+   await store.write("studio-intent-"+proposalId,p,null);
+   return {id:args.id||creationId,proposalId,contentSha256:sha256(JSON.stringify(p)),expires:p.expires,action:input.action,lang:input.lang,title:input.title,draftOnly:true};
+ };
+}

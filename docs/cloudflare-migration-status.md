@@ -1,3 +1,11 @@
+## 30 décembre 2026 • V2 Cloudflare 2.0.0, serveur de préproduction
+
+Version owner e3bbaac3-4a2a-4037-9655-79fbe8ffb5f1 à 100 %, retour disponible sur 66b8f005-def7-45b0-8815-bbe44a22b0eb. Les deux connecteurs existants sont conservés. Le seul chemin /api/editorial/v2/mcp reçoit les dix-neuf opérations supplémentaires du module v2.mjs. Les contrats sont propres à Cloudflare, sans dépendance de configuration Vercel. Les anciens noms ne garantissent pas la compatibilité des arguments. Le connecteur personnel Cloudflare V2 relit à nouveau la liste privée et le chapitre 1 français, 6 sections, 7 images, 6 notes, 1 média et aucune référence non résolue détectée. Côté client quatre outils sont visibles. Vérifier la redécouverte des outils avant de retirer une ancienne application.
+
+Les tests locaux Node 24 (studio.test.mjs, rich.test.mjs, library.test.mjs) couvrent OAuth, contenu quadrilingue, préparation et validation de brouillons, prévisualisation, refus d'écriture concurrente, restauration, téléversement en blocs, légendes, affiche vidéo et retrait. Les nouvelles éditions riches sont réservées au studio Cloudflare. Aucune écriture directe du connecteur ne déclenche la publication. La commande personnelle du studio ne publie que dans /preview, jamais sous le domaine public. Les chapitres importés conservent le verrou de publication. Les interactions historiques sont indépendantes de la chaîne de publication.
+
+Vercel Hobby, HTTP 402 DEPLOYMENT_DISABLED sur l'URL de l'ancien déploiement de production. Pas de déploiement identifié sur la branche de maintenance via la liste filtrée. Pas d'exécution privée garantie dans les conditions fixées. Aucun lancement, extraction ou changement de clé. Voir historical-key-recovery.md. DNS, services de continuité, site, référencement et données historiques inchangés.
+
 ## 30 décembre 2026 • après 07a17d0
 
 Le deuxième passage complet après ouverture SEO confirme 257/257 HTML complets, HTTP 200, canoniques conformes, sans noindex HTTP ni meta détecté. Sitemap et robots actifs. Les résultats des moteurs restent à observer.

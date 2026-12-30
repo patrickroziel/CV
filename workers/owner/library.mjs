@@ -18,11 +18,16 @@ export function library(bucket){
    check(m.revision===revision);
    return m.entries;
  }
- async function list(){
+ async function list(titles=false){
    const e=await entries();
+   const names=new Map();
+   if(titles)for(const section of ["notes","scope"]){
+     const key=e[section+"/index"];
+     for(const row of await object(key,key))names.set(row.id,row.title?.fr??row.title?.en);
+   }
    return Object.keys(e).filter(k=>/^(notes|scope)\/[a-f0-9-]{36}\/meta$/.test(k)).map(k=>{
      const [section,id]=k.split("/");
-     return {id,section,languages:["fr","en","pl","es"].filter(l=>!!e[section+"/"+id+"/"+l])};
+     return {id,section,title:names.get(id),languages:["fr","en","pl","es"].filter(l=>!!e[section+"/"+id+"/"+l])};
    });
  }
  async function read(id,lang){
@@ -34,5 +39,17 @@ export function library(bucket){
    check(typeof edition.title==="string"&&typeof edition.description==="string");
    return {id,section:row.section,lang,hash,revision,edition,meta};
  }
- return {list,read};
+ async function lights(lang,offset){
+   check(["fr","en","pl","es"].includes(lang)&&Number.isSafeInteger(offset)&&offset>=0);
+   const e=await entries();
+   const part=n=>{const key=e["lights/"+lang+"/"+n];check(key);return object(key,key)};
+   const {total,pageSize}=await part("index");
+   check(pageSize===24&&Number.isInteger(total));
+   if(offset>=total)return {total,items:[]};
+   const page=Math.floor(offset/pageSize);
+   const items=(await part(page)).slice(offset%pageSize);
+   if(items.length<pageSize&&(page+1)*pageSize<total)items.push(...await part(page+1));
+   return {total,items:items.slice(0,pageSize)};
+ }
+ return {list,read,lights};
 }

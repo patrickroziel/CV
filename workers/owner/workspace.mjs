@@ -1,3 +1,4 @@
+import {v2Session,validateEdition,renderEdition} from "./v2.mjs";
 import {renderRich} from "./rich.mjs";
 import {opaque,sha256} from "./crypto.mjs";
 import {Buffer} from "node:buffer";
@@ -23,7 +24,7 @@ export const tools=[
 ];
 export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
  // Legacy visible documents have no separate snapshot until the next mutation.
- const snapshotOf=d=>({revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
+ const snapshotOf=d=>({section:d.section,rich:d.rich,revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
  const live=d=>d?.published??(d?.visible?snapshotOf(d):null);
  const approved=d=>!!d?.versions.fr && d.approvedFr===d.versions.fr.ref;
  const missing=d=>langs.slice(1).filter(l=>!approved(d)||d.versions[l]?.sourceFr!==d.approvedFr);
@@ -31,16 +32,17 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
  const current=()=>store.read("studio-active");
  const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
  async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
- async function change(input,original=null){
+ async function change(input,original=null,creationId,rich){
    const {docs,etag}=await fresh();
    const action=input.action,create=!input.id&&input.revision===0&&action==="save";
-   const key=original?.id??(create?crypto.randomUUID():input.id);
-   if(original&&docs[key])fail("conflict",409);
+   const key=original?.id??creationId??(create?crypto.randomUUID():input.id);
+   if(create&&docs[key])fail("conflict",409);
    if(typeof key!=="string"||!uuid.test(key)||(!create&&!docs[key]))no();
    if(create&&Object.keys(docs).length>=150)fail("limit");
    const old=docs[key]||{revision:0,versions:{},visible:false};
    if(old.revision!==input.revision)fail("conflict",409);
    const doc={...old,versions:{...old.versions},revision:old.revision+1};
+   if(rich){doc.section=rich.section;doc.rich=true}
    if(original)doc.source={section:original.section,revision:original.revision,hash:original.hash};
    doc.published=live(old);
    if(action==="withdraw"){doc.visible=false;doc.published=null}
@@ -67,21 +69,34 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
         const structure=t=>JSON.stringify(t.match(/<[^>]*>|\[\[(?:NOTE|MEDIA):[^\]]+\]\]/g)||[]);
         if(structure(body)!==structure(src.edition.description))fail("structure_changed",409);
       }
+      const priorValue=prior?(await store.read(prior.ref))?.value:null;
+      if(prior&&!priorValue)no();
+      const edition=rich?.edition??{...priorValue,title,body};
+      if(doc.rich){
+        const fr=input.lang!=="fr"?(await store.read(old.versions.fr.ref))?.value:null;
+        if(input.lang!=="fr"&&!fr)no();
+        validateEdition(edition,fr);
+      }
       if(prior?.title===title&&(input.lang==="fr"||prior.sourceFr===old.approvedFr)){
-        const previous=(await store.read(prior.ref))?.value;
-        if(previous?.title===title&&previous.body===body){
+        const previous=priorValue;
+        if(JSON.stringify(previous)===JSON.stringify(edition)){
           if((await current())?.etag!==etag)fail("conflict",409);
           return {...status(doc),id:key,revision:old.revision,visible:!!live(old),publishedRevision:live(old)?.revision??null};
         }
       }
-      const ref=await stage("edition",{title,body});
+      const ref=await stage("edition",edition);
       doc.versions[input.lang]={title,ref};
+      if(doc.rich){
+        const v=doc.versions[input.lang];
+        v.media=(edition.inlineMedia||[]).filter(m=>m.type!=="text").map(m=>m.id);
+        v.slug=edition.slug;v.coverVideo=!!edition.coverVideoUrl;
+      }
       if(input.lang==="fr")delete doc.approvedFr;
       else doc.versions[input.lang].sourceFr=old.approvedFr;
    }else if(action==="restore"&&old.previous){
       const backup=(await store.read(old.previous))?.value;
       if(!backup)no();
-      doc.versions=backup.versions;delete doc.approvedFr;doc.cover=doc.revoked?.includes(backup.cover)?null:backup.cover;
+      doc.versions=backup.versions;doc.rich=!!backup.rich;doc.section=backup.section;delete doc.approvedFr;doc.cover=doc.revoked?.includes(backup.cover)?null:backup.cover;
    }else if(action==="cover"){
       const file=input.file;
       if(!file?.size||file.size>1500000)fail();
@@ -93,10 +108,21 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    // Only the changed document is materialized. Reuse unchanged language fragments.
    if(action==="publish"){
      const pages={};
+     const french=doc.rich?(await store.read(doc.versions.fr.ref))?.value:null;
+     if(doc.rich&&!french)no();
      for(const [language,version] of Object.entries(doc.versions)){
        const prior=old.pages?.[language];
-       if(prior?.source===version.ref){pages[language]=prior;continue}
-       const {title,body}=(await store.read(version.ref)).value;
+       if(prior?.source===version.ref&&!!prior.rich===!!doc.rich){pages[language]=prior;continue}
+       const data=(await store.read(version.ref)).value;
+       if(doc.rich){
+         validateEdition(data,language==="fr"?null:french);
+         const result=renderEdition(data,language);
+         if(result.stats.unsupported||result.stats.unresolved)fail("render_incomplete",409);
+         const fragment={title:esc(data.title),html:result.html,slug:data.slug,author:esc(data.author??"")};
+         pages[language]={source:version.ref,rich:true,ref:await stage("page",fragment)};
+         continue;
+       }
+       const {title,body}=data;
        const fragment={title:esc(title),body:esc(body).replaceAll("\n","<br>")};
        pages[language]={source:version.ref,ref:await stage("page",fragment)};
      }
@@ -139,6 +165,7 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    if(!Number.isSafeInteger(offset)||offset<0||offset>html.length)fail();
    return {id,lang,draft,revision:rev,stats,length:html.length,offset,html:html.slice(offset,offset+4096)};
  }
+ const v2=v2Session({store,fresh,live,approved,status,change,source,base});
  async function call(name,args,scopes){
    if(name==="source_preview")return preview(args.id,args.lang,args.draft===true,args.offset);
    if(name==="source_correct"){
@@ -185,7 +212,7 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
  const form=items=>'<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="'+csrf+'">'+items+'</form>';
  const button=(action,label)=>'<button name="action" value="'+action+'">'+label+'</button>';
  function richPage(src,working,cover){
-   const rendered=renderRich(src,working);
+   const rendered=src.entry?renderEdition(src.entry,src.lang):renderRich(src,working);
    return html((cover?'<img alt="Couverture" src="?id='+src.id+'&amp;cover=1">':"")+rendered.html,{"content-security-policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; media-src https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/; img-src 'self' https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/ https://encrypted-tbn0.gstatic.com/images https://assets.nicematin.com/articles/ https://i.scdn.co/image/ https://www.clashmusic.com/wp-content/uploads/","referrer-policy":"no-referrer"});
  }
  async function route(req,url){
@@ -240,6 +267,10 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    const page=!edit&&v&&d.pages?.[language];
    if(page&&page.source!==v.ref)no();
    const entry=v?(await store.read(page?page.ref:v.ref)).value:null;
+   if(edit&&!isPost&&url.searchParams.has("render")&&d?.rich){
+     if(!entry||(await current())?.etag!==snapshot.etag)no();
+     return richPage({id:key,lang:language,entry},null,d.cover);
+   }
    if(edit&&!isPost&&url.searchParams.has("render")){
      if(!d?.source||!entry)no();
      const src=await source.read(key,language);
@@ -255,11 +286,11 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    }
    const links=langs.filter(l=>edit||d.versions[l]).map(l=>'<a href="?id='+key+'&lang='+l+'">'+l.toUpperCase()+'</a>').join(" · ");
    const image=d?.cover?'<p><img width="260" alt="Couverture" src="?id='+key+'&lang='+language+'&cover=1"></p>':"";
-   const output=(body,h={})=>html(body,{"content-security-policy":head["content-security-policy"]+"; img-src 'self'",...h});
+   const output=(body,h={})=>html(body,{"content-security-policy":head["content-security-policy"]+"; img-src 'self' https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/; media-src https://media.patrickroziel.com https://patrickroziel.com/api/editorial/assets/","referrer-policy":"no-referrer",...h});
    if(edit){
      const menu='<a href="/studio?library=1">Sources Notes et Scope</a>'+Object.entries(docs).map(([id,row])=>'<p><a href="?id='+id+'">'+esc(row.versions.fr?.title||Object.values(row.versions)[0]?.title||id)+'</a></p>').join("");
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
-     const actions=(d?.source&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
+     const actions=((d?.source||d?.rich)&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
        (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!d.source&&!missing(d).length?form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
      return output('<p>Brouillons privés et essais uniquement. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
@@ -284,7 +315,10 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    if((await current())?.etag!==snapshot.etag)no();
    const hidden='<input type="hidden" name="token" value="'+hash+'"><input type="hidden" name="revision" value="'+d.revision+'">';
    const rendered=page?entry:{title:esc(entry.title),body:esc(entry.body).replaceAll("\n","<br>")};
-   return output(links+'<h2>'+rendered.title+'</h2>'+image+'<p>'+rendered.body+'</p><form method="post">'+hidden+button(liked?"unlike":"like",(liked?"Retirer mon J’aime":"J’aime")+" · "+state.likes.length)+'</form>'+state.comments.filter(c=>c.state==="approved").map(c=>'<p>'+esc(c.text)+'</p>').join("")+'<form method="post">'+hidden+'<textarea required name="body" maxlength="800"></textarea>'+button("comment","Envoyer pour modération")+'</form>',cookie("visitor",visitor,86400));
+   const content=page?.rich?image+rendered.html+(rendered.author?"<p>"+rendered.author+"</p>":""):'<h2>'+rendered.title+'</h2>'+image+'<p>'+rendered.body+'</p>';
+   return output(links+content+'<form method="post">'+hidden+button(liked?"unlike":"like",(liked?"Retirer mon J’aime":"J’aime")+" · "+state.likes.length)+'</form>'+state.comments.filter(c=>c.state==="approved").map(c=>'<p>'+esc(c.text)+'</p>').join("")+'<form method="post">'+hidden+'<textarea required name="body" maxlength="800"></textarea>'+button("comment","Envoyer pour modération")+'</form>',cookie("visitor",visitor,86400));
  }
- return {call,route};
+ return {call,route,v2};
 }
+
+
