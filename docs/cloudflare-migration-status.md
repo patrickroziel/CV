@@ -1,3 +1,9 @@
+## 30 décembre 2026 • Navigation prête à valider après 29d24ea
+
+Essai Safari iPhone confirmé plus fluide par Patrick. Version Cloudflare continuity 64e00dab-f3f4-4442-afdb-301434080902 déposée sans trafic. Version active vérifiée et cible de retour immédiat fd44e556-9474-4afc-88dc-22bfa2780c65. Aucun changement de route ni de liaison. Ne pas promouvoir une version par sa seule date. Réutiliser les cinq liaisons de la version active, sans PUBLISHER. Le candidat ne contient ni diagnostic, ni sessionStorage, ni ouverture éditoriale.
+
+Entrée scripts/navigation-release.mjs avec seo-continuity, seo-approved et continuity-safari-candidate. Test node scripts/navigation-release.test.mjs [dossier] réussi sur huit documents récupérés du domaine (fichiers fr_notes, notes, etc.). Simulation locale HTMLRewriter et services pour les 257 URL, sitemap, robots, revalidation des médias, refus du coffre, cache et préchargement. HTML des huit captures identique après remise du script initial. Tests du candidat distant en trafic réel seulement après accord. Aucun test de disponibilité des 113 médias à revendiquer sur cette nouvelle version avant promotion.
+
 ## 30 décembre 2026 • Navigation après 044c2b8
 
 Seul patrickroziel-safari-lab a changé. Version 4406b128-5ba4-444e-af37-b9ae23c666d3 à 100 %, retour 04864121-40c9-442c-b14b-c7c37789b45a. Continuité et owner toujours fd44e556 et 91597adb. Aucun DNS, aucune écriture de contenu. Pour réassembler le laboratoire, entrée scripts/navigation-lab.mjs et copie de continuity-safari-candidate.mjs avec le seul hôte de prévisualisation remplacé par patrickroziel-safari-lab.patrickroziel.workers.dev. Conserver ARCHIVE, SITE, VAULT exclusivement. Ne pas déployer cette instrumentation sur le domaine.
