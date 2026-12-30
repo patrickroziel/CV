@@ -1,3 +1,11 @@
+## 30 décembre • suite du commit 02f2090
+
+Après déploiement owner, /studio anonyme 303, /guard 403, /preview du brouillon privé 404. OAuth personnel validé pour les deux connecteurs. Les anciennes indications d’autorisation en attente sont dépassées.
+
+Historique copié sans déchiffrement depuis patrickroziel-media/patrick-roziel/stores/reactions.json vers patrickroziel-staging-content, clé patrick-roziel/sandbox/history-v1/63962587e74dd1b6d114db992fd3416d251909fe3425170e4b51312d44fa0b2e.json. Comparaison exacte après relecture de la source et de la copie. Empreinte normalisée conforme à reactions-preflight.mjs. Conserver le contexte original pour authentifier l'enveloppe. scripts/reactions-history.mjs prépare une répartition chiffrée par publication et conserve une archive intégrale. Tests sur données fictives uniquement. La clé de production originale est nécessaire dans un environnement privé de migration, jamais dans le chat ni dans le studio de test. Vérifier les autres sources, identifiants non rapprochés, cookie pr_post_reaction et statuts de modération avant tout raccordement. Aucun historique diffusé.
+
+SEO indépendant. scripts/seo-continuity.mjs encapsule le correctif Safari, sans activation. 257 chemins du manifeste figé 76b3c453, exclusion des 46 alias Lights et des variantes en requête. node scripts/seo-continuity.test.mjs réussi avec services simulés. Le candidat exige SEO_RELEASE égal au commit intégral et DOMAIN_APPROVED=yes. Avant mise en ligne, contrôler en préproduction la version SITE et ses balises, les redirections www et la disponibilité du coffre. Après accord pour modifier le secours, vérifier le sitemap et les réponses réelles avant soumission aux consoles Google et Bing. Pas de modification DNS.
+
 ## 30 décembre 2026 • connecteurs personnels Cloudflare autorisés
 
 Worker patrickroziel-owner déployé à 100 % en version 9bcdbfe9-b842-487c-908e-5be436b35f9f, modules relus conformes. Précédent 70259f39-6570-4623-be77-029b4120b712 à conserver pour urgence, il ne connaît pas les validations et snapshots récents. Ne pas revenir à un ancien écrivain après de nouvelles publications. Aucun autre Worker modifié. Le studio ne peut appeler le stockage que pour les clés studio- du préfixe isolé. /guard reste séparé et inchangé, relié au coffre actif. Aucun essai de révocation sur le site en service.

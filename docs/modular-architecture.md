@@ -1,3 +1,7 @@
+## Règle éditoriale permanente du 30 décembre 2026
+
+Rédaction française, validation personnelle de la révision enregistrée par Patrick, traduction intégrale anglaise, polonaise et espagnole. La validation est liée à la référence immuable française. Chaque traduction déclare la référence validée. Un nouveau texte français impose une nouvelle validation et la mise à jour des trois traductions. Le studio de test ne publie que sur action personnelle après ces contrôles. Le remplacement de la couverture ne modifie pas le texte de référence. Le studio est limité au texte simple, ne pas y importer un chapitre riche en l’aplatissant. Voir cloudflare-migration-status.md pour les limites de production et le rapprochement des interactions.
+
 ## Limite de production depuis la bascule du 29 décembre 2026
 
 Le [registre de continuité](cloudflare-continuity.md) identifie les quatre Workers gelés. Les liaisons SITE, VAULT et ARCHIVE du Worker principal suivent les versions actives. Toute expérimentation doit rester sur des chemins de stockage séparés de la projection et des médias actifs. Ne pas utiliser le bouton de blocage historique comme outil de test. L'ancien site Vercel est suspendu.

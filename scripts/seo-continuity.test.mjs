@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import worker from "./seo-continuity.mjs";
+import {release,routes} from "./seo-approved.mjs";
+const env={DOMAIN_APPROVED:"yes",SEO_RELEASE:release,VAULT:{fetch:()=>Response.json({ready:true})},SITE:{fetch:async url=>url.endsWith("/release.json")?Response.json({commit:release}):new Response("fixture",{headers:{"Content-Type":"text/html"}})}};
+const get=(p,method="GET",host="patrickroziel.com")=>worker.fetch(new Request("https://"+host+p,{method}),env);
+assert.equal(new Set(routes).size,257);
+for(const p of routes)assert.equal((await get(p)).headers.has("x-robots-tag"),false);
+for(const p of ["/studio","/guard","/preview","/api/editorial","/release.json","/fr/notes?lang=es","/lights/id","/other"])assert.match((await get(p)).headers.get("x-robots-tag"),/noindex/);
+assert.match((await get("/","GET","www.patrickroziel.com")).headers.get("x-robots-tag"),/noindex/);
+assert.equal((await get("/","POST")).status,405);
+assert.equal(((await(await get("/sitemap.xml")).text()).match(/<loc>/g)||[]).length,257);
+assert.match(await(await get("/robots.txt")).text(),/Sitemap:/);
+env.VAULT.fetch=()=>Response.json({ready:false});
+for(const p of ["/","/robots.txt","/sitemap.xml"])assert.equal((await get(p)).status,503);
+delete env.SEO_RELEASE;
+assert.match(await(await get("/robots.txt")).text(),/Disallow/);
+console.log("257 routes, vault, exclusions, opt-in OK");
