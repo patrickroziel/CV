@@ -1,3 +1,11 @@
+## 30 décembre 2026 • Reprise après cc08805
+
+Les catalogues CF 10 et V2 CF 29 sont actualisés. Le constat antérieur des quatre outils est dépassé. Test personnel V2 sur R2 isolé, brouillon ece38acb-e24f-416b-a828-76e7cd348f8f en révision 4. Création riche, couverture, correction et restauration vérifiées avec note et couverture conservées. Aucune publication. Attendre la validation personnelle du français dans le studio avant les traductions EN, PL et ES du test.
+
+Cloudflare a accepté la version owner f968ec2a-7ec7-4895-a446-e7809c7bae3c sans activation. Version active vérifiée e3bbaac3-4a2a-4037-9655-79fbe8ffb5f1 à 100 %. Passerelle du domaine uniquement dans Git. Test local réussi avec stockage et liaison simulés, voir modular-architecture.md. Aucun changement de continuité.
+
+Suite prioritaire : vérifier le parcours quadrilingue personnel, brancher la passerelle sur une copie isolée avec données de test, intégrer les fragments dans les composants existants et fusionner les index avec les URL canoniques, contrôler les corrections de sources historiques et la révocation individuelle avant tout trafic réel. Garder les anciens connecteurs jusqu'à parité et validation. Ne pas activer le domaine sur cette seule version.
+
 ## Point de reprise • V2 après e8ee362
 
 [Mode d'emploi et limites](editorial-v2-cloudflare.md). Catalogue V2 testé sur OAuth local, 29 commandes avec droits de brouillon, 12 avec lecture seule, 10 sur le premier endpoint. Les quatre outils actuellement exposés par ChatGPT ne permettent pas d’invoquer directement les nouvelles commandes. La connexion personnelle V2 fonctionne pour la lecture. Actualiser le catalogue V2 et valider les nouveaux contrats avant tout retrait de connecteur.

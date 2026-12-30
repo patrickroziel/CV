@@ -1,0 +1,39 @@
+// Service binding only. A preview publication alone never grants domain access.
+const langs=["fr","en","pl","es"];
+const headers={"cache-control":"private, no-store","x-robots-tag":"noindex","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; sandbox"};
+const deny=(status=404)=>new Response(null,{status,headers});
+export async function delivery(req,env,store){
+ const u=new URL(req.url);
+ if(u.origin!=="https://publication.internal"||req.method!=="GET"||u.search||!env.DOMAIN_PUBLICATIONS)return deny();
+ const match=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/(index|[a-f0-9-]{36})(?:\/(\d+)\/(page|cover))?$/);
+ if(!match)return deny();
+ const [,lang,id,rev,kind]=match;
+ const approved=new Set(env.DOMAIN_PUBLICATIONS.split(","));
+ const snap=await store.read("studio-active");
+ if(!snap)return deny();
+ const entries=[];
+ for(const [key,d] of Object.entries(snap.value.docs)){
+   const live=d.published;
+   if(!approved.has(key)||d.source||!live?.visible||!live.rich||!["scope","notes","lights"].includes(live.section))continue;
+   if(!langs.every(l=>live.versions[l]?.ref&&live.pages[l]?.rich&&live.pages[l].source===live.versions[l].ref))continue;
+   if(live.cover&&d.revoked?.includes(live.cover))return deny(503);
+   const v=live.versions[lang],root="/api/publications/"+lang+"/"+key+"/"+live.revision;
+   const row={id:key,lang,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
+   entries.push(row);
+ }
+ const stable=async()=>snap.etag===(await store.read("studio-active"))?.etag;
+ if(id==="index"&&!kind){
+   if(!await stable())return deny(503);
+   return Response.json({entries,lights:entries.filter(e=>e.section==="lights"||e.media.length||e.cover||e.video)},{headers});
+ }
+ const row=entries.find(x=>x.id===id);
+ if(!row||String(row.revision)!==rev||!kind)return deny();
+ const live=snap.value.docs[id].published;
+ const key=kind==="page"?live.pages[lang].ref:live.cover;
+ if(!key)return deny();
+ const value=(await store.read(key))?.value;
+ if(!value||!await stable())return deny(503);
+ if(kind==="page")return Response.json({...row,html:value.html,author:value.author},{headers});
+ if(!["image/jpeg","image/png"].includes(value.mime))return deny();
+ return new Response(Uint8Array.from(atob(value.data),c=>c.charCodeAt(0)),{headers:{...headers,"content-type":value.mime}});
+}

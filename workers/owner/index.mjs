@@ -1,3 +1,4 @@
+import {delivery} from "./delivery.mjs";
 import {v2Tools} from "./v2.mjs";
 import {library} from "./library.mjs";
 import {guard} from "./guard.mjs";
@@ -26,7 +27,8 @@ async function handle(req,env){
  const get=req.method==="GET",post=req.method==="POST";
  if(url.origin===base&&get&&["/setup","/setup/","/login/","/index.html"].includes(path))return go("/");
  if(url.origin===base&&req.method==="HEAD"&&path==="/")return new Response(null,{headers:{...head,"content-type":"text/html; charset=utf-8"}});
- if(url.origin!==base||(!get&&!post))return json({},404);
+ const internal=url.origin==="https://publication.internal";
+ if((url.origin!==base&&!internal)||(!get&&!post))return json({},404);
  const origin=req.headers.get("origin");
  // Only the public entry page can be opened from an opaque navigation.
  const entry=get&&path==="/"&&(!req.headers.has("sec-fetch-mode")||req.headers.get("sec-fetch-mode")==="navigate");
@@ -44,13 +46,14 @@ async function handle(req,env){
    if(!saved)throw new EditorialError("conflict","Recommencer",409);
  }};
  const read=name=>req.headers.get("cookie")?.split(/;\s*/).find(x=>x.startsWith("__Host-"+name+"="))?.split("=")[1]||"";
+ if(internal)return delivery(req,env,{read:k=>{if(!/^studio-(?:active|(?:page|cover)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error();return store.read(k)}});
  const setup=new GitHubOwnerSetup(store,base,(url,opts)=>fetch(url,{...opts,redirect:"manual",cache:undefined}));
  const oauth=new EditorialOAuth(store);
  const need=()=>json({error:"access_denied"},403);
  const sessionKey="session-"+sha256(read("owner"));
  const admin=async()=>{if(!read("owner"))return false;const s=await store.read(sessionKey);return s?.value.id===307225840&&s.value.expires>Date.now()};
  if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.GUARD_TEST});
- const studioKey=k=>{if(typeof k!=="string"||!/^studio-[a-zA-Z0-9_-]+$/.test(k))throw Error("scope");return k};
+ const studioKey=k=>{if(typeof k!=="string"||!/^studio-(?:active|(?:page|cover)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error("scope");return k};
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
  const studio=workspace({source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);

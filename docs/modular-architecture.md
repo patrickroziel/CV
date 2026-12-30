@@ -1,3 +1,11 @@
+## Passerelle de lecture V2 • 30 décembre 2026
+
+Le point d'entrée candidat scripts/domain-publications.mjs conserve seo-continuity pour les autres routes. Il exige le domaine approuvé, PUBLICATIONS_ENABLED=yes, la liaison PUBLISHER vers owner et le coffre prêt. Aucun cookie transmis. Owner exige une liste explicite DOMAIN_PUBLICATIONS d'UUID séparés par des virgules. Laisser ces options absentes en production. Le nom interne seul ne constitue pas un contrôle d'identité.
+
+GET /api/publications/{lang}/index et /api/publications/{lang}/{uuid}/{revision}/page ou /cover. Projections des nouvelles publications riches uniquement. La transaction studio-active reste l'unique point de publication. Les pages sont préparées à la publication, les listes et références Lights dérivées à la lecture. Vérifier les quatre références et relire l'ETag avant réponse. En cas de retrait ou changement de révision, relire l'index. Ne jamais réutiliser une couverture en cache. Les corrections des sources historiques restent exclues jusqu'au raccordement de leur garde individuelle.
+
+Exécuter node workers/owner/delivery.test.mjs pour la régression locale du contrat. Vérifie le refus par défaut, le brouillon, les quatre fragments, Lights, la révocation, le retrait et le refus si le coffre est indisponible. Ce test ne couvre ni le navigateur ni la liaison distante. Retour arrière avant activation par maintien des versions actives, sans toucher à R2.
+
 ## Nouvelle chaîne Editorial V2 • 30 décembre 2026
 
 Voir [les contrats et la procédure](editorial-v2-cloudflare.md). Les outils d’écriture préparent et enregistrent des brouillons privés sur le Worker Cloudflare. La publication explicite dans le studio met à jour la préproduction. Les données historiques restent en lecture seule. La configuration de l'émetteur OAuth est verrouillée sur le domaine du Worker. Aucune variable Vercel requise par le code de workers/owner. Aucune dépendance aux archives pour les nouvelles éditions. Les procédures antérieures décrivent les états successifs du projet.
