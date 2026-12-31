@@ -142,7 +142,7 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
          const summary=e.body.replace(/<[^>]*>|\[\[(?:NOTE|MEDIA):[^\]]+\]\]/g," ").replace(/\s+/g," ").trim().slice(0,420);
          const visuals=(e.inlineMedia||[]).filter(m=>["image","video"].includes(m.type)&&
            /^https:\/\/media\.patrickroziel\.com\/patrick-roziel\//.test(m.url)).map(m=>({id:m.id,url:m.url,kind:m.type,caption:m.caption||""}));
-         versions[language]={...v,visuals,author:e.author||"",summary,subtitle:e.subtitle||"",category:french.category||"",collection:french.collection||"",coverVideoUrl:e.coverVideoUrl||"",poster:e.coverVideoPoster||""};
+         versions[language]={...v,visuals,author:e.author||"",summary,subtitle:e.subtitle||"",rubricId:french.rubricId,workId:french.workId,category:french.category||"",collection:french.collection||"",coverVideoUrl:e.coverVideoUrl||"",poster:e.coverVideoPoster||""};
        }
        doc.versions=versions;
      }

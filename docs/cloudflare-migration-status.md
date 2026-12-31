@@ -1,3 +1,9 @@
+## 31 décembre • Convergence V2, catalogue Scope
+
+Worker privé patrickroziel-owner 2c3a1c73-270c-44e5-a25b-1592624544f9 déployé, précédent 88366dd0-b025-41c6-b74e-e89acd137f15. Paramètres et liaisons conservés, secret conservé sans export. Aucun UUID autorisé pour le domaine. Après mise à jour, accès anonyme studio 303, index public du Worker privé 404. La liste personnelle demande un renouvellement OAuth ChatGPT. Demande envoyée. Après reconnexion actualiser les outils si nécessaire et vérifier editorial_scope_catalog. Ne retirer aucun ancien connecteur.
+
+Le serveur propose les 30 noms réunis des outils, dont les 10 CF et editorial_scope_catalog. Version lecture seule 13. Ce décompte ne prouve pas l’équivalence fonctionnelle de tous les anciens outils, notamment les imports vidéo. Classement Scope dans changes.rubricId, workId, collection. Référence FR appliquée aux autres langues, contrôle des incompatibilités. Catalogue par défaut vérifié contre src/lib/scope.ts, pas de catalogue personnalisé dans la projection commune. Le flux transmet ces champs aux cartes. Régressions scope.test, studio.test, delivery.test et check-v2-stream réussies. Les 3 composants de flux nécessitent encore une compilation sur une copie de SITE et une validation visuelle. Aucune activation publique ni publication historique.
+
 ## 31 décembre • Défilement mobile et lecture V2 isolée
 
 Safari-lab 4a72cbe4-581c-4e88-a92d-15eaad608a3f, retour bbfd881f-b9f6-4211-84cc-ad797d71d8cc. Aucun déploiement sur le domaine. En cas de refus de play(), deux couvertures visibles pouvaient se relancer à chaque libération de place. Le refus suspend les reprises automatiques jusqu'au clic ou à une nouvelle entrée dans le champ. Correctif React et adaptation strictement bornée par SHA-256 pour le seul bundle figé. Réponse distante x-cover-recovery 1 identique aux octets testés. Ne pas modifier les caches à longue durée en place sans prévoir leur renouvellement.

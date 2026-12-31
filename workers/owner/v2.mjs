@@ -11,7 +11,22 @@ const id={type:"string",format:"uuid"},revision={type:"integer",minimum:0},lang=
 const obj=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
 const note=obj({id:string(120),body:string(8000),sourceUrl:string(2048)},["id","body"]);
 const media=obj({id:string(120),type:{enum:["image","video","youtube","x","text","link"],type:"string"},url:string(2048),posterUrl:string(2048),caption:string(1000),body:string(8000)},["id","type"]);
+// Source of the default catalog: src/lib/scope.ts. Checked by scope.test.mjs.
+const rubrics=["experiences","power-influence","films","series","music-videos"];
+const scopeCatalog={
+  works: [{id:"servant",rubricId:"series",title:{fr:"Servant",en:"Servant"}}],
+  collections: [
+    {id:"france-desillusion",rubricId:"experiences",title:{fr:"La France, pays de la désillusion !",en:"France: The Land of Disillusionment!"}},
+    {id:"discours-influence",rubricId:"power-influence",title:{fr:"Discours & influence : la fabrique de l'opinion",en:"Discourse & influence: how opinions are shaped"}},
+    {
+      id:"servant",rubricId:"series",workId:"servant",
+      title:{fr:"Servant — Anatomie d’une famille",en:"Servant — Anatomy of a Family"},
+      subtitle:{fr:"Entre foi, culpabilité, contrôle et désillusion.",en:"Between faith, guilt, control and disillusionment."},
+    },
+  ],
+};
 const article=obj({
+ rubricId:{type:"string",enum:rubrics},workId:string(160),
  coverVideoUrl:string(2048),coverVideoPoster:string(2048),
  title:string(200),subtitle:string(500),body:string(150000),
  category:string(100),collection:string(160),author:string(120),slug:string(160),
@@ -24,6 +39,7 @@ const define=(name,description,props,required,write=false)=>({
 const section={type:"string",enum:["notes","scope","lights"]};
 const assetId=string(43),mediaId=string(120);
 export const v2Tools=[
+ define("editorial_scope_catalog","Catalogue Scope du site. Pour editorial_prepare utiliser changes.rubricId et, si nécessaire, changes.workId et changes.collection (identifiant). Classement sur la version française.",{},[]),
  define("editorial_prepare_upload","Réserver le dépôt privé d’une couverture PNG ou JPEG sans métadonnées. 1,5 Mo maximum.",{id,revision,size:{type:"integer",minimum:1},contentType:{type:"string",enum:["image/jpeg","image/png"]},sha256:string(64)},["id","revision","size","contentType","sha256"],true),
  define("editorial_import_file","Enregistrer un bloc base64 privé de 300 000 octets, sauf le dernier. Numérotation à partir de zéro.",{assetId,part:revision,data:string(400000)},["assetId","part","data"],true),
  define("editorial_complete_upload","Contrôler le contenu assemblé et enregistrer uniquement la couverture du brouillon.",{assetId},["assetId"],true),
@@ -113,6 +129,7 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
    requireValue(tool,"unknown_tool");
    if(!scopes.includes("editorial:read")||(!tool.annotations.readOnlyHint&&!scopes.includes("sandbox:draft")))fail("insufficient_scope",403);
    validate(args,tool.inputSchema);
+   if(name==="editorial_scope_catalog")return structuredClone({rubrics,...scopeCatalog});
    if(name==="editorial_commit"){
      requireValue(/^[\w-]{43}$/.test(args.proposalId));
      const p=(await store.read("studio-intent-"+args.proposalId))?.value;
@@ -248,7 +265,23 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
        requireValue(next.title?.trim()&&next.body?.trim());
      }else{
        if(!next.slug&&next.title)next.slug=slugify(next.title)||"publication";
-       validateEdition(next,locale!=="fr"?await entry(d.versions.fr):null);
+       if(next.rubricId||next.workId)requireValue(section==="scope","scope_only");
+       if(section==="scope"&&locale==="fr"&&(next.rubricId||next.workId||next.collection)){
+         const series=scopeCatalog.collections.find(x=>x.id===next.collection);
+         const work=scopeCatalog.works.find(x=>x.id===next.workId);
+         requireValue(!next.collection||series,"unknown_collection");
+         requireValue(!next.workId||work,"unknown_work");
+         const rubric=next.rubricId||series?.rubricId||work?.rubricId;
+         requireValue((!series||series.rubricId===rubric)&&(!work||work.rubricId===rubric),"scope_conflict");
+         next.rubricId=rubric;
+         if(series?.workId)next.workId=series.workId;
+       }
+       const french=locale!=="fr"?await entry(d.versions.fr):null;
+       if(french&&section==="scope")for(const k of ["rubricId","workId","collection"]){
+         if(Object.hasOwn(args.changes,k))requireValue(next[k]===french[k],"scope_conflict");
+         if(french[k])next[k]=french[k];else delete next[k];
+       }
+       validateEdition(next,french);
        rich={section,edition:next};
      }
      input={action:"save",id:args.id,revision:args.revision,lang:locale,title:next.title,body:next.body};

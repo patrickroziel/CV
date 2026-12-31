@@ -29,7 +29,7 @@ export async function delivery(req,env,store){
    }
    const row={id:key,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
    entries.push({...row,visuals:v.visuals,byline:v.author,publishedAt:live.publishedAt,subtitle:v.subtitle,summary:v.summary,
-     category:v.category,collection:v.collection,coverVideoUrl:v.coverVideoUrl,poster:v.poster});
+     rubricId:v.rubricId,workId:v.workId,category:v.category,collection:v.collection,coverVideoUrl:v.coverVideoUrl,poster:v.poster});
  }
  entries.sort((a,b)=>(b.publishedAt||"").localeCompare(a.publishedAt||"")||a.id.localeCompare(b.id));
  const stable=async()=>snap.etag===(await store.read("studio-active"))?.etag;

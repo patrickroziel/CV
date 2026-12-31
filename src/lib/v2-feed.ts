@@ -2,7 +2,7 @@ import type { SocialPost } from "./types";
 import { coercePostCategory } from "./post-taxonomy";
 
 type Row = {id:string;lang:string;section:"notes"|"scope";path:string;title:string;subtitle?:string;
-  summary?:string;category?:string;collection?:string;publishedAt:string;cover?:string;coverVideoUrl?:string;poster?:string;revision:number};
+  rubricId?:SocialPost["rubricId"];workId?:string;summary?:string;category?:string;collection?:string;publishedAt:string;cover?:string;coverVideoUrl?:string;poster?:string;revision:number};
 export type Part = {generation:string;items:Row[];lang:string;section:string;next:number|null};
 export type Stream = {generation:string;posts:SocialPost[];links:Record<string,string>;next:number|null};
 export const initialStream = ():Stream=>({generation:"",posts:[],links:{},next:0});
@@ -23,7 +23,7 @@ export function appendPart(state:Stream,part:Part,section:"notes"|"scope",lang:s
     if(row.cover&&row.cover!=="/api/publications/"+lang+"/"+row.id+"/"+row.revision+"/cover")continue;
     links[key]=row.path;
     posts.push({id:row.id,universe,title:row.title,subtitle:row.subtitle,articleSubtitle:row.subtitle,
-      date:row.publishedAt.slice(0,10),category:coercePostCategory({universe,category:row.category}),
+      date:row.publishedAt.slice(0,10),category:coercePostCategory({universe,category:row.category,rubricId:row.rubricId}),rubricId:row.rubricId,workId:row.workId,
       collectionId:row.collection||null,visible:true,order:-100000+posts.length,tags:[],
       description:(row.summary||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"),
       fileKind:null,fileName:null,fileUrl:null,youtubeUrl:null,bookCoverUrl:row.cover||row.poster||null,
