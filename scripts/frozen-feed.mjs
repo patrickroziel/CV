@@ -1,0 +1,84 @@
+// Existing staging host only. Replaced by usePublicationStream on a fresh build.
+// Hooks run after hydration. The original seed and DOM stay intact on feed failure.
+function useFeed(React,seed,section){
+ const [rows,set]=React.useState(null);
+ React.useEffect(()=>{
+   const lang=document.documentElement.lang.split("-")[0];
+   if(!["fr","en","es","pl"].includes(lang))return;
+   const ctrl=new AbortController();
+   const load=async()=>{
+     const links=new Map(),posts=[],ids=new Set(seed.map(p=>p.id));
+     let generation;
+     for(let i=0;i<7;i++){
+       const r=await fetch("/api/publications/"+lang+"/feed/"+section+"/"+i,{signal:ctrl.signal,credentials:"omit",redirect:"error",cache:"no-store"});
+       if(!r.ok)return;
+       const part=await r.json();
+       if(part.lang!==lang||part.section!==section||!part.generation||part.items.length>24||
+          (i&&generation!==part.generation))return;
+       generation=part.generation;
+       for(const row of part.items){
+         const {id,path,revision,cover}=row;
+         if(ids.has(id)||!/^[a-f0-9-]{36}$/.test(id)||row.lang!==lang||row.section!==section||
+            !/^v2-test-(fr|en|pl|es)-[0-9]+$/.test(row.slug)||
+            path!==(lang==="en"?"":"/"+lang)+"/"+section+"/"+row.slug||
+            (cover&&cover!=="/api/publications/"+lang+"/"+id+"/"+revision+"/cover"))return;
+         const universe=section==="notes"?"notes":"air";
+         ids.add(id);
+         links.set("/"+universe+"/"+id,path);
+         posts.push({id,universe,title:row.title,subtitle:row.subtitle,articleSubtitle:row.subtitle,
+           date:row.publishedAt.slice(0,10),category:row.category||(universe==="air"?"Parcours":"Essais"),
+           rubricId:row.rubricId,workId:row.workId,collectionId:row.collection||null,visible:true,
+           order:-100000+posts.length,tags:[],fileKind:null,fileName:null,fileUrl:null,youtubeUrl:null,
+           bookCoverUrl:cover||null,description:(row.summary||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")});
+       }
+       if(part.next===null){
+         if(!ctrl.signal.aborted){
+           globalThis.__prPublicationLinks=links;
+           set(posts);
+         }
+         return;
+       }
+       if(part.next!==i+1||part.items.length!==24)return;
+     }
+   };
+   load().catch(()=>{});
+   return ()=>ctrl.abort();
+ },[section]);
+ return React.useMemo(()=>rows?[...rows,...seed]:seed,[rows,seed]);
+}
+const replacements={
+ "08dxy3yzl5h7z.js":["9469e779c3e213a4252dee10f18b5630f5ac94fb360ae47eab7f18e5ff81e577",
+ 'let r=c(),o=u();return(0,t.jsx)(n.default,{...a,href:',
+ 'let r=c(),o=u();if(typeof e==="string"){const k=e.split(/[?#]/)[0],p=globalThis.__prPublicationLinks?.get(k);if(p)return(0,t.jsx)(n.default,{...a,href:p+e.slice(k.length),prefetch:false})}return(0,t.jsx)(n.default,{...a,href:'],
+ "2ee3wfbv6hbkp.js":["7c8086567ca156b824e7617f44486d6d5cce6dcbf46ff3d652d29662b94e044e",
+ 'seedPosts:e=[],initialCategory:d="Livre"}){','o','notes'],
+ "20sqvw5km9uvd.js":["59a9a6938b6d51ccadcd45e87ad4d92bb186a8a9d5f1b7840fffa6b78f438bf3",
+ 'seedPosts:e=[],navigationEntries:s=[],view:l}){','r','scope']
+};
+const root="/_next/static/chunks/";
+export function selected(path){
+ return path.startsWith(root)&&Object.hasOwn(replacements,path.slice(root.length));
+}
+export async function adapt(path,response){
+ const [pin,from,to,section]=replacements[path.slice(root.length)];
+ const raw=await response.arrayBuffer();
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
+ const js=new TextDecoder().decode(raw);
+ if(pin!==digest||js.split(from).length!==2)return new Response(null,{status:409});
+ const injected=section?from+"e=("+useFeed.toString()+")("+to+",e,"+JSON.stringify(section)+");":to;
+ // Turbopack resolves the module under the path declared in the frozen RSC.
+ // Only the HTTP fetch is versioned. Register the original pinned chunk name.
+ const key='"object"==typeof document?document.currentScript:void 0';
+ if(js.split(key).length!==2)return new Response(null,{status:409});
+ const registered=js.replace(key,'({getAttribute:k=>k==="src"?'+JSON.stringify(path)+':null})');
+ return new Response(registered.replace(from,()=>injected),{headers:{"content-type":"application/javascript","cache-control":"private,no-store","x-robots-tag":"noindex","x-content-type-options":"nosniff","x-staged-feed":"1"}});
+}
+export function attach(r){
+ const out=new HTMLRewriter().on("script[src]",{element(el){
+   const path=el.getAttribute("src");
+   if(selected(path))el.setAttribute("src",path+"?v2=1");
+ }}).transform(r);
+ for(const k of ["etag","last-modified","content-length"])out.headers.delete(k);
+ out.headers.set("x-staged-feed","1");
+ return out;
+}
