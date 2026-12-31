@@ -1,3 +1,7 @@
+## 1er janvier 2027 • Paramètres de partage
+
+Révision 9 confirmée par le propriétaire. Worker continuity d0c4a03a-103c-42e8-8fd1-d4e4a775c8f3, précédent e684b58d-35ed-4544-9868-bd280c4dabd5. Les URL de documents publics Notes, Scope et Lights sont résolues par leur chemin sans paramètres. Les contrôles des API et du coffre restent en place. Test scripts/publication-query.test.mjs. Domaine réel, 16 réponses HTTP 200 avec canonique correcte pour les quatre éditions de « Qui est le robot maintenant ? » avec et sans utm_source, card ou lang. Studio, index API paramétré et accès à la révision 8 avec preview renvoient 404. Aucune écriture éditoriale.
+
 ## 1er janvier 2027 • JPEG du studio
 
 Worker owner 1aa79f8a-be84-4c95-a1c9-88f29cad053f. Retour possible à 39815142-bc75-4b7d-9ea3-96bd83eb654b. Le rejet invalid_card (Ray a72ce5faed300b5b-CDG) précède l’écriture. Sans octets rejetés ni motif détaillé, aucune attribution certaine à un marqueur Apple. Chromium et WPE WebKit locaux produisent APP0, APP2 ICC 470 octets et SOF0. Le validateur distingue désormais les erreurs, traite les octets de remplissage et les profils ICC segmentés, retire les métadonnées annexes, contrôle les dimensions et la fin du flux. En cas de HTTP 400 jpeg_* uniquement, le client décode l’aperçu en sRGB et encode une fois un JPEG standard avec le code navigateur de jpeg-js 0.4.4. Transport alternatif base64, mêmes contrôles et même validation. Aucune répétition de la confirmation finale.

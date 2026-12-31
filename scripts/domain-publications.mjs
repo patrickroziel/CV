@@ -22,7 +22,13 @@ export default {async fetch(req,env){
  const historical=env.OWNER_RELEASES==="yes"&&originalPaths.has(u.pathname);
  const override=pinned(env)&&Object.values(chapterPaths).includes(u.pathname);
  const document=env.PUBLICATIONS_ENABLED==="yes"&&configured&&(override||historical||!reserved.has(u.pathname))&&
-   u.origin==="https://patrickroziel.com"&&!u.search&&u.pathname.match(/^\/(?:(fr|pl|es)\/)?(notes|scope|lights)\/([a-z0-9-]{1,160})$/);
+   u.origin==="https://patrickroziel.com"&&u.pathname.match(/^\/(?:(fr|pl|es)\/)?(notes|scope|lights)\/([a-z0-9-]{1,160})$/);
+ // Query strings never select an edition, revision or backend on public articles.
+ // Keep the original request for frozen navigation and speculative RSC requests.
+ if(document&&u.search){
+   if(req.headers.get("rsc")==="1"&&req.headers.get("next-router-prefetch")==="1"&&u.searchParams.has("_rsc")&&req.headers.get("sec-fetch-mode")!=="navigate")return continuity.fetch(req,env);
+   u.search="";
+ }
  const sitemap=u.pathname==="/sitemap.xml"&&env.PUBLICATIONS_ENABLED==="yes"&&configured&&u.origin==="https://patrickroziel.com"&&!u.search&&req.method==="GET";
  if(!sitemap&&!document&&!u.pathname.startsWith("/api/publications/"))return continuity.fetch(req,env);
  if(u.origin!=="https://patrickroziel.com"||env.DOMAIN_APPROVED!=="yes"||env.PUBLICATIONS_ENABLED!=="yes"||!env.PUBLISHER||u.search)return stop(404);
