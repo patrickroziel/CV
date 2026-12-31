@@ -1,8 +1,8 @@
 import {Buffer} from "node:buffer";
 import {EditorialError} from "./config.mjs";
-const sri="sha256-xttQqXFkYZI+GpyiWdd09a9TdXoUCMpSP7ZV/d+jtR4=";
+const sri="sha256-mV+XO8CSfKLIF2vEtLpVomjDY8VdG8r6gXoihWiQ/FA=";
 export async function script(bucket){
- const file=await bucket.get("patrick-roziel/share/20261231/studio-c6db50a97164.gz.b64");
+ const file=await bucket.get("patrick-roziel/share/20261231/studio-995f973bc092.gz.b64");
  if(!file)return new Response(null,{status:503});
  return new Response(Buffer.from(await file.text(),"base64"),{encodeBody:"manual",headers:{
    "Content-Encoding":"gzip","Content-Type":"application/javascript","Cache-Control":"private, no-store",

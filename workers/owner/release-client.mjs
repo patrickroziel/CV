@@ -1,15 +1,17 @@
-// Capture the renderer's FormData before it adds the four JPEGs.
+// Only the renderer owns the final FormData containing the generated JPEGs.
 export function client(){
- const form=document.querySelector("#cards"),status=document.querySelector("#status");
- let data;
- form.addEventListener("formdata",event=>{data=event.formData},{once:true});
+ const status=document.querySelector("#status");
  const tell=t=>status.textContent=t;
- form.addEventListener("submit",async e=>{
-   e.preventDefault();e.stopImmediatePropagation();
-   form.querySelector("button").disabled=true;
+ let started=false;
+ window.sendStudioRelease=async data=>{
+   if(started)return;
+   started=true;
    let step="préparation";
    try{
-     if(!data)throw Error("formulaire indisponible");
+     for(const lang of ["fr","en","pl","es"]){
+       const file=data.get("card_"+lang);
+       if(!(file instanceof Blob)||!file.size||file.type!=="image/jpeg")throw Error("JPEG absent · "+lang);
+     }
      const send=async body=>{
        const r=await fetch(location.href,{method:"POST",body,credentials:"same-origin",redirect:"error",headers:{accept:"application/json","x-release":"2"}});
        const result=await r.json().catch(()=>({}));
@@ -21,7 +23,6 @@ export function client(){
      for(const lang of ["fr","en","pl","es"]){
        step="carte "+lang;tell("Enregistrement de la "+step+"…");
        const file=data.get("card_"+lang);
-       if(!file?.size)throw Error("image absente");
        const part=new FormData();
        for(const [k,v] of make("stageCard"))part.set(k,v);
        part.set("locale",lang);part.set("image",file,lang+".jpg");
@@ -36,6 +37,6 @@ export function client(){
        const a=document.createElement("a");a.href="https://patrickroziel.com"+path;a.textContent=" "+lang.toUpperCase()+" ";status.append(a);
      }
    }catch(err){tell("Étape "+step+" · "+err.message+" · Vérifiez la révision dans Editorial V2 avant tout nouvel envoi.")}
- },true);
+ };
 }
 export const code="("+client.toString()+")();";

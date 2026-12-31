@@ -43,6 +43,10 @@ async function prepare(){
  }
  form.addEventListener("submit",async e=>{
    e.preventDefault();submit.disabled=true;
+   if(body.get("action")==="release"){
+     if(typeof window.sendStudioRelease!=="function")throw Error("release-client");
+     return window.sendStudioRelease(body);
+   }
    try{
      const r=await fetch(location.href,{method:"POST",body,credentials:"same-origin"});
      if(!r.ok||!r.redirected||new URL(r.url).pathname!=="/studio")throw Error();
