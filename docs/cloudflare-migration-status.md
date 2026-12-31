@@ -1,3 +1,13 @@
+## 31 décembre 2026 • Publication personnelle des nouveaux articles
+
+Cloudflare actif à 100 % sur patrickroziel-owner 8624e252-d61e-4a5d-8edc-fd3d002c9f5d et patrickroziel-continuity 5f6793ef-3025-41e8-9174-6aa626529c08. Aucun contenu publié pendant l’opération. Aucun DNS changé. Les corrections historiques du chapitre 2 restent privées et distinctes.
+
+Editorial V2 CF test prépare le français. Après validation personnelle, préparer EN, PL et ES liées à cette version. Demander editorial_verify et suivre reviewDomainCards, jamais reviewTestCards. Vérifier la révision, les aperçus et les quatre cartes puis confirmer explicitement dans le studio connecté. Le connecteur ne possède pas ce droit. Vérifier ensuite production, publishedRevision et les quatre URL. Un brouillon ultérieur conserve la version publique. Retirer depuis le studio pour interrompre la diffusion.
+
+Déploiement en modules plats, imports ../../scripts/ remappés vers ./ pour le studio avec seo-approved et reserved-pages. OWNER_RELEASES=yes sur les deux Workers, STUDIO_CARDS=1 sur le studio, PUBLISHER lié au studio, PUBLICATIONS_ENABLED=yes sur le domaine avec entrée editorial-domain.mjs. Conserver les modules du secours actif et ses liaisons. En cas d'incident réaffecter 100 % du trafic continuity à 64e00dab-f3f4-4442-afdb-301434080902 puis owner à b6f0304e-8848-42eb-99bb-e0fd57ce2478 sans toucher à R2. Suspendre les éditions pendant ce retour.
+
+Test local release.test.mjs avec CARD_TEST_DIR contenant card0.jpg à card3.jpg 1200 × 630. Essai invisible, refus hors parcours personnel, publication, lecture des quatre pages, couvertures et cartes, refus de rétrogradation et retrait. Domaine après activation, quatre flux Notes HTTP 200 vides, /fr/notes et module versionné HTTP 200. La première publication réelle devra encore confirmer la diffusion effective du contenu, les fils, Lights, la recherche et le sitemap. Aucun article artificiel sur le domaine.
+
 ## 31 décembre • Priorité édition, chapitre 2
 
 Studio privé b6f0304e-8848-42eb-99bb-e0fd57ce2478, retour c8cb5d54. Version non déployée du Worker continuity fa988170-c66f-4b47-9c5e-7f2e0147e278 avec PUBLISHER lié à patrickroziel-owner, PUBLICATIONS_ENABLED=no. Continuity 64e00dab conserve 100 % du trafic. Aucun changement de route, DNS, production ou de contenu.

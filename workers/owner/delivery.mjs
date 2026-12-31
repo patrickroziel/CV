@@ -4,11 +4,11 @@ const headers={"cache-control":"private, no-store","x-robots-tag":"noindex","x-c
 const deny=(status=404)=>new Response(null,{status,headers});
 export async function delivery(req,env,store){
  const u=new URL(req.url);
- if(u.origin!=="https://publication.internal"||req.method!=="GET"||u.search||!env.DOMAIN_PUBLICATIONS)return deny();
+ if(u.origin!=="https://publication.internal"||req.method!=="GET"||u.search||(!env.DOMAIN_PUBLICATIONS&&env.OWNER_RELEASES!=="yes"))return deny();
  const match=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/(index|[a-f0-9-]{36})(?:\/(\d+)\/(page|cover|card))?$/);
  if(!match)return deny();
  const [,lang,id,rev,kind]=match;
- const approved=new Set(env.DOMAIN_PUBLICATIONS.split(","));
+ const approved=new Set((env.DOMAIN_PUBLICATIONS||"").split(","));
  const snap=await store.read("studio-active");
  if(!snap)return deny();
  const entries=[],paths=new Set();
@@ -16,7 +16,8 @@ export async function delivery(req,env,store){
   (key==="876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c"&&d.candidate&&String(d.candidate.revision)===env.CHAPTER_REVISION?d.candidate:null):d.published;
  for(const [key,d] of Object.entries(snap.value.docs)){
    const live=pick(key,d);
-   if(!approved.has(key)||!live?.visible||!live.rich||!["scope","notes","lights"].includes(live.section))continue;
+   const ownerReleased=env.OWNER_RELEASES==="yes"&&!d.source&&live?.domain===true;
+   if((!ownerReleased&&!approved.has(key))||!live?.visible||!live.rich||!["scope","notes","lights"].includes(live.section))continue;
    if(!langs.every(l=>live.versions[l]?.ref&&live.pages[l]?.rich&&live.pages[l].source===live.versions[l].ref))continue;
    if(live.cover&&d.revoked?.includes(live.cover))return deny(503);
    const v=live.versions[lang],root="/api/publications/"+lang+"/"+key+"/"+live.revision;
@@ -29,7 +30,7 @@ export async function delivery(req,env,store){
      paths.add(path);
      alternates[l]=path;
    }
-   const row={id:key,historical:!!d.source,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",card:live.cards?.[lang]?root+"/card":null,cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
+   const row={ownerReleased,id:key,historical:!!d.source,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",card:live.cards?.[lang]?root+"/card":null,cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
    entries.push({...row,visuals:v.visuals,byline:v.author,publishedAt:live.publishedAt,subtitle:v.subtitle,summary:v.summary,
      rubricId:v.rubricId,workId:v.workId,category:v.category,collection:v.collection,coverVideoUrl:v.coverVideoUrl,poster:v.poster});
  }

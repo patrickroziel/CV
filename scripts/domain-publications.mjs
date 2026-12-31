@@ -8,13 +8,13 @@ import {reserved,safe,batch,searchIndex,extendSitemap} from "./publication-catal
 function approvedRows(env,rows){
  const allowed=new Set((env.PUBLICATION_HTML_READY||"").split(","));
  const follow=new Set((env.PUBLICATION_FOLLOW_IDS||"").split(","));
- for(const row of rows)if(row.id!==chapterId&&follow.has(row.id)&&row.publishedAt&&safe(row,row.lang))allowed.add(row.id+"@"+row.revision);
+ for(const row of rows)if(row.id!==chapterId&&(follow.has(row.id)||(env.OWNER_RELEASES==="yes"&&row.ownerReleased===true&&!row.historical))&&row.publishedAt&&safe(row,row.lang))allowed.add(row.id+"@"+row.revision);
  return allowed;
 }
 const stop=status=>new Response(null,{status,headers:{"cache-control":"private, no-store","x-robots-tag":"noindex"}});
 export default {async fetch(req,env){
  const u=new URL(req.url);
- const configured=env.PUBLICATION_HTML_READY||env.PUBLICATION_FOLLOW_IDS;
+ const configured=env.OWNER_RELEASES==="yes"||env.PUBLICATION_HTML_READY||env.PUBLICATION_FOLLOW_IDS;
  if(configured&&env.PUBLICATIONS_ENABLED==="yes"&&env.DOMAIN_APPROVED==="yes"&&env.PUBLISHER&&
     u.origin==="https://patrickroziel.com"&&req.method==="GET"&&u.pathname==="/search-worker.js"&&!u.search)
    return searchModule(await continuity.fetch(req,env));
@@ -38,6 +38,7 @@ export default {async fetch(req,env){
      const r=await read("/api/publications/fr/index");
      if(!r.ok)return base;
      const entries=(await r.json()).entries;
+     if(!entries.length)return base;
      const xml=extendSitemap(await base.text(),entries,approvedRows(env,entries));
      return new Response(xml,{headers:base.headers});
    }

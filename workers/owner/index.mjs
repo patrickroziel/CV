@@ -15,7 +15,7 @@ const head={"cache-control":"private, no-store","referrer-policy":"no-referrer",
 const json=(data,status=200,h={})=>Response.json(data,{status,headers:{...head,...h}});
 const cookie=(key,value,age=600)=>({"set-cookie":"__Host-"+key+"="+value+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+age});
 const go=(location,h={})=>new Response(null,{status:303,headers:{...head,location,...h}});
-const html=(text,h={})=>new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patrick Roziel • Édition isolée</title><h1>Édition Cloudflare de test</h1>'+text,{headers:{...head,"content-type":"text/html; charset=utf-8","referrer-policy":"strict-origin",...h}});
+const html=(text,h={})=>new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patrick Roziel • Édition Cloudflare</title><h1>Édition Cloudflare</h1>'+text,{headers:{...head,"content-type":"text/html; charset=utf-8","referrer-policy":"strict-origin",...h}});
 const esc=s=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const ghHeaders={Accept:"application/json","User-Agent":"patrickroziel-owner"};
 async function gh(url,opts){
@@ -57,7 +57,7 @@ async function handle(req,env){
  const studioKey=k=>{if(typeof k!=="string"||!/^studio-[a-zA-Z0-9_-]+$/.test(k))throw Error("scope");return k};
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
  if(get&&path==="/studio-cards.js"&&env.STUDIO_CARDS==="1"&&await admin())return script(env.AUTH);
- const studio=workspace({cardsEnabled:env.STUDIO_CARDS==="1",source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
+ const studio=workspace({domainEnabled:env.OWNER_RELEASES==="yes",cardsEnabled:env.STUDIO_CARDS==="1",source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
  if(get&&path==="/.well-known/oauth-authorization-server")return json(authorizationMetadata());
  for(const endpoint of EDITORIAL_MCP_PATHS){

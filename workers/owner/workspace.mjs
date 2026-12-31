@@ -1,3 +1,6 @@
+import {routes} from "../../scripts/seo-approved.mjs";
+import {extra} from "../../scripts/reserved-pages.mjs";
+const reservedPaths=new Set([...routes,...extra]);
 import {studioCards,validateCard} from "./cards.mjs";
 import {v2Session,validateEdition,renderEdition} from "./v2.mjs";
 import {renderRich} from "./rich.mjs";
@@ -24,7 +27,7 @@ export const tools=[
  schema("sandbox_cover","Préparer une couverture PNG/JPEG de test en base64, sans métadonnées privées, jusqu’à 450 000 octets. Publication réservée au propriétaire.",{id,revision:{type:"integer",minimum:1},data:{type:"string",maxLength:600000}},["id","revision","data"],true),
  schema("sandbox_save","Créer ou corriger un brouillon Cloudflare en texte simple. Pour créer, omettre id et utiliser revision 0. Français en premier. Attendre la validation personnelle de cette version dans le studio avant toute traduction intégrale EN, PL et ES. Une édition par appel. La publication nécessite une action dans le back-office.",{id,lang,revision:{type:"integer",minimum:0},title:{type:"string",maxLength:200},body:{type:"string",maxLength:150000}},["lang","revision","title","body"],true)
 ];
-export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
+export function workspace({domainEnabled=false,cardsEnabled=false,source,store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
  // Legacy visible documents have no separate snapshot until the next mutation.
  const snapshotOf=d=>({cards:d.cards,publishedAt:d.publishedAt,section:d.section,rich:d.rich,revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
  const live=d=>d?.published??(d?.visible?snapshotOf(d):null);
@@ -34,9 +37,10 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
  const current=()=>store.read("studio-active");
  const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
  async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
- async function change(input,original=null,creationId,rich,translation){
+ async function change(input,original=null,creationId,rich,translation,personal=false){
    const {docs,etag}=await fresh();
-   const action=input.action,create=!input.id&&input.revision===0&&action==="save";
+   const releasing=input.action==="release";
+   const action=releasing?"publish":input.action,create=!input.id&&input.revision===0&&action==="save";
    const key=original?.id??creationId??(create?crypto.randomUUID():input.id);
    if(create&&docs[key])fail("conflict",409);
    if(typeof key!=="string"||!uuid.test(key)||(!create&&!docs[key]))no();
@@ -73,6 +77,19 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    }
    else if(action==="approveFr"&&input.lang==="fr"&&old.versions.fr)doc.approvedFr=old.versions.fr.ref;
    else if(action==="publish"){
+     if(releasing){
+       if(!personal||!domainEnabled||!cardsEnabled||!old.rich||old.source||!["notes","scope","lights"].includes(old.section))fail("forbidden",403);
+       for(const l of langs){
+         const slug=old.versions[l]?.slug;
+         const path=(l==="en"?"":"/"+l)+"/"+old.section+"/"+slug;
+         if(!slug||slug.startsWith("v2-test-")||reservedPaths.has(path))fail("reserved_path",409);
+         for(const [other,d] of Object.entries(docs)){
+           const prev=d.domainPaths?.[l];
+           if(prev&&(other===key?prev!==path:prev===path))fail("path_conflict",409);
+         }
+         doc.domainPaths={...doc.domainPaths,[l]:path};
+       }
+     }else if(old.published?.domain)fail("public_revision",409);
      if(old.source)fail("rich_preview_required",409);
      if(!approved(old)||missing(old).length)fail("translations_required",409);
    }
@@ -196,6 +213,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
      }
      doc.publishedAt=old.publishedAt||new Date().toISOString();
      doc.published=snapshotOf(doc);
+     if(releasing)doc.published.domain=true;
    }
    if(old.revision)doc.previous=await stage("revision",old);
    // Older readers must never expose an unapproved working version.
@@ -232,7 +250,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    if(!Number.isSafeInteger(offset)||offset<0||offset>html.length)fail();
    return {id,lang,draft,revision:rev,stats,length:html.length,offset,html:html.slice(offset,offset+4096)};
  }
- const v2=v2Session({store,fresh,live,approved,status,change,source,base,cardsEnabled});
+ const v2=v2Session({domainEnabled,store,fresh,live,approved,status,change,source,base,cardsEnabled});
  async function call(name,args,scopes){
    if(name==="source_preview")return preview(args.id,args.lang,args.draft===true,args.offset);
    if(name==="source_correct"){
@@ -345,7 +363,8 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
        await store.write(interactions,state,list.etag);
        return go("/studio?id="+key);
      }
-     const result=await change({...input,id:key,revision:Number(input.revision),lang:language});
+     const personal=domainEnabled&&url.searchParams.get("domain")==="1"&&url.searchParams.get("revision")===input.revision;
+     const result=await change({...input,id:key,revision:Number(input.revision),lang:language},null,undefined,null,null,personal);
      return go("/studio?id="+result.id+"&lang="+language);
    }
    if(!key&&!edit){
@@ -359,7 +378,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
      if(url.searchParams.has("revision")&&url.searchParams.get("revision")!==String(d.revision))fail("conflict",409);
      const subtitles={};
      if(chapter)for(const l of langs){const original=await source.draft(key,l);if(!original.templateOnly)subtitles[l]=original.edition.subtitle}
-     return studioCards(d,key,csrf,store,html,esc,chapter,subtitles);
+     return studioCards(d,key,csrf,store,html,esc,chapter,subtitles,domainEnabled&&url.searchParams.get("domain")==="1"&&url.searchParams.has("revision"));
    }
    const v=d?.versions[language];
    const page=!edit&&v&&d.pages?.[language];
@@ -391,10 +410,11 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
      const chapterActions=key===chapterId&&d?.source&&cardsEnabled?
        ((d.cover&&!missing(d).length?'<a href="?id='+key+'&amp;cards=1&amp;revision='+d.revision+'">Préparer les quatre cartes du chapitre en privé</a>':"")+
         (d.candidate?form(rev+button("unstageChapter","Retirer la candidature privée")):"")):"";
-     const actions=chapterActions+((d?.source||d?.rich)&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
+     const domainAction=domainEnabled&&cardsEnabled&&d?.rich&&!d.source&&approved(d)&&!missing(d).length?'<p><a href="?id='+key+'&amp;cards=1&amp;domain=1&amp;revision='+d.revision+'">Préparer la publication sur patrickroziel.com</a></p>':"";
+     const actions=domainAction+chapterActions+((d?.source||d?.rich)&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Aperçu de la version publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw",live(d).domain?"Retirer de patrickroziel.com":"Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
-       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!d.source&&!missing(d).length?cardsEnabled&&d.rich?'<a href="?id='+key+'&amp;cards=1">Préparer les cartes et publier en test</a>':form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
-     return output('<p>Brouillons privés et essais uniquement. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
+       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!live(d)?.domain&&!d.source&&!missing(d).length?cardsEnabled&&d.rich?'<a href="?id='+key+'&amp;cards=1">Préparer les cartes et publier en test</a>':form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
+     return output('<p>La publication sur patrickroziel.com demande une confirmation distincte. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouveau brouillon</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
    }
    const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());
    const hash=sha256(key+":"+visitor);

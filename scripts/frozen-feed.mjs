@@ -1,4 +1,4 @@
-// Existing staging host only. Replaced by usePublicationStream on a fresh build.
+// Domain requires an explicit owner release. Replaced by usePublicationStream on a fresh build.
 // Hooks run after hydration. The original seed and DOM stay intact on feed failure.
 function useFeed(React,seed,section){
  const [rows,set]=React.useState(null);
@@ -19,7 +19,7 @@ function useFeed(React,seed,section){
        for(const row of part.items){
          const {id,path,revision,cover}=row;
          if((section!=="lights"&&row.section!==section)||!["notes","scope","lights"].includes(row.section)||ids.has(id)||!/^[a-f0-9-]{36}$/.test(id)||row.lang!==lang||
-            !/^v2-test-(fr|en|pl|es)-[0-9]+$/.test(row.slug)||
+            (location.origin==="https://patrickroziel.com"?row.ownerReleased!==true||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug):!/^v2-test-(fr|en|pl|es)-[0-9]+$/.test(row.slug))||
             path!==(lang==="en"?"":"/"+lang)+"/"+row.section+"/"+row.slug||
             (cover&&cover!=="/api/publications/"+lang+"/"+id+"/"+revision+"/cover"))return;
          if(section==="lights"){
