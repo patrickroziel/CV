@@ -1,3 +1,4 @@
+import {chapterId,chapterPaths,pinned} from "./chapter-two.mjs";
 import continuity from "./navigation-release.mjs";
 import {searchModule} from "./v2-search.mjs";
 import {reader} from "./publication-reader.mjs";
@@ -7,7 +8,7 @@ import {reserved,safe,batch,searchIndex,extendSitemap} from "./publication-catal
 function approvedRows(env,rows){
  const allowed=new Set((env.PUBLICATION_HTML_READY||"").split(","));
  const follow=new Set((env.PUBLICATION_FOLLOW_IDS||"").split(","));
- for(const row of rows)if(follow.has(row.id)&&row.publishedAt&&safe(row,row.lang))allowed.add(row.id+"@"+row.revision);
+ for(const row of rows)if(row.id!==chapterId&&follow.has(row.id)&&row.publishedAt&&safe(row,row.lang))allowed.add(row.id+"@"+row.revision);
  return allowed;
 }
 const stop=status=>new Response(null,{status,headers:{"cache-control":"private, no-store","x-robots-tag":"noindex"}});
@@ -17,7 +18,8 @@ export default {async fetch(req,env){
  if(configured&&env.PUBLICATIONS_ENABLED==="yes"&&env.DOMAIN_APPROVED==="yes"&&env.PUBLISHER&&
     u.origin==="https://patrickroziel.com"&&req.method==="GET"&&u.pathname==="/search-worker.js"&&!u.search)
    return searchModule(await continuity.fetch(req,env));
- const document=env.PUBLICATIONS_ENABLED==="yes"&&configured&&!reserved.has(u.pathname)&&
+ const override=pinned(env)&&Object.values(chapterPaths).includes(u.pathname);
+ const document=env.PUBLICATIONS_ENABLED==="yes"&&configured&&(override||!reserved.has(u.pathname))&&
    u.origin==="https://patrickroziel.com"&&!u.search&&u.pathname.match(/^\/(?:(fr|pl|es)\/)?(notes|scope|lights)\/([a-z0-9-]{1,160})$/);
  const sitemap=u.pathname==="/sitemap.xml"&&env.PUBLICATIONS_ENABLED==="yes"&&configured&&u.origin==="https://patrickroziel.com"&&!u.search&&req.method==="GET";
  if(!sitemap&&!document&&!u.pathname.startsWith("/api/publications/"))return continuity.fetch(req,env);
@@ -46,11 +48,11 @@ export default {async fetch(req,env){
    let path=(feed||search)?"/api/publications/"+lang+"/index":u.pathname,expected;
    if(resolve){
      expected=(lang==="en"?"":"/"+lang)+"/"+resolve[2]+"/"+resolve[3];
-     if(reserved.has(expected))return stop(404);
+     if(reserved.has(expected)&&!(pinned(env)&&Object.values(chapterPaths).includes(expected)))return stop(404);
      const index=await read("/api/publications/"+lang+"/index");
      if(index.status!==200)return stop(index.status===404?404:503);
      const rows=(await index.json()).entries.filter(e=>e.path===expected&&safe(e,lang));
-     if(rows.length!==1)return document&&rows.length===0?continuity.fetch(req,env):stop(404);
+     if(rows.length!==1)return document&&!override&&rows.length===0?continuity.fetch(req,env):stop(404);
      if(!approvedRows(env,rows).has(rows[0].id+"@"+rows[0].revision))return stop(404);
      path=rows[0].page;
      if(!/^\/api\/publications\/(fr|en|pl|es)\/[a-f0-9-]{36}\/\d+\/page$/.test(path))return stop(503);

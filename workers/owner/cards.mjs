@@ -9,17 +9,17 @@ export async function script(bucket){
    "X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"
  }});
 }
-export async function studioCards(d,id,csrf,store,html,esc){
+export async function studioCards(d,id,csrf,store,html,esc,chapter=false,subtitles={}){
  const data={id,cover:!!d.cover};
  for(const lang of ["fr","en","pl","es"]){
    const e=(await store.read(d.versions[lang].ref)).value;
    const section=d.section==="scope"?"air":d.section;
-   data[lang]={title:e.title,subtitle:e.subtitle||"",kind:section==="notes"&&d.versions.fr.title&&data.fr?.kind==="book"?"book":section,
+   data[lang]={title:e.title,subtitle:e.subtitle??subtitles[lang]??"",kind:chapter?"book":section==="notes"&&d.versions.fr.title&&data.fr?.kind==="book"?"book":section,
      label:d.section==="scope"?"Scope":d.section==="lights"?"Lights":"Notes",path:"/"+section+"/"+id};
    if(lang==="fr"&&section==="notes"&&e.category==="Livre")data.fr.kind="book";
  }
  return html('<p id="status">Préparation des quatre cartes…</p><textarea hidden id="editions">'+esc(JSON.stringify(data))+'</textarea>'+
-   '<form id="cards" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="action" value="publish"><input type="hidden" name="revision" value="'+d.revision+'"><button disabled>Publier les quatre éditions en test</button></form>'+
+   '<form id="cards" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="action" value="'+(chapter?"stageChapter":"publish")+'"><input type="hidden" name="revision" value="'+d.revision+'"><button disabled>'+(chapter?"Préparer la révision privée du chapitre":"Publier les quatre éditions en test")+'</button></form>'+
    '<script src="/studio-cards.js" integrity="'+sri+'"></script>',{"content-security-policy":"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});
 }
 const invalid=()=>{throw new EditorialError("invalid_card","Carte invalide",400)};

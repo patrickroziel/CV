@@ -1,8 +1,10 @@
+import {chapter,chapterId} from "./chapter-two.mjs";
 import {routes} from "./seo-approved.mjs";
 import {extra} from "./reserved-pages.mjs";
 export const reserved=new Set([...routes,...extra]);
 const languages=["fr","en","pl","es"];
 export function safe(row,lang){
+ if(row.id===chapterId||row.historical)return chapter(row)&&row.lang===lang&&row.path===row.alternates[lang];
  return row.lang===lang&&row.path===row.alternates?.[lang]&&languages.every(l=>{
    const path=row.alternates[l];
    return typeof path==="string"&&path.startsWith((l==="en"?"":"/"+l)+"/"+row.section+"/")&&!reserved.has(path)&&/^\/(?:(?:fr|es|pl)\/)?(?:notes|scope|lights)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path);
@@ -26,7 +28,7 @@ export function extendSitemap(xml,entries,ready){
  const extra=new Set();
  for(const row of entries){
    if(!safe(row,"fr")||!ready.has(row.id+"@"+row.revision))continue;
-   for(const path of Object.values(row.alternates))extra.add(path);
+   for(const path of Object.values(row.alternates))if(!reserved.has(path))extra.add(path);
  }
  return xml.replace("</urlset>",Array.from(extra,path=>"<url><loc>https://patrickroziel.com"+path+"</loc></url>").join("")+"</urlset>");
 }
