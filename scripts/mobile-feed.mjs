@@ -14,67 +14,56 @@ export function mobileFeed(){
     const root=document.querySelector(".notes-feed-layout,.scope-feed-layout");
     if(!root)return;
     const mobile=matchMedia("(max-width: 1024px) and (hover: none)");
-    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     const cards=new Set();
-    const tracks=new Map();
     const io=new IntersectionObserver(rows=>{
       for(const row of rows)if(cards.has(row.target))
         row.target.toggleAttribute("data-distant",!row.isIntersecting);
     },{rootMargin:"800px 0px"});
-    // Keep the speed, loop, focus, buttons and pause behaviour. Animate a
-    // clipped layout offset instead of promoting a 20,000px-wide texture.
-    const addTrack=t=>{
-      if(tracks.has(t)||!t.animate||reduced.matches)return;
-      const duration=parseFloat(t.style.animationDuration)*1000;
-      if(!(duration>0))return;
-      const viewport=t.parentElement;
-      const run=()=>{
-        const width=t.offsetWidth;
-        if(!width)return;
-        const old=tracks.get(t)?.animation;
-        const time=old?.currentTime||0;
-        old?.cancel();
-        const animation=t.animate([{left:"0px"},{left:-width/2+"px"}],{duration,iterations:Infinity});
-        animation.currentTime=time;
-        tracks.get(t).animation=animation;
-        pause();
-      };
-      const pause=()=>{
-        const a=tracks.get(t)?.animation;
-        if(!a)return;
-        if(document.hidden||t.closest(".air-tag-ticker")?.matches(":hover,:focus-within"))a.pause();
-        else if(a.playState==="paused")a.play();
-      };
-      const bar=t.closest(".air-tag-ticker");
-      const events=["focusin","focusout","mouseenter","mouseleave"];
-      const onEvent=()=>queueMicrotask(pause);
-      const resize=new ResizeObserver(run);
-      tracks.set(t,{stop(){
-        resize.disconnect();
-        events.forEach(e=>bar.removeEventListener(e,onEvent));
-        document.removeEventListener("visibilitychange",pause);
-        tracks.get(t).animation?.cancel();
-        t.removeAttribute("data-clipped");
-        viewport.removeAttribute("data-ticker-window");
-      }});
-      t.setAttribute("data-clipped","");
-      viewport.setAttribute("data-ticker-window","");
-      events.forEach(e=>bar.addEventListener(e,onEvent));
-      document.addEventListener("visibilitychange",pause);
-      resize.observe(t);
-    };
+    // Sample layout and hit-testing before the alert changes compositor state.
+    // No article text or URL leaves the device.
+    let last=0;
+    document.addEventListener("touchstart",ev=>{
+      if(ev.touches.length!==2||Date.now()-last<2000)return;
+      last=Date.now();
+      const report=[];
+      for(const [label,sel] of [["Cartes","article"],["Titres","article .entry-title"],["Liens","article a[href]"],["Images liées","main a[href] img"],["Tags",".air-tag-track button"],["Menu",".editorial-universe-switch a"]]){
+        const nodes=[...document.querySelectorAll(sel)];
+        let screen=0,hit=0;
+        for(const n of nodes){
+          const r=n.getBoundingClientRect();
+          const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2;
+          const y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
+          if(!r.width||!r.height||x<0||x>=innerWidth||y<0||y>=innerHeight)continue;
+          if(!n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})&&n.checkVisibility)continue;
+          screen++;
+          if(document.elementsFromPoint(x,y).some(e=>n===e||n.contains(e)))hit++;
+        }
+        report.push(label+" "+nodes.length+"/"+screen+"/"+hit);
+      }
+      const result="DOM / à l’écran / détectés au point central\n"+report.join("\n")+"\nPosition "+Math.round(scrollY);
+      const show=()=>{clearTimeout(timer);if(!moved)alert(result)};
+      let moved=false;
+      const cancel=()=>{moved=true};
+      const cleanup=()=>{window.removeEventListener("touchmove",cancel);window.removeEventListener("touchend",end)};
+      const end=()=>{cleanup();setTimeout(show,50)};
+      const timer=setTimeout(cleanup,500);
+      window.addEventListener("touchmove",cancel,{passive:true});
+      window.addEventListener("touchend",end,{once:true});
+    },{passive:true,capture:true});
+    let resume;
+    window.addEventListener("scroll",()=>{
+      document.documentElement.setAttribute("data-feed-scroll","");
+      clearTimeout(resume);
+      resume=setTimeout(()=>document.documentElement.removeAttribute("data-feed-scroll"),240);
+    },{passive:true});
     const sync=()=>{
       for(const n of cards)if(!mobile.matches||!root.contains(n)){
         io.unobserve(n);cards.delete(n);n.removeAttribute("data-distant");
-      }
-      for(const [t,h] of tracks)if(!mobile.matches||reduced.matches||!root.contains(t)){
-        h.stop();tracks.delete(t);
       }
       if(!mobile.matches)return;
       for(const n of root.querySelectorAll("article"))if(!cards.has(n)){
         cards.add(n);io.observe(n);
       }
-      root.querySelectorAll(".air-tag-ticker .air-tag-track").forEach(addTrack);
     };
     const changes=new MutationObserver(rows=>{
       if(rows.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&
@@ -82,7 +71,6 @@ export function mobileFeed(){
     });
     changes.observe(root,{childList:true,subtree:true});
     mobile.addEventListener("change",sync);
-    reduced.addEventListener("change",sync);
     sync();
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
@@ -90,12 +78,25 @@ export function mobileFeed(){
 }
 export const style=`<style>
 @media(max-width:1024px) and (hover:none){
+ html[data-feed-scroll] body>div.fixed :is(.wallpaper-kenburns,.air-wallpaper-breathe,.orb-drift,.orb-drift-slow,.air-cloud){animation-play-state:paused!important}
+ html body main :is(.notes-feed-layout,.scope-feed-layout) :is(.glass-card,.air-surface){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    position:relative;isolation:isolate
+ }
+ html body main :is(.notes-feed-layout,.scope-feed-layout) .glass-card:before,
+ html body main .scope-feed-layout .air-surface:before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate))
+ }
+ html body main .scope-feed-layout .air-surface:before{
+    -webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%)
+ }
+ html body main article[data-distant] .glass-card:before,html body main article.air-surface[data-distant]:before,
  html body main article[data-distant],html body main article[data-distant] *{
    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
    transition:none!important;animation-play-state:paused!important;will-change:auto!important
  }
  html body main article:not([data-distant]) .glass-card{transition-property:border-color,box-shadow,background-color!important}
- .air-tag-track[data-clipped]{animation:none!important;position:relative;transform:none!important}
- .air-tag-ticker [data-ticker-window]{overflow:clip;contain:paint}
 }
 </style>`;

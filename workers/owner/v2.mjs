@@ -122,7 +122,7 @@ export function renderEdition(e,language){
 
 }
 const slugify=title=>title.toLowerCase().replaceAll("ł","l").replaceAll("œ","oe").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").slice(0,120).replace(/^-+|-+$/g,"");
-export function v2Session({store,fresh,live,approved,status,change,source,base}){
+export function v2Session({store,fresh,live,approved,status,change,source,base,cardsEnabled}){
  const entry=async v=>(await store.read(v.ref))?.value??fail("missing",404);
  return async function run(name,args,scopes){
    const tool=v2Tools.find(t=>t.name===name);
@@ -214,7 +214,11 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
          complete:!stats.unsupported&&!stats.unresolved,publicationLocked:true,
          fourReady:approved(d)&&!status(d).translationsRequired.length&&locales.every(l=>previews[l]&&!previews[l].unsupported&&!previews[l].unresolved)};
      }
-     return {id:args.id,revision:d.revision,...status(d),historical,publishedRevision:pub?.revision??null,
+     const studio=base+"/studio?id="+args.id;
+     const ready=!!(cardsEnabled&&d.rich&&!d.source&&approved(d)&&!status(d).translationsRequired.length);
+     const privatePreviews=(d.source||d.rich)?Object.fromEntries(locales.filter(l=>d.versions[l]).map(l=>[l,studio+"&lang="+l+"&render=1"])):{};
+     return {privatePreviews,reviewTestCards:ready?studio+"&cards=1&revision="+d.revision:null,
+       id:args.id,revision:d.revision,...status(d),historical,publishedRevision:pub?.revision??null,
        hasDraftCover:!!d.cover,hasPublishedCover:!!pub?.cover,materialized:Object.keys(pub?.pages||{}),
        studio:base+"/studio?id="+args.id,preview:pub?base+"/preview/"+args.id:null,production:false};
    }

@@ -214,7 +214,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    if(!Number.isSafeInteger(offset)||offset<0||offset>html.length)fail();
    return {id,lang,draft,revision:rev,stats,length:html.length,offset,html:html.slice(offset,offset+4096)};
  }
- const v2=v2Session({store,fresh,live,approved,status,change,source,base});
+ const v2=v2Session({store,fresh,live,approved,status,change,source,base,cardsEnabled});
  async function call(name,args,scopes){
    if(name==="source_preview")return preview(args.id,args.lang,args.draft===true,args.offset);
    if(name==="source_correct"){
@@ -336,6 +336,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    }
    if(edit&&cardsEnabled&&url.searchParams.has("cards")){
      if(!d?.rich||d.source||missing(d).length||!uuid.test(key))no();
+     if(url.searchParams.has("revision")&&url.searchParams.get("revision")!==String(d.revision))fail("conflict",409);
      return studioCards(d,key,csrf,store,html,esc);
    }
    const v=d?.versions[language];

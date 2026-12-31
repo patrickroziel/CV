@@ -13,7 +13,7 @@ with sync_playwright() as pw:
         if section=="scope":
             page.locator("nav.editorial-universe-switch a[href='/fr/scope']").first.click()
             page.wait_for_url(base+"/fr/scope")
-        page.wait_for_selector(".air-tag-track[data-clipped]")
+        page.wait_for_selector(".air-tag-track")
         for _ in range(25):
             page.evaluate("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
             page.wait_for_timeout(500)

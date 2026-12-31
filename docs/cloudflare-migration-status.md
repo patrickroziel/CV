@@ -1,3 +1,11 @@
+## 31 décembre • Après le refus iPhone à 17 h 01
+
+Aucune intervention sur la production. Version refusée 19ff66c8. Même préproduction patrickroziel-safari-lab, nouvelle version 7d121bac-2c40-461c-acbf-ec242d526be2. Les captures montrent les contours et le fond de carte, le menu et le libellé Tags sans le reste. Elles ne prouvent pas la présence des nœuds. Sur mobile le flou est porté par le pseudo-élément, avec les valeurs 64 px et 18 px conservées. Pause de l’animation du fond pendant le défilement, retour à l’animation native des tags.
+
+Sur /fr/notes ou /fr/scope, toucher brièvement avec deux doigts sans déplacement pendant le défaut. La boîte locale donne pour chaque groupe le nombre de nœuds, le nombre dont la boîte intersecte l’écran avec visibilité CSS et le nombre trouvé à son centre par elementsFromPoint. Cette dernière mesure dépend de pointer-events et des superpositions. Aucun envoi automatique. Le banc WebKit Linux a vérifié styles et relevé sur les réponses de la nouvelle version. Aucun accès aux pixels du compositeur iOS. Attendre la capture du relevé avant toute conclusion ou promotion.
+
+Studio privé b2f9f3c0-7238-48a2-b2b5-38a44f0ad15b, retour 563e9472-bc5a-4f6a-97ed-05caae616558. editorial_verify expose privatePreviews et reviewTestCards uniquement pour la préparation personnelle en test lorsque le dossier riche non historique est prêt. Contrôle de révision au GET du lien de revue puis au POST. Contrôles locaux réussis sur la révision périmée, les traductions, le rendu des cartes et la révocation. Aucune activation éditoriale réelle.
+
 ## 31 décembre • Version de reprise validée sur WebKit Linux, iPhone à confirmer
 
 Dernière version patrickroziel-safari-lab 19ff66c8-ff76-47ce-9821-decb6b34b7cd. Retour précédent 4e4acd66-de59-4001-8428-495b85df224f. Aucun changement de production, de DNS, d'abonnement ou de connecteur. Le studio privé reste en 563e9472. Source de reprise sur architecture/modular-shadow-v1 après 51e12b5 et a1f0214.

@@ -38,9 +38,17 @@ owner.DOMAIN_PUBLICATIONS=id;
 assert.equal((await (await get(idx)).json()).entries.length,0);
 const feed=async(section,page=0,lang="fr")=>(await get("/api/publications/"+lang+"/feed/"+section+"/"+page)).json();
 assert.equal((await feed("notes")).total,0);
+assert.equal((await api("verify",{id})).reviewTestCards,null);
 await act("approveFr",1);
 for(const [i,l] of ["en","pl","es"].entries())await prepare(l,i+2,id);
 await w.call("sandbox_cover",{id,revision:5,data:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="},["sandbox:draft"]);
+if(cardDir){
+ const check=await api("verify",{id});
+ assert.deepEqual(Object.keys(check.privatePreviews),["fr","en","pl","es"]);
+ assert.equal(check.reviewTestCards,base+"/studio?id="+id+"&cards=1&revision=6");
+ const stale=new URL(check.reviewTestCards.replace("revision=6","revision=5"));
+ await assert.rejects(w.route(new Request(stale),stale),/conflict/);
+}
 await act("publish",6);
 assert.equal((await feed("notes")).total,0);
 assert.equal((await (await get(idx)).json()).entries.length,0);
