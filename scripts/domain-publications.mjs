@@ -51,9 +51,15 @@ export default {async fetch(req,env){
      if(index.status!==200)return stop(index.status===404?404:503);
      const rows=(await index.json()).entries.filter(e=>e.path===expected&&safe(e,lang));
      if(rows.length!==1)return document&&rows.length===0?continuity.fetch(req,env):stop(404);
-     if(document&&!approvedRows(env,rows).has(rows[0].id+"@"+rows[0].revision))return stop(404);
+     if(!approvedRows(env,rows).has(rows[0].id+"@"+rows[0].revision))return stop(404);
      path=rows[0].page;
      if(!/^\/api\/publications\/(fr|en|pl|es)\/[a-f0-9-]{36}\/\d+\/page$/.test(path))return stop(503);
+   }
+   if(path.endsWith("/cover")){
+     const index=await read("/api/publications/"+lang+"/index");
+     if(!index.ok)return stop(index.status===404?404:503);
+     const rows=(await index.json()).entries.filter(e=>e.cover===path&&safe(e,lang));
+     if(rows.length!==1||!approvedRows(env,rows).has(rows[0].id+"@"+rows[0].revision))return stop(404);
    }
    const r=await read(path);
    if(r.status!==200)return stop(r.status===404?404:503);
@@ -64,12 +70,11 @@ export default {async fetch(req,env){
      const data=await r.json();
      if(path.endsWith("/index")){
        const ready=approvedRows(env,data.entries);
-       const eligible=e=>safe(e,lang)&&(!(feed||search)||ready.has(e.id+"@"+e.revision));
+       const eligible=e=>safe(e,lang)&&ready.has(e.id+"@"+e.revision);
        data.entries=data.entries.filter(eligible);
        data.lights=data.lights.filter(eligible);
-     }else if(!safe(data,lang)||(expected&&expected!==data.path))return stop(404);
+     }else if(!safe(data,lang)||!approvedRows(env,[data]).has(data.id+"@"+data.revision)||path!==data.page||(expected&&expected!==data.path))return stop(404);
      if(document){
-       if(!approvedRows(env,[data]).has(data.id+"@"+data.revision)||path!==data.page)return stop(404);
        return reader(data,lang,u,req.method==="HEAD");
      }
      if(feed)body=JSON.stringify(await batch(data,lang,feed[2],Number(feed[3])));

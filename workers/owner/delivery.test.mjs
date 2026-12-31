@@ -33,6 +33,10 @@ for(const [i,l] of ["en","pl","es"].entries())await prepare(l,i+2,id);
 await w.call("sandbox_cover",{id,revision:5,data:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="},["sandbox:draft"]);
 await act("publish",6);
 assert.equal((await feed("notes")).total,0);
+assert.equal((await (await get(idx)).json()).entries.length,0);
+for(const suffix of [id+"/7/page",id+"/7/cover","resolve/notes/title-fr"]){
+ assert.equal((await get("/api/publications/fr/"+suffix)).status,404);
+}
 env.PUBLICATION_HTML_READY=id+"@7";
 const sitemap=async()=> (await get("/sitemap.xml")).text();
 assert.equal(((await sitemap()).match(/<loc>/g)||[]).length,261);
@@ -57,6 +61,8 @@ for(const l of ["en","pl","es","fr"]){
  const html=await doc.text();
  assert.ok(html.includes('rel="canonical" href="https://patrickroziel.com'+page.path+'"'));
  assert.equal((html.match(/rel="alternate"/g)||[]).length,4);
+ assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
+ assert.ok(html.includes('class="chapter-title-row"')&&html.includes('lang="'+l+'" aria-label='));
  assert.ok(html.includes("Section "+l)&&html.includes(row.cover));
  assert.equal((await (await get(page.path,"HEAD")).text()),"");
  assert.equal(page.alternates.pl,"/pl/notes/title-pl");

@@ -1,6 +1,14 @@
+## 31 décembre • Défilement mobile et lecture V2 isolée
+
+Safari-lab 4a72cbe4-581c-4e88-a92d-15eaad608a3f, retour bbfd881f-b9f6-4211-84cc-ad797d71d8cc. Aucun déploiement sur le domaine. En cas de refus de play(), deux couvertures visibles pouvaient se relancer à chaque libération de place. Le refus suspend les reprises automatiques jusqu'au clic ou à une nouvelle entrée dans le champ. Correctif React et adaptation strictement bornée par SHA-256 pour le seul bundle figé. Réponse distante x-cover-recovery 1 identique aux octets testés. Ne pas modifier les caches à longue durée en place sans prévoir leur renouvellement.
+
+Rejeu Chromium 390 px du HTML et JS réels de Notes FR, images simulées, play() rejeté et plafonné après 50 appels pour éviter un blocage infini. 58 appels avant, 8 après, 11 cartes parcourues et requête vers Scope. Vidéos 404 sans plafond également terminées après correction. Safari iOS physique reste à confirmer. /api/media/photo redirige encore vers les originaux, deux JPEG de 3264 × 2448 ou inverse observés.
+
+V2 en laboratoire uniquement. Liens de langues et présentation du titre alignés sur les classes du lecteur existant. Double autorisation étendue aux accès directs index, résolution, page et couverture. Régression delivery.test.mjs réussie. Recherche Worker Chromium avec les deux index FR, résultat /fr/scope/v2-test-fr-26, sans erreur. Aucune activation éditoriale.
+
 ## Suite de b3fdce8 • V2 personnel et lecture distante isolée
 
-Chapitre 1 bd82da90-a940-4a0b-ae6e-9203b124b6fd. Le connecteur personnel V2 CF a vérifié l'absence de brouillon avant copie. Sur R2 privé, copie 1, correction temporaire 2 relue exactement, restauration 3 par proposition signée par son empreinte et commit. Titre et corps de 64 922 caractères comparés intégralement, empreinte source identique. 6 sections, 7 images, 6 notes, 1 média, zéro référence manquante. Copie privée conservée, aucune approbation ni publication. Ne pas réimporter.
+Chapitre 1 bd82da90-a940-4a0b-ae6e-9203b124b6fd. Le connecteur personnel V2 CF a vérifié l'absence de brouillon avant copie. Sur R2 privé, copie 1, correction temporaire 2 relue exactement, restauration 3 par proposition vérifiée par empreinte et commit. Titre et corps de 64 922 caractères comparés intégralement, empreinte source identique. 6 sections, 7 images, 6 notes, 1 média, zéro référence manquante. Copie privée conservée, aucune approbation ni publication. Ne pas réimporter.
 
 Laboratoire sans accès aux brouillons. Worker staging-check 0d2853c9-68e2-4d57-ad2b-812fc0206c7e, ancien probe.js conservé depuis d0031885-73a9-4d36-9e1a-0f645a8202ec, workers.dev désactivé. Lecture seule de FIXTURES dans patrickroziel-staging-content, préfixe patrick-roziel/sandbox/v2-demo-20261230/versions/. Safari-lab c3c6ffa0-74ec-44b9-ae77-574c9d7537b8 lié à staging-check par PUBLISHER, avec TEST_IDS issu des UUID du premier instantané. Repli en ordre inverse, safari-lab 4406b128-5ba4-444e-af37-b9ae23c666d3 puis staging-check d0031885-73a9-4d36-9e1a-0f645a8202ec. Ne pas promouvoir les modules v2-lab ni le stockage de démonstration vers le domaine. Aucun changement de production.
 

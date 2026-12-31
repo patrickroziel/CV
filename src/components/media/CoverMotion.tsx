@@ -79,13 +79,15 @@ export function CoverMotion({
     const el = videoRef.current;
     if (!el || !showVideo) return;
     let cancelled = false;
+    // A failed autoplay must not re-enter when another poster releases its slot.
+    let blocked = false;
     const dropSlot = () => {
       slotRef.current?.release();
       slotRef.current = null;
     };
     const wantsPlay = () => intent === "edit" || (visible && !userPaused.current && document.visibilityState !== "hidden");
     const start = async () => {
-      if (cancelled || !wantsPlay()) return;
+      if (cancelled || blocked || !wantsPlay()) return;
       if (intent !== "edit" && !slotRef.current) {
         const slot = acquireCoverSlot();
         if (!slot) {
@@ -110,6 +112,7 @@ export function CoverMotion({
         setPhase("playing");
       } catch {
         if (!cancelled) {
+          blocked = true;
           dropSlot();
           setPhase("blocked");
         }
@@ -124,7 +127,7 @@ export function CoverMotion({
       void start();
     };
     const unsub = subscribeCoverSlots(() => { if (!slotRef.current) void start(); });
-    startRef.current = () => { void start(); };
+    startRef.current = () => { blocked = false; void start(); };
     document.addEventListener("visibilitychange", onVisibility);
     void start();
     return () => {

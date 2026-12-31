@@ -1,3 +1,4 @@
+import {recover,chunkPath} from "./cover-recovery.mjs";
 // Laboratory only. No cookie, telemetry endpoint or data sent by the probe.
 import site from "./continuity-safari-candidate.mjs";
 const host="patrickroziel-safari-lab.patrickroziel.workers.dev";
@@ -53,6 +54,7 @@ export default {async fetch(req,env){
  if(u.origin!=="https://"+host||!["GET","HEAD"].includes(req.method))return new Response(null,{status:404});
  if(u.pathname==="/navigation-report")return new Response(`<!doctype html><meta name="viewport" content="width=device-width"><pre style="white-space:pre-wrap"></pre><script>document.querySelector("pre").textContent=JSON.parse(sessionStorage.getItem("lab.nav.2")||"[]").map(x=>JSON.stringify(x)).join("\\n")||"Aucune mesure"</script>`,{headers:{"Content-Type":"text/html;charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
  const r=await site.fetch(req,env);
+ if(req.method==="GET"&&u.pathname===chunkPath&&!u.search&&!req.headers.has("range"))return recover(r);
  if(r.status!==200||u.search)return r;
  const type=r.headers.get("content-type")||"";
  const m=u.pathname.match(chunk);
