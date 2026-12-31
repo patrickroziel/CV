@@ -52,7 +52,7 @@ export const v2Tools=[
  define("editorial_verify_light","Contrôler la présence d’une nouvelle publication dans l’index Lights isolé.",{id,lang},["id","lang"]),
  define("editorial_list","Bibliothèque et brouillons. Recherche par titre ou UUID.",{query:string(180),offset:revision,section},[]),
  define("editorial_get","Lire une édition privée avec ses notes, médias et révision. Texte paginé.",{id,lang,offset:revision},["id","lang"]),
- define("editorial_prepare","Préparer une édition riche en privé. Français avant validation puis traductions intégrales. Ne publie rien.",{id,revision,lang,section,changes:article},["revision","lang","changes"],true),
+ define("editorial_prepare","Préparer un brouillon privé. Après validation FR, traduire aussi le sous-titre et les notes pour toute nouvelle langue. Conserver balises, identifiants et sources. Ne publie rien.",{id,revision,lang,section,changes:article},["revision","lang","changes"],true),
  define("editorial_prepare_restore","Préparer le retour à la dernière sauvegarde du brouillon. Ne réactive aucune couverture révoquée.",{id,revision},["id","revision"],true),
  define("editorial_commit","Enregistrer la préparation en brouillon privé. L'approbation et la publication restent réservées au propriétaire dans le studio.",{proposalId:string(43),contentSha256:string(64)},["proposalId","contentSha256"],true),
  define("editorial_verify","Vérifier révision, validation française, traductions, disponibilité des pages et de la couverture.",{id},["id"]),
@@ -134,7 +134,7 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
      requireValue(/^[\w-]{43}$/.test(args.proposalId));
      const p=(await store.read("studio-intent-"+args.proposalId))?.value;
      if(!p||p.expires<=Date.now()||sha256(JSON.stringify(p))!==args.contentSha256)fail("invalid_proposal",409);
-     return change(p.input,null,p.creationId,p.rich);
+     return change(p.input,null,p.creationId,p.rich,p.localized);
    }
    const {docs,etag}=await fresh();
    const d=docs[args.id],pub=live(d),offset=args.offset??0;
@@ -201,9 +201,18 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
        if(src.hash!==d.source.hash||src.revision!==d.source.revision)fail("source_changed",409);
        const working=await entry(d.versions.fr);
        const {stats}=renderRich(src,{...working,cover:!!d.cover});
+       const previews={fr:stats};
+       for(const locale of locales.slice(1)){
+         if(!d.versions[locale])continue;
+         const localized=await (source.draft||source.read)(args.id,locale);
+         if(localized.revision!==src.revision||(localized.templateOnly&&localized.hash!==src.hash))fail("source_changed",409);
+         const edition=await entry(d.versions[locale]);
+         previews[locale]=renderRich(localized,{...edition,cover:!!d.cover}).stats;
+       }
        if((await fresh()).etag!==etag)fail("conflict",409);
-       historical={sourceRevision:src.revision,language:"fr",stats,
-         complete:!stats.unsupported&&!stats.unresolved,publicationLocked:true};
+       historical={sourceRevision:src.revision,language:"fr",stats,previews,
+         complete:!stats.unsupported&&!stats.unresolved,publicationLocked:true,
+         fourReady:approved(d)&&!status(d).translationsRequired.length&&locales.every(l=>previews[l]&&!previews[l].unsupported&&!previews[l].unresolved)};
      }
      return {id:args.id,revision:d.revision,...status(d),historical,publishedRevision:pub?.revision??null,
        hasDraftCover:!!d.cover,hasPublishedCover:!!pub?.cover,materialized:Object.keys(pub?.pages||{}),
@@ -211,14 +220,16 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
    }
    if(name==="editorial_get"||name==="editorial_get_media"){
      const v=d?.versions[args.lang];
-     const src=!d||d.source?await source.read(args.id,args.lang):null;
+     const src=v&&d.source&&source.draft?await source.draft(args.id,args.lang):
+       !d||d.source?await source.read(args.id,args.lang):null;
+     if(src?.templateOnly&&(!v||src.hash!==d.source.hash||src.revision!==d.source.revision))fail("source_changed",409);
      const e=v?await entry(v):src?{title:src.edition.title,body:src.edition.description,subtitle:src.edition.subtitle}:fail("missing",404);
      if((await fresh()).etag!==etag)fail("conflict",409);
      const items=e.inlineMedia||src?.meta?.inlineMedia||[];
      if(name==="editorial_get_media")return {id:args.id,lang:args.lang,items,sourceCover:src?.meta?.bookCoverUrl,hasDraftCover:!!d?.cover};
      requireValue(offset<=e.body.length);
-     return {...e,id:args.id,revision:d?.revision??0,lang:args.lang,fromSource:!v,sourceHash:src?.hash,
-       body:e.body.slice(offset,offset+4096),offset,length:e.body.length,explanatoryNotes:e.explanatoryNotes||src?.edition.explanatoryNotes||[],inlineMedia:items};
+     return {...e,id:args.id,revision:d?.revision??0,lang:args.lang,fromSource:!v,sourceHash:src?.templateOnly?undefined:src?.hash,subtitle:e.subtitle??(src?.templateOnly?undefined:src?.edition.subtitle),
+       body:e.body.slice(offset,offset+4096),offset,length:e.body.length,explanatoryNotes:e.explanatoryNotes||(src?.templateOnly?[]:src?.edition.explanatoryNotes)||[],inlineMedia:items};
    }
    if(name==="editorial_light_quote")args={revision:0,section:"lights",lang:"fr",changes:args};
    if(args.id&&!d)fail("use_source_draft",409);
@@ -249,7 +260,7 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
      }
      args={id:args.id,revision:args.revision,lang:"fr",changes};
    }
-   let input,rich;
+   let input,rich,localized;
    if(name==="editorial_prepare_restore"){
      if(!d?.previous)fail("no_backup",404);
      input={action:"restore",id:args.id,revision:d.revision};
@@ -261,7 +272,12 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
      const section=d?.section??d?.source?.section??args.section??"notes";
      requireValue(!args.section||args.section===section,"section_conflict");
      if(d?.source){
-       requireValue(Object.keys(args.changes).every(k=>["title","body"].includes(k)),"source_metadata_locked");
+       const fields=["title","body"];
+       if(locale!=="fr"){
+         fields.push("subtitle","explanatoryNotes");
+         localized={subtitle:next.subtitle,explanatoryNotes:next.explanatoryNotes};
+       }
+       requireValue(Object.keys(args.changes).every(k=>fields.includes(k)),"source_metadata_locked");
        requireValue(next.title?.trim()&&next.body?.trim());
      }else{
        if(!next.slug&&next.title)next.slug=slugify(next.title)||"publication";
@@ -287,7 +303,7 @@ export function v2Session({store,fresh,live,approved,status,change,source,base})
      input={action:"save",id:args.id,revision:args.revision,lang:locale,title:next.title,body:next.body};
    }
    const creationId=args.id?undefined:crypto.randomUUID();
-   const p={input,rich,creationId,expires:Date.now()+1800000};
+   const p={input,rich,localized,creationId,expires:Date.now()+1800000};
    const proposalId=opaque();
    await store.write("studio-intent-"+proposalId,p,null);
    return {id:args.id||creationId,proposalId,contentSha256:sha256(JSON.stringify(p)),expires:p.expires,action:input.action,lang:input.lang,title:input.title,draftOnly:true};

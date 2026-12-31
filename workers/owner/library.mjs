@@ -51,5 +51,16 @@ export function library(bucket){
    if(items.length<pageSize&&(page+1)*pageSize<total)items.push(...await part(page+1));
    return {total,items:items.slice(0,pageSize)};
  }
- return {list,read,lights};
+ // Never synthesize a source edition. Only draft editing may consult
+ // the approved structural template when the manifest lacks a language.
+ async function draft(id,lang){
+   if(lang==="fr")return read(id,lang);
+   check(["en","pl","es"].includes(lang));
+   const row=(await list()).find(x=>x.id===id);
+   check(row);
+   if(row.languages.includes(lang))return read(id,lang);
+   const fr=await read(id,"fr");
+   return {...fr,lang,templateOnly:true};
+ }
+ return {list,read,lights,draft};
 }

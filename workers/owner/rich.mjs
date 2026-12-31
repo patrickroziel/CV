@@ -27,7 +27,7 @@ function target(value,image=false){
 const link=(url,label)=>target(url)?'<a rel="noopener noreferrer" target="_blank" href="'+target(url)+'">'+text(label)+'</a>':text(label);
 export function renderRich(src,working){
  const {lang,meta={},edition}=src;
- const notes=new Map((edition.explanatoryNotes||[]).map(n=>[n.id,n]));
+ const notes=new Map((working?.explanatoryNotes||(src.templateOnly?[]:edition.explanatoryNotes)||[]).map(n=>[n.id,n]));
  const media=new Map((meta.inlineMedia||[]).map(m=>[m.id,m]));
  const seen=new Map(),stats={sections:0,images:0,notes:0,media:0,unsupported:0,unresolved:0};
  const absent=()=>{stats.unresolved++;return "<mark>Référence indisponible</mark>"};
@@ -88,6 +88,6 @@ export function renderRich(src,working){
    const note=notes.get(id);
    return '<li id="note-'+n+'">'+markup(note.body,false)+(note.sourceUrl?" "+link(note.sourceUrl,"Source"):"")+"</li>";
  }).join("");
- const html="<article>"+cover+"<h2>"+text(working?.title??edition.title)+"</h2><p>"+text(edition.subtitle)+"</p>"+body+(footnotes?"<ol>"+footnotes+"</ol>":"")+"</article>";
+ const html="<article>"+cover+"<h2>"+text(working?.title??edition.title)+"</h2><p>"+text(working?.subtitle??(src.templateOnly?"":edition.subtitle))+"</p>"+body+(footnotes?"<ol>"+footnotes+"</ol>":"")+"</article>";
  return {html,stats};
 }

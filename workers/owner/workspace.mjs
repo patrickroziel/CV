@@ -33,7 +33,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
  const current=()=>store.read("studio-active");
  const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
  async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
- async function change(input,original=null,creationId,rich){
+ async function change(input,original=null,creationId,rich,translation){
    const {docs,etag}=await fresh();
    const action=input.action,create=!input.id&&input.revision===0&&action==="save";
    const key=original?.id??creationId??(create?crypto.randomUUID():input.id);
@@ -64,11 +64,14 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
       const title=text(input.title,200),body=text(input.body,150000);
       // Only compare the current working edition. Never reuse a withdrawn snapshot.
       const prior=old.versions[input.lang];
+      let template;
       if(old.source){
         const src=await source.read(key,"fr");
         if(src.hash!==old.source.hash||src.revision!==old.source.revision)fail("source_changed",409);
         // Keep each historical edition's own note keys, anchors and markup.
-        const localized=input.lang==="fr"?src:await source.read(key,input.lang);
+        const localized=input.lang==="fr"?src:await (source.draft||source.read)(key,input.lang);
+        template=localized;
+        if(localized.templateOnly&&localized.hash!==src.hash)fail("source_changed",409);
         if(localized.revision!==src.revision)fail("source_changed",409);
         const structure=t=>JSON.stringify(t.match(/<[^>]*>|\[\[(?:NOTE|MEDIA):[^\]]+\]\]/g)||[]);
         if(structure(body)!==structure(localized.edition.description))fail("structure_changed",409);
@@ -76,6 +79,26 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
       const priorValue=prior?(await store.read(prior.ref))?.value:null;
       if(prior&&!priorValue)no();
       const edition=rich?.edition??{...priorValue,title,body};
+      if(template&&input.lang!=="fr"){
+        const baseEdition=template.edition;
+        if(translation?.subtitle!==undefined)edition.subtitle=translation.subtitle;
+        if(translation?.explanatoryNotes!==undefined)edition.explanatoryNotes=translation.explanatoryNotes;
+        if(template.templateOnly&&baseEdition.subtitle?.trim()&&!edition.subtitle?.trim())fail("translated_subtitle_required",409);
+        const expected=baseEdition.explanatoryNotes||[];
+        const notes=edition.explanatoryNotes;
+        if(template.templateOnly||notes){
+          if(expected.length!==(notes||[]).length||new Set((notes||[]).map(n=>n.id)).size!==expected.length)
+            fail("translated_notes_required",409);
+          for(const n of expected){
+            const item=notes.find(x=>x.id===n.id);
+            if(!item?.body?.trim()||(item.sourceUrl||"")!==(n.sourceUrl||""))fail("translated_notes_required",409);
+          }
+        }
+        if(template.templateOnly){
+          const {stats}=renderRich(template,{...edition,cover:!!doc.cover});
+          if(stats.unresolved||stats.unsupported)fail("render_incomplete",409);
+        }
+      }
       if(doc.rich){
         const fr=input.lang!=="fr"?(await store.read(old.versions.fr.ref))?.value:null;
         if(input.lang!=="fr"&&!fr)no();
@@ -176,7 +199,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    return {id,lang,section,sourceRevision:revision,hash,previewStats:offset===0?renderRich(src).stats:undefined,title:edition.title,subtitle:edition.subtitle,offset,length:edition.description.length,html:edition.description.slice(offset,offset+4096)};
  }
  async function preview(id,lang,draft=false,offset=0){
-   const src=await source.read(id,lang);
+   const src=await (draft&&source.draft?source.draft:source.read)(id,lang);
    let working,rev;
    if(draft){
      const {docs,etag}=await fresh();
@@ -325,7 +348,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    }
    if(edit&&!isPost&&url.searchParams.has("render")){
      if(!d?.source||!entry)no();
-     const src=await source.read(key,language);
+     const src=await (source.draft||source.read)(key,language);
      if(src.revision!==d.source.revision||(await current())?.etag!==snapshot.etag)no();
      return richPage(src,{...entry,cover:!!d.cover},d.cover);
    }
