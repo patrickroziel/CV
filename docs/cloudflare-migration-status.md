@@ -1,3 +1,9 @@
+## 31 décembre • Candidat iPhone à vérifier
+
+patrickroziel-safari-lab 51f90b23-b215-4e93-891c-a447a4e32123. Retour 4a72cbe4-581c-4e88-a92d-15eaad608a3f pour enlever uniquement la gestion des images éloignées, bbfd881f-b9f6-4211-84cc-ad797d71d8cc pour revenir avant le correctif vidéo. Aucun changement de production. Vérification HTTP 200 du module corrigé (SHA-256 afc86333b86dfe99e8666aec02c38095a5a180b041ab7103af87bd848dfcb045), de Notes FR et Scope FR avec le script. Seules les photos /api/media/photo des cadres object-cover éloignés de plus de 1100 px sont détachées. Aucune intervention sur les URL du coffre. Cela limite les sources actives sans garantir la mémoire réellement libérée par iOS.
+
+Rejeu Chromium 390 px avec HTML distant et fichiers récupérés, refus simulé de play(). 18 réponses image 200. En bas de Notes 7 sources actives sur 11 images, zéro couverture visible manquante aux cinq relevés y compris au retour en haut, puis Scope affiché avec 5 articles. Test isolé avec interception des requêtes, pas un iPhone. Contrôles navigation-lab passés. Script check-cover-scroll.py préparé (syntaxe validée) pour le test direct Playwright, WebKit indisponible ici. Sur iPhone ouvrir en privé /fr/notes du laboratoire, descendre, remonter puis passer à Scope. Attendre la confirmation avant promotion. Dossier V2 au paragraphe suivant.
+
 ## 31 décembre • Convergence V2, catalogue Scope
 
 Worker privé patrickroziel-owner 2c3a1c73-270c-44e5-a25b-1592624544f9 déployé, précédent 88366dd0-b025-41c6-b74e-e89acd137f15. Paramètres et liaisons conservés, secret conservé sans export. Aucun UUID autorisé pour le domaine. Après mise à jour, accès anonyme studio 303, index public du Worker privé 404. La liste personnelle demande un renouvellement OAuth ChatGPT. Demande envoyée. Après reconnexion actualiser les outils si nécessaire et vérifier editorial_scope_catalog. Ne retirer aucun ancien connecteur.

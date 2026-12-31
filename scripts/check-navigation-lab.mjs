@@ -5,7 +5,7 @@ const moduleUrl=s=>"data:text/javascript;base64,"+Buffer.from(s).toString("base6
 const source=n=>readFileSync(new URL("./"+n+".mjs",import.meta.url),"utf8");
 const lab="patrickroziel-safari-lab.patrickroziel.workers.dev";
 const upstream=source("continuity-safari-candidate").replace("patrickroziel-continuity.patrickroziel.workers.dev",lab);
-const {default:worker}=await import(moduleUrl(source("navigation-lab").replace("./continuity-safari-candidate.mjs",moduleUrl(upstream))));
+const {default:worker}=await import(moduleUrl(source("navigation-lab").replace("./cover-recovery.mjs",moduleUrl(source("cover-recovery"))).replace("./continuity-safari-candidate.mjs",moduleUrl(upstream))));
 let ready=false,calls=0;
 const env={SITE:{fetch:()=>new Response("js",{headers:{"content-type":"text/javascript"}})},VAULT:{fetch:u=>{
  calls++;
@@ -24,3 +24,7 @@ assert.match(denied.headers.get("cache-control"),/no-store/);
 assert.equal(calls,3);
 assert.equal((await worker.fetch(new Request("https://patrickroziel.com/fr/notes"),env)).status,404);
 console.log("Navigation lab isolation, cache scope and closed vault OK");
+const {recover,chunkPath}=await import("./cover-recovery.mjs");
+const other=new Response("unrelated",{headers:{"content-type":"application/javascript"}});
+assert.equal(await recover(other),other);
+assert.equal(await (await get(chunkPath)).text(),"js");

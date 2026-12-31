@@ -11,6 +11,50 @@ function navigate(){
    event.preventDefault();event.stopImmediatePropagation();location.assign(a.href);
  },true);
 }
+function windowCovers(){
+ if(!("IntersectionObserver" in window)||!("MutationObserver" in window))return;
+ // Only full-size public R2 photos in fixed-ratio feed frames.
+ // Leave the vault, video playback, responsive sizes and layout to the site.
+ const selector='article img.object-cover[src^="/api/media/photo?src="]';
+ const saved=new WeakMap();
+ const restore=img=>{
+   const attrs=saved.get(img);
+   if(!attrs)return;
+   saved.delete(img);
+   if(img.hasAttribute("src")||img.hasAttribute("srcset"))return;
+   if(attrs.set)img.setAttribute("srcset",attrs.set);
+   img.setAttribute("src",attrs.src);
+ };
+ const io=new IntersectionObserver(rows=>{
+   for(const {target:img,isIntersecting} of rows){
+     if(!img.isConnected)continue;
+     if(isIntersecting){restore(img);continue}
+     if(!img.matches(selector)||img.closest("picture")||img.getBoundingClientRect().height<1)continue;
+     saved.set(img,{src:img.getAttribute("src"),set:img.getAttribute("srcset")});
+     img.removeAttribute("srcset");
+     img.removeAttribute("src");
+   }
+ },{rootMargin:"1100px 0px"});
+ const scan=(node,add)=>{
+   if(node.nodeType!==1)return;
+   const visit=img=>{
+     if(add){if(img.matches(selector)||saved.has(img))io.observe(img)}
+     else{io.unobserve(img);restore(img)}
+   };
+   if(node.tagName==="IMG")visit(node);
+   node.querySelectorAll("img").forEach(visit);
+ };
+ const start=()=>{
+   scan(document.body,true);
+   new MutationObserver(list=>{
+     for(const m of list){
+       m.removedNodes.forEach(n=>scan(n,false));
+       m.addedNodes.forEach(n=>scan(n,true));
+     }
+   }).observe(document.body,{childList:true,subtree:true});
+ };
+ addEventListener("load",start,{once:true});
+}
 function probe(){
  try{
    const key="lab.nav.2",now=()=>performance.timeOrigin+performance.now();
@@ -64,7 +108,7 @@ export default {async fetch(req,env){
    return new Response(r.body,{headers:h});
  }
  if(req.method!=="GET"||!route.test(u.pathname)||!/^text\/html\b/i.test(type)||req.headers.has("rsc"))return r;
- const out=new HTMLRewriter().on("head",{element(e){e.prepend("<script>"+script(probe)+"</script>",{html:true})}})
+ const out=new HTMLRewriter().on("head",{element(e){e.prepend("<script>"+script(probe)+(/\/(notes|scope)$/.test(u.pathname)?script(windowCovers):"")+"</script>",{html:true})}})
  .on('head script[src="/sandbox-nav.js"]',{element(e){e.replace("<script>"+script(navigate)+"</script>",{html:true})}}).transform(r);
  for(const k of ["etag","content-length","last-modified"])out.headers.delete(k);
  return out;
