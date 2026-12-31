@@ -1,3 +1,9 @@
+## 31 décembre • Échec iPhone 17 h 25
+
+Aucune promotion. Safari-lab f8bf32e8-ed48-43d3-aa9e-558bf3c7cfda, retour 7d121bac. Rendu inchangé. Geste remplacé par bouton Diagnostic Notes et Scope. Historique local des 24 dernières mesures, au maximum une toutes les 350 ms de défilement, puis arrêt et clic. /diagnostic dans le même onglet permet de lire la dernière sauvegarde. Aucun envoi. Contrôles HTTP Notes, Scope, diagnostic, puis jsdom sur les deux réponses déployées pour le bouton, historique et fermeture. Aucun contrôle iPhone réalisé par l'agent. La boîte CSS et le test de point ne prouvent pas que les pixels sont peints. Confronter la capture au relevé avant une correction. Le bandeau continue de défiler entre les deux premières captures.
+
+Studio privé c8cb5d54-452d-4036-bc7e-8250be3d2fd9, retour b2f9f3c0. Les liens privatePreviews fournis par editorial_verify sont liés à la révision. Refus des anciens aperçus de traduction testé localement avec translation.test.mjs. Accès MCP personnel en attente de réauthentification, aucun changement de publication réelle ou DNS.
+
 ## 31 décembre • Après le refus iPhone à 17 h 01
 
 Aucune intervention sur la production. Version refusée 19ff66c8. Même préproduction patrickroziel-safari-lab, nouvelle version 7d121bac-2c40-461c-acbf-ec242d526be2. Les captures montrent les contours et le fond de carte, le menu et le libellé Tags sans le reste. Elles ne prouvent pas la présence des nœuds. Sur mobile le flou est porté par le pseudo-élément, avec les valeurs 64 px et 18 px conservées. Pause de l’animation du fond pendant le défilement, retour à l’animation native des tags.

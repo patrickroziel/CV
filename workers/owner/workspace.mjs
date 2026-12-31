@@ -313,6 +313,7 @@ export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base
    }
    if(key&&(!uuid.test(key)||!docs[key]))no();
    const d=edit?docs[key]:live(docs[key]);
+   if(edit&&!isPost&&key&&url.searchParams.has("render")&&url.searchParams.has("revision")&&url.searchParams.get("revision")!==String(d.revision))fail("conflict",409);
    if(!edit&&key&&!d?.visible)no();
    const interactions="studio-reactions-"+key;
    const list=key?await store.read(interactions):null;

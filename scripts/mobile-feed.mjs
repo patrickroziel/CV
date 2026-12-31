@@ -19,37 +19,54 @@ export function mobileFeed(){
       for(const row of rows)if(cards.has(row.target))
         row.target.toggleAttribute("data-distant",!row.isIntersecting);
     },{rootMargin:"800px 0px"});
-    // Sample layout and hit-testing before the alert changes compositor state.
-    // No article text or URL leaves the device.
-    let last=0;
-    document.addEventListener("touchstart",ev=>{
-      if(ev.touches.length!==2||Date.now()-last<2000)return;
-      last=Date.now();
-      const report=[];
-      for(const [label,sel] of [["Cartes","article"],["Titres","article .entry-title"],["Liens","article a[href]"],["Images liées","main a[href] img"],["Tags",".air-tag-track button"],["Menu",".editorial-universe-switch a"]]){
-        const nodes=[...document.querySelectorAll(sel)];
-        let screen=0,hit=0;
-        for(const n of nodes){
-          const r=n.getBoundingClientRect();
-          const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2;
-          const y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
-          if(!r.width||!r.height||x<0||x>=innerWidth||y<0||y>=innerHeight)continue;
-          if(!n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})&&n.checkVisibility)continue;
-          screen++;
-          if(document.elementsFromPoint(x,y).some(e=>n===e||n.contains(e)))hit++;
-        }
-        report.push(label+" "+nodes.length+"/"+screen+"/"+hit);
+    // Staging only. No URLs, page text or remote collection.
+    const host=document.createElement("div");
+    host.style.cssText="position:fixed;right:6px;top:calc(58px + env(safe-area-inset-top));z-index:2147483647";
+    const shadow=host.attachShadow({mode:"open"});
+    shadow.innerHTML='<style>button{float:right;background:#fff;color:#082338;border:2px solid #00647a;border-radius:20px;padding:10px;font: bold 14px system-ui}pre{clear:both;width:min(90vw,390px);max-height:58vh;overflow:auto;white-space:pre-wrap;background:#fff;color:#111;padding:8px;font:13px/1.35 monospace}</style><button type="button" aria-expanded="false">Diagnostic</button><pre hidden></pre>';
+    document.body.append(host);
+    const button=shadow.querySelector("button"),panel=shadow.querySelector("pre");
+    const log=[],key="pr.scroll.1725";
+    let last=-1000,timer,errors=0,removed=0;
+    window.addEventListener("error",()=>errors++);
+    window.addEventListener("unhandledrejection",()=>errors++);
+    new MutationObserver(ms=>{
+      for(const m of ms)for(const n of m.removedNodes)if(n.nodeType===1)
+        removed+=Number(n.matches("article"))+n.querySelectorAll("article").length;
+    }).observe(root,{childList:true,subtree:true});
+    const save=()=>{try{sessionStorage.setItem(key,log.join("\n\n"))}catch{}};
+    function sample(tag){
+      if(!panel.hidden)return;
+      last=performance.now();
+      const list=[...root.querySelectorAll("article")];
+      const lines=[tag+" "+Math.round(last)+"ms y="+Math.round(scrollY)+" DOM="+list.length+" retirés="+removed+" erreurs="+errors];
+      for(const [i,n] of list.entries()){
+        const b=n.getBoundingClientRect();
+        if(b.bottom<45||b.top>innerHeight-35)continue;
+        const t=n.querySelector(".entry-title"),img=n.querySelector("img");
+        const y=(Math.max(45,b.top)+Math.min(innerHeight-35,b.bottom))/2;
+        const hit=document.elementsFromPoint(innerWidth/2,y).some(x=>n.contains(x));
+        const visible=t&&(t.checkVisibility?t.checkVisibility({opacityProperty:true,visibilityProperty:true}):t.getClientRects().length);
+        lines.push("#"+(i+1)+" titre="+(!t?"absent":visible?"présent":"masqué")+" liens="+n.querySelectorAll("a[href]").length+
+          " image="+(!img?"–":!img.complete?"attente":img.naturalWidth||"échec")+" point="+Number(hit)+" loin="+Number(n.hasAttribute("data-distant")));
       }
-      const result="DOM / à l’écran / détectés au point central\n"+report.join("\n")+"\nPosition "+Math.round(scrollY);
-      const show=()=>{clearTimeout(timer);if(!moved)alert(result)};
-      let moved=false;
-      const cancel=()=>{moved=true};
-      const cleanup=()=>{window.removeEventListener("touchmove",cancel);window.removeEventListener("touchend",end)};
-      const end=()=>{cleanup();setTimeout(show,50)};
-      const timer=setTimeout(cleanup,500);
-      window.addEventListener("touchmove",cancel,{passive:true});
-      window.addEventListener("touchend",end,{once:true});
-    },{passive:true,capture:true});
+      lines.push("Menu "+document.querySelectorAll(".editorial-universe-switch a").length+" · tags "+root.querySelectorAll(".air-tag-track button").length+" · catégories "+root.querySelectorAll(".notes-mobile-categories button").length);
+      log.unshift(lines.join("\n"));log.length=Math.min(24,log.length);
+    }
+    button.onclick=()=>{
+      if(panel.hidden){
+        sample("Clic");save();panel.textContent=log.join("\n\n");panel.hidden=false;panel.scrollTop=0;
+      }else panel.hidden=true;
+      button.textContent=panel.hidden?"Diagnostic":"Fermer";
+      button.setAttribute("aria-expanded",String(!panel.hidden));
+    };
+    addEventListener("scroll",()=>{
+      if(performance.now()-last>=350)sample("Défilement");
+      clearTimeout(timer);
+      timer=setTimeout(()=>{sample("Arrêt");save()},220);
+    },{passive:true});
+    addEventListener("pagehide",save);
+    sample("Ouverture");
     let resume;
     window.addEventListener("scroll",()=>{
       document.documentElement.setAttribute("data-feed-scroll","");

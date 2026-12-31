@@ -216,7 +216,7 @@ export function v2Session({store,fresh,live,approved,status,change,source,base,c
      }
      const studio=base+"/studio?id="+args.id;
      const ready=!!(cardsEnabled&&d.rich&&!d.source&&approved(d)&&!status(d).translationsRequired.length);
-     const privatePreviews=(d.source||d.rich)?Object.fromEntries(locales.filter(l=>d.versions[l]).map(l=>[l,studio+"&lang="+l+"&render=1"])):{};
+     const privatePreviews=(d.source||d.rich)?Object.fromEntries(locales.filter(l=>d.versions[l]).map(l=>[l,studio+"&lang="+l+"&render=1&revision="+d.revision])):{};
      return {privatePreviews,reviewTestCards:ready?studio+"&cards=1&revision="+d.revision:null,
        id:args.id,revision:d.revision,...status(d),historical,publishedRevision:pub?.revision??null,
        hasDraftCover:!!d.cover,hasPublishedCover:!!pub?.cover,materialized:Object.keys(pub?.pages||{}),

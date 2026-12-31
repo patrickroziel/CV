@@ -63,7 +63,7 @@ function bootstrap(mode){
 }
 const menu=`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tests Safari</title>
 <style>body{font:17px/1.45 system-ui;color:#eee;background:#06151a;max-width:36em;margin:auto;padding:1em}a{display:block;color:#ace4ef;padding:.7em 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}</style>
-<h1>Tests Safari</h1><p>Comparaison isolée, sans publication. Dans Notes, descendre puis remonter, ouvrir Réflexions humaines puis Scope. Revenir ici par le bouton précédent de Safari.</p>
+<h1>Dernier relevé Safari</h1><pre id="last"></pre><script>try{document.getElementById("last").textContent=sessionStorage.getItem("pr.scroll.1725")||"Aucun relevé dans cet onglet"}catch{}</script><p>Comparaison isolée, sans publication. Dans Notes, descendre puis remonter, ouvrir Réflexions humaines puis Scope. Revenir ici par le bouton précédent de Safari.</p>
 <a href="/fr/notes?diag=lite">A · Sans vidéo ni effets, avec React</a>
 <a href="/fr/notes?diag=html">B · HTML et images différées, sans JavaScript</a>
 <a href="/fr/notes?diag=text">C · HTML sans images, vidéos ni JavaScript</a>
@@ -72,7 +72,7 @@ const menu=`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="vie
 <a href="/fr/notes?diag=dry">F · React sans médias ni effets</a>
 <p>B et C proposent les listes par lots de 24. Les commandes interactives sont absentes de ces deux témoins. Les pages de détail retrouvent le lecteur habituel.</p>
 <details><summary>Derniers relevés locaux des variantes React</summary><pre></pre></details>
-<script>addEventListener("pageshow",()=>{try{document.querySelector("pre").textContent=JSON.parse(sessionStorage.getItem("wk.31")||"[]").map(x=>JSON.stringify(x)).join("\\n")}catch{}})</script></html>`;
+<script>addEventListener("pageshow",()=>{try{document.querySelector("details pre").textContent=JSON.parse(sessionStorage.getItem("wk.31")||"[]").map(x=>JSON.stringify(x)).join("\\n")}catch{}})</script></html>`;
 async function immediate(req,u,env,mode){
  const cat=u.searchParams.get("cat")||"0",lot=u.searchParams.get("lot")||"0";
  if(!/^[0-5]$/.test(cat)||!/^[01]$/.test(lot))return fail(404);

@@ -67,3 +67,7 @@ assert.equal(all.historical.fourReady,true);
 assert.equal(all.historical.publicationLocked,true);
 assert.deepEqual(Object.keys(all.historical.previews),["fr","en","pl","es"]);
 console.log("Four private previews after fresh French approval OK");
+assert.equal(new URL(all.privatePreviews.es).searchParams.get("revision"),String(revision));
+const stale=new URL(verified.privatePreviews.es);
+await assert.rejects(w.route(new Request(stale),stale),/conflict/);
+console.log("Stale translated preview refused");
