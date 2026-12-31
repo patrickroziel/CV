@@ -55,10 +55,10 @@ export default {async fetch(req,env){
      path=rows[0].page;
      if(!/^\/api\/publications\/(fr|en|pl|es)\/[a-f0-9-]{36}\/\d+\/page$/.test(path))return stop(503);
    }
-   if(path.endsWith("/cover")){
+   if(path.endsWith("/cover")||path.endsWith("/card")){
      const index=await read("/api/publications/"+lang+"/index");
      if(!index.ok)return stop(index.status===404?404:503);
-     const rows=(await index.json()).entries.filter(e=>e.cover===path&&safe(e,lang));
+     const rows=(await index.json()).entries.filter(e=>(e.cover===path||e.card===path)&&safe(e,lang));
      if(rows.length!==1||!approvedRows(env,rows).has(rows[0].id+"@"+rows[0].revision))return stop(404);
    }
    const r=await read(path);
@@ -80,7 +80,8 @@ export default {async fetch(req,env){
      if(feed)body=JSON.stringify(await batch(data,lang,feed[2],Number(feed[3])));
      else if(search)body=JSON.stringify(searchIndex(data.entries));
      else body=JSON.stringify(data);
-   }else if(!path.endsWith("/cover"))return stop(503);
+   }else if(!path.endsWith("/cover")&&!path.endsWith("/card"))return stop(503);
+   if(path.endsWith("/card")&&type==="image/jpeg")return new Response(req.method==="HEAD"?null:body,{headers:{"content-type":type,"cache-control":"private, no-store","x-content-type-options":"nosniff"}});
    return new Response(req.method==="HEAD"?null:body,{headers:{"content-type":type,"cache-control":"private, no-store","x-robots-tag":"noindex","content-security-policy":"default-src 'none'; sandbox","x-content-type-options":"nosniff"}});
  }catch{return stop(503)}
 }};

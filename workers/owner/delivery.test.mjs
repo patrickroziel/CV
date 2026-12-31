@@ -1,3 +1,6 @@
+import {readFileSync} from "node:fs";
+// Optionally exercise real JPEGs exported by the Studio browser renderer.
+const cardDir=process.env.CARD_TEST_DIR;
 import {release} from "../../scripts/seo-approved.mjs";
 import {delivery} from "./delivery.mjs";
 import gateway from "../../scripts/domain-publications.mjs";
@@ -6,7 +9,7 @@ import {workspace} from "./workspace.mjs";
 import {sha256} from "./crypto.mjs";
 const data=new Map(),store={read:k=>structuredClone(data.get(k)),write(k,value,e){assert.equal(data.get(k)?.etag??null,e);data.set(k,{value:structuredClone(value),etag:crypto.randomUUID()})}};
 const owner={},base="https://test.invalid";
-const w=workspace({base,sessionKey:"test",admin:async()=>true,store,esc:s=>s,go:()=>true});
+const w=workspace({cardsEnabled:!!cardDir,base,sessionKey:"test",admin:async()=>true,store,esc:s=>s,go:()=>true});
 const api=(n,a)=>w.v2("editorial_"+n,a,["editorial:read","sandbox:draft"]);
 async function prepare(lang,revision,id){
  const {proposalId,contentSha256}=await api("prepare",{lang,...(id?{id}:{}),revision,changes:{title:"Title "+lang,body:"<h2>Section "+lang+"</h2>"}});
@@ -15,7 +18,14 @@ async function prepare(lang,revision,id){
 const {id}=await prepare("fr",0);
 const url=new URL(base+"/studio?id="+id);
 const act=(action,revision)=>{
- const body=new URLSearchParams({action,revision:String(revision),csrf:sha256("studio:test")});
+ const fields={action,revision:String(revision),csrf:sha256("studio:test")};
+ if(cardDir&&action==="publish"){
+   const form=new FormData();
+   for(const [k,v] of Object.entries(fields))form.set(k,v);
+   for(const [i,l] of ["fr","en","pl","es"].entries())form.set("card_"+l,new Blob([readFileSync(cardDir+"/card"+i+".jpg")],{type:"image/jpeg"}),l+".jpg");
+   return w.route(new Request(url,{method:"POST",headers:{origin:base},body:form}),url);
+ }
+ const body=new URLSearchParams(fields);
  return w.route(new Request(url,{method:"POST",headers:{origin:base,"content-length":String(body.toString().length)},body}),url);
 };
 const env={SEO_RELEASE:release,SITE:{fetch:async url=>url.endsWith("/release.json")?Response.json({commit:release}):new Response(null,{status:404})},DOMAIN_APPROVED:"yes",VAULT:{fetch:()=>Response.json({ready:true})},PUBLISHER:{fetch:path=>delivery(new Request(path),owner,store)}};
@@ -59,6 +69,13 @@ for(const l of ["en","pl","es","fr"]){
  assert.equal(doc.status,200);
  assert.equal(doc.headers.get("content-language"),l);
  const html=await doc.text();
+ if(cardDir){
+   assert.ok(html.includes('property="og:image" content="https://patrickroziel.com'+row.card+'"'));
+   assert.ok(html.includes('name="twitter:image" content="https://patrickroziel.com'+row.card+'"'));
+   const r=await get(row.card);
+   assert.equal(r.status,200);
+   assert.deepEqual(Buffer.from(await r.arrayBuffer()),readFileSync(cardDir+"/card"+["fr","en","pl","es"].indexOf(l)+".jpg"));
+ }
  assert.ok(html.includes('rel="canonical" href="https://patrickroziel.com'+page.path+'"'));
  assert.equal((html.match(/rel="alternate"/g)||[]).length,4);
  assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
@@ -77,6 +94,10 @@ assert.equal((await feed("lights")).items[0].cover,row.cover);
 assert.equal((await feed("scope")).total,0);
 assert.deepEqual((await feed("notes",1)).items,[]);
 await act("revokeCover",7);
+if(cardDir){
+ assert.equal((await get(row.card)).status,404);
+ assert.equal((await get(row.card.replace("/7/","/8/"))).status,404);
+}
 assert.equal((await get(row.path)).status,404);
 assert.equal(((await sitemap()).match(/<loc>/g)||[]).length,257);
 assert.equal((await search()).length,0);

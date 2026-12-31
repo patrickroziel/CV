@@ -1,3 +1,4 @@
+import {script} from "./cards.mjs";
 import {delivery} from "./delivery.mjs";
 import {v2Tools} from "./v2.mjs";
 import {library} from "./library.mjs";
@@ -46,7 +47,7 @@ async function handle(req,env){
    if(!saved)throw new EditorialError("conflict","Recommencer",409);
  }};
  const read=name=>req.headers.get("cookie")?.split(/;\s*/).find(x=>x.startsWith("__Host-"+name+"="))?.split("=")[1]||"";
- if(internal)return delivery(req,env,{read:k=>{if(!/^studio-(?:active|(?:page|cover)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error();return store.read(k)}});
+ if(internal)return delivery(req,env,{read:k=>{if(!/^studio-(?:active|(?:page|cover|card)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error();return store.read(k)}});
  const setup=new GitHubOwnerSetup(store,base,(url,opts)=>fetch(url,{...opts,redirect:"manual",cache:undefined}));
  const oauth=new EditorialOAuth(store);
  const need=()=>json({error:"access_denied"},403);
@@ -55,7 +56,8 @@ async function handle(req,env){
  if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.GUARD_TEST});
  const studioKey=k=>{if(typeof k!=="string"||!/^studio-[a-zA-Z0-9_-]+$/.test(k))throw Error("scope");return k};
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
- const studio=workspace({source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
+ if(get&&path==="/studio-cards.js"&&env.STUDIO_CARDS==="1"&&await admin())return script(env.AUTH);
+ const studio=workspace({cardsEnabled:env.STUDIO_CARDS==="1",source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
  if(get&&path==="/.well-known/oauth-authorization-server")return json(authorizationMetadata());
  for(const endpoint of EDITORIAL_MCP_PATHS){

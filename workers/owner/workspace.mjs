@@ -1,3 +1,4 @@
+import {studioCards,validateCard} from "./cards.mjs";
 import {v2Session,validateEdition,renderEdition} from "./v2.mjs";
 import {renderRich} from "./rich.mjs";
 import {opaque,sha256} from "./crypto.mjs";
@@ -22,9 +23,9 @@ export const tools=[
  schema("sandbox_cover","Préparer une couverture PNG/JPEG de test en base64, sans métadonnées privées, jusqu’à 450 000 octets. Publication réservée au propriétaire.",{id,revision:{type:"integer",minimum:1},data:{type:"string",maxLength:600000}},["id","revision","data"],true),
  schema("sandbox_save","Créer ou corriger un brouillon Cloudflare en texte simple. Pour créer, omettre id et utiliser revision 0. Français en premier. Attendre la validation personnelle de cette version dans le studio avant toute traduction intégrale EN, PL et ES. Une édition par appel. La publication nécessite une action dans le back-office.",{id,lang,revision:{type:"integer",minimum:0},title:{type:"string",maxLength:200},body:{type:"string",maxLength:150000}},["lang","revision","title","body"],true)
 ];
-export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
+export function workspace({cardsEnabled=false,source,store,esc,html,go,head,base,admin,sessionKey,read,cookie}){
  // Legacy visible documents have no separate snapshot until the next mutation.
- const snapshotOf=d=>({publishedAt:d.publishedAt,section:d.section,rich:d.rich,revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
+ const snapshotOf=d=>({cards:d.cards,publishedAt:d.publishedAt,section:d.section,rich:d.rich,revision:d.revision,versions:d.versions,pages:d.pages,cover:d.cover,visible:true});
  const live=d=>d?.published??(d?.visible?snapshotOf(d):null);
  const approved=d=>!!d?.versions.fr && d.approvedFr===d.versions.fr.ref;
  const missing=d=>langs.slice(1).filter(l=>!approved(d)||d.versions[l]?.sourceFr!==d.approvedFr);
@@ -50,7 +51,7 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
      const ref=doc.published.cover;
      doc.revoked=[...new Set([...(old.revoked||[]),ref])];
      if(doc.cover===ref)doc.cover=null;
-     doc.published={...doc.published,cover:null,revision:doc.revision};
+     delete doc.cards;doc.published={...doc.published,cards:null,cover:null,revision:doc.revision};
    }
    else if(action==="approveFr"&&input.lang==="fr"&&old.versions.fr)doc.approvedFr=old.versions.fr.ref;
    else if(action==="publish"){
@@ -110,6 +111,12 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
    }else fail();
    // Only the changed document is materialized. Reuse unchanged language fragments.
    if(action==="publish"){
+     delete doc.cards;
+     if(cardsEnabled&&doc.rich){
+       const checked=await Promise.all(langs.map(l=>validateCard(input["card_"+l])));
+       doc.cards={};
+       for(const [i,l] of langs.entries())doc.cards[l]=await stage("card",checked[i]);
+     }
      const pages={},loaded={};
      const french=doc.rich?(await store.read(doc.versions.fr.ref))?.value:null;
      if(doc.rich&&!french)no();
@@ -304,6 +311,10 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
      if((await current())?.etag!==snapshot?.etag)no();
      return html("<p>Publications de test approuvées</p>"+(snapshot?.value.index||[]).map(x=>'<p><a href="/preview/'+x.id+'">'+esc(x.titles.fr)+'</a></p>').join(""));
    }
+   if(edit&&cardsEnabled&&url.searchParams.has("cards")){
+     if(!d?.rich||d.source||missing(d).length||!uuid.test(key))no();
+     return studioCards(d,key,csrf,store,html,esc);
+   }
    const v=d?.versions[language];
    const page=!edit&&v&&d.pages?.[language];
    if(page&&page.source!==v.ref)no();
@@ -333,7 +344,7 @@ export function workspace({source,store,esc,html,go,head,base,admin,sessionKey,r
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
      const actions=((d?.source||d?.rich)&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Page de test publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw","Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée de cet essai")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
-       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!d.source&&!missing(d).length?form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
+       (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!d.source&&!missing(d).length?cardsEnabled&&d.rich?'<a href="?id='+key+'&amp;cards=1">Préparer les cartes et publier en test</a>':form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
      return output('<p>Brouillons privés et essais uniquement. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouvel essai</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
    }
    const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());

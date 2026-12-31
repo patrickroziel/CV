@@ -5,7 +5,7 @@ const deny=(status=404)=>new Response(null,{status,headers});
 export async function delivery(req,env,store){
  const u=new URL(req.url);
  if(u.origin!=="https://publication.internal"||req.method!=="GET"||u.search||!env.DOMAIN_PUBLICATIONS)return deny();
- const match=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/(index|[a-f0-9-]{36})(?:\/(\d+)\/(page|cover))?$/);
+ const match=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/(index|[a-f0-9-]{36})(?:\/(\d+)\/(page|cover|card))?$/);
  if(!match)return deny();
  const [,lang,id,rev,kind]=match;
  const approved=new Set(env.DOMAIN_PUBLICATIONS.split(","));
@@ -27,7 +27,7 @@ export async function delivery(req,env,store){
      paths.add(path);
      alternates[l]=path;
    }
-   const row={id:key,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
+   const row={id:key,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",card:live.cards?.[lang]?root+"/card":null,cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
    entries.push({...row,visuals:v.visuals,byline:v.author,publishedAt:live.publishedAt,subtitle:v.subtitle,summary:v.summary,
      rubricId:v.rubricId,workId:v.workId,category:v.category,collection:v.collection,coverVideoUrl:v.coverVideoUrl,poster:v.poster});
  }
@@ -40,7 +40,7 @@ export async function delivery(req,env,store){
  const row=entries.find(x=>x.id===id);
  if(!row||String(row.revision)!==rev||!kind)return deny();
  const live=snap.value.docs[id].published;
- const key=kind==="page"?live.pages[lang].ref:live.cover;
+ const key=kind==="page"?live.pages[lang].ref:kind==="card"?live.cards?.[lang]:live.cover;
  if(!key)return deny();
  const value=(await store.read(key))?.value;
  if(!value||!await stable())return deny(503);
