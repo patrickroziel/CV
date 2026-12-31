@@ -1,3 +1,9 @@
+## 1er janvier 2027 • JPEG du studio
+
+Worker owner 1aa79f8a-be84-4c95-a1c9-88f29cad053f. Retour possible à 39815142-bc75-4b7d-9ea3-96bd83eb654b. Le rejet invalid_card (Ray a72ce5faed300b5b-CDG) précède l’écriture. Sans octets rejetés ni motif détaillé, aucune attribution certaine à un marqueur Apple. Chromium et WPE WebKit locaux produisent APP0, APP2 ICC 470 octets et SOF0. Le validateur distingue désormais les erreurs, traite les octets de remplissage et les profils ICC segmentés, retire les métadonnées annexes, contrôle les dimensions et la fin du flux. En cas de HTTP 400 jpeg_* uniquement, le client décode l’aperçu en sRGB et encode une fois un JPEG standard avec le code navigateur de jpeg-js 0.4.4. Transport alternatif base64, mêmes contrôles et même validation. Aucune répétition de la confirmation finale.
+
+Essai WebKit WPE 2.53.3 navigateur mobile simulé, générateur original, couverture de test, studio local et stockage en mémoire. Les quatre empreintes reçues correspondent aux aperçus. Avec rejet MIME forcé sur les quatre premiers envois, quatre conversions acceptées puis confirmation HTTP 200. Tests négatifs cards-validation.test.mjs. Aucun accès en écriture au brouillon 8. Safari iOS et publication officielle non vérifiés.
+
 ## 31 décembre 2026 • Publication en deux étapes et révisions MASTER
 
 Versions actives owner ad2f6eea-3f81-4d0a-96b9-330f2d37c9fb et continuity e684b58d-35ed-4544-9868-bd280c4dabd5. Versions antérieures à l’intervention 8624e252-d61e-4a5d-8edc-fd3d002c9f5d et 5f6793ef-3025-41e8-9174-6aa626529c08. Pour revenir en arrière avant toute publication, suspendre les confirmations, rétablir les deux versions sans effacer R2. Après une publication, conserver les versions compatibles avec ses URL.

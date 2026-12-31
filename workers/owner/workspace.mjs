@@ -398,7 +398,14 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
      const split=req.headers.get("x-release")==="2";
      if(input.action==="stageCard"){
        if(!split||!personal||!cardsEnabled||!d?.rich||!approved(d)||missing(d).length||String(d.revision)!==input.revision||!langs.includes(input.locale))fail("card_conflict",409);
-       const image=await validateCard(input.image);
+       let file=input.image;
+       if(input.jpeg!==undefined){
+         if(file||typeof input.jpeg!=="string"||input.jpeg.length>520000)fail("jpeg_transport_size",400);
+         const bytes=Buffer.from(input.jpeg,"base64");
+         if(bytes.toString("base64")!==input.jpeg)fail("jpeg_transport_encoding",400);
+         file=new Blob([bytes],{type:"image/jpeg"});
+       }
+       const image=await validateCard(file);
        const ref=await stage("card",image);
        await store.write("studio-ticket-"+ref.slice(12),{id:key,revision:d.revision,lang:input.locale,session:sha256(sessionKey),expires:Date.now()+900000},null);
        return Response.json({ok:true,ref},{headers:head});
