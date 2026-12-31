@@ -7,7 +7,7 @@ export default {async fetch(req,env,ctx){
  const u=new URL(req.url);
  if(u.origin!==origin)return new Response(null,{status:404});
  if(u.search==="?v2=1"&&req.method==="GET"&&!req.headers.has("rsc")&&
-    (selected(u.pathname)||/^\/(fr\/)?(notes|scope)$/.test(u.pathname))){
+    (selected(u.pathname)||/^\/(fr\/)?(notes|scope|lights)$/.test(u.pathname))){
     const r=await lab.fetch(new Request(origin+u.pathname),env,ctx);
     if(!r.ok)return r;
     return selected(u.pathname)?adapt(u.pathname,r):attach(r);

@@ -18,10 +18,31 @@ function useFeed(React,seed,section){
        generation=part.generation;
        for(const row of part.items){
          const {id,path,revision,cover}=row;
-         if(ids.has(id)||!/^[a-f0-9-]{36}$/.test(id)||row.lang!==lang||row.section!==section||
+         if((section!=="lights"&&row.section!==section)||!["notes","scope","lights"].includes(row.section)||ids.has(id)||!/^[a-f0-9-]{36}$/.test(id)||row.lang!==lang||
             !/^v2-test-(fr|en|pl|es)-[0-9]+$/.test(row.slug)||
-            path!==(lang==="en"?"":"/"+lang)+"/"+section+"/"+row.slug||
+            path!==(lang==="en"?"":"/"+lang)+"/"+row.section+"/"+row.slug||
             (cover&&cover!=="/api/publications/"+lang+"/"+id+"/"+revision+"/cover"))return;
+         if(section==="lights"){
+           ids.add(id);
+           const seen=new Set();
+           const add=(key,kind,mediaUrl,text)=>{
+             if(mediaUrl&&seen.has(mediaUrl))return;
+             if(mediaUrl)seen.add(mediaUrl);
+             const uid="v2-"+id+"-"+key;
+             links.set("/lights/"+uid,path);
+             links.set(path,path);
+             posts.push({id:uid,kind,text,date:row.publishedAt.slice(0,10),postedAt:row.publishedAt,
+               mediaUrl,thumb:kind==="image"?mediaUrl:null,embed:null,file:kind==="video",
+               href:path,source:row.section,author:row.byline||"",quoteSource:"",sourceUrl:null,ownId:null,ratio:"original"});
+           };
+           if(row.section==="lights")add("quote","quote",null,row.summary||row.title);
+           if(cover)add("cover","image",cover,row.title);
+           const local=url=>typeof url==="string"&&url.startsWith("https://media.patrickroziel.com/patrick-roziel/")&&new URL(url).pathname.startsWith("/patrick-roziel/");
+           if(local(row.coverVideoUrl))add("motion","video",row.coverVideoUrl,row.title);
+           for(const m of row.visuals||[])if(local(m.url)&&["image","video"].includes(m.kind)&&/^[\w-]+$/.test(m.id))
+             add("media-"+m.id,m.kind,m.url,m.caption||row.title);
+           continue;
+         }
          const universe=section==="notes"?"notes":"air";
          ids.add(id);
          links.set("/"+universe+"/"+id,path);
@@ -47,6 +68,8 @@ function useFeed(React,seed,section){
  return React.useMemo(()=>rows?[...rows,...seed]:seed,[rows,seed]);
 }
 const replacements={
+ "0njb3wn5_dfdu.js":["ea8b0f05d1ab6d16983af5940708b4e2573f733c88f3f9c6805ac225fc832466",
+ 'e=e??q;let Z="all"===g?Y:',"l","lights"],
  "08dxy3yzl5h7z.js":["9469e779c3e213a4252dee10f18b5630f5ac94fb360ae47eab7f18e5ff81e577",
  'let r=c(),o=u();return(0,t.jsx)(n.default,{...a,href:',
  'let r=c(),o=u();if(typeof e==="string"){const k=e.split(/[?#]/)[0],p=globalThis.__prPublicationLinks?.get(k);if(p)return(0,t.jsx)(n.default,{...a,href:p+e.slice(k.length),prefetch:false})}return(0,t.jsx)(n.default,{...a,href:'],
@@ -65,13 +88,25 @@ export async function adapt(path,response){
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
  const js=new TextDecoder().decode(raw);
  if(pin!==digest||js.split(from).length!==2)return new Response(null,{status:409});
- const injected=section?from+"e=("+useFeed.toString()+")("+to+",e,"+JSON.stringify(section)+");":to;
  // Turbopack resolves the module under the path declared in the frozen RSC.
  // Only the HTTP fetch is versioned. Register the original pinned chunk name.
  const key='"object"==typeof document?document.currentScript:void 0';
  if(js.split(key).length!==2)return new Response(null,{status:409});
  const registered=js.replace(key,'({getAttribute:k=>k==="src"?'+JSON.stringify(path)+':null})');
- return new Response(registered.replace(from,()=>injected),{headers:{"content-type":"application/javascript","cache-control":"private,no-store","x-robots-tag":"noindex","x-content-type-options":"nosniff","x-staged-feed":"1"}});
+ if(section==="lights"){
+   const count='B?"all"===e.id?B.total:B.counts[e.id]??0:';
+   const share='shareUrl:`https://patrickroziel.com/lights/${encodeURIComponent(a.id)}#${encodeURIComponent(a.id)}`';
+   if(registered.split(count).length!==3||registered.split(share).length!==2)return new Response(null,{status:409});
+   const code=registered.replace(from,()=>'const addedLights=('+useFeed.toString()+')(l,[],"lights");Y=addedLights.concat(Y);'+from)
+     .replaceAll(count,'B?"all"===e.id?B.total+addedLights.length:(B.counts[e.id]??0)+addedLights.filter(t=>t.kind===e.id).length:')
+     .replace(share,()=> 'shareUrl:a.id.startsWith("v2-")&&a.href?location.origin+a.href:'+share.slice(9));
+   return reply(code);
+ }
+ const injected=section?from+"e=("+useFeed.toString()+")("+to+",e,"+JSON.stringify(section)+");":to;
+ return reply(registered.replace(from,()=>injected));
+}
+function reply(code){
+ return new Response(code,{headers:{"content-type":"application/javascript","cache-control":"private,no-store","x-robots-tag":"noindex","x-content-type-options":"nosniff","x-staged-feed":"1"}});
 }
 export function attach(r){
  const out=new HTMLRewriter().on("script[src]",{element(el){

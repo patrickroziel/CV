@@ -33,5 +33,8 @@ with sync_playwright() as pw:
         page.wait_for_selector('article a[href="'+path+'"]')
         assert page.locator("article .entry-title").first.inner_text().strip()=="Essai de lecture "+str(number)
         assert page.request.get(base+path).status==200
+    page.goto(base+"/fr/lights?v2=1",wait_until="domcontentloaded")
+    page.wait_for_selector('a[href="/fr/lights/v2-test-fr-27"]')
+    assert page.locator("main").inner_text().count("Cette page vérifie la navigation.")==1
     assert not errors,errors[:3]
     browser.close()
