@@ -1,9 +1,11 @@
+import {matchesSource} from "./source-paths.mjs";
 import {chapter,chapterId} from "./chapter-two.mjs";
 import {routes} from "./seo-approved.mjs";
 import {extra} from "./reserved-pages.mjs";
 export const reserved=new Set([...routes,...extra]);
 const languages=["fr","en","pl","es"];
 export function safe(row,lang){
+ if(row.historical&&row.ownerReleased)return matchesSource(row)&&row.lang===lang&&row.path===row.alternates[lang];
  if(row.id===chapterId||row.historical)return chapter(row)&&row.lang===lang&&row.path===row.alternates[lang];
  return row.lang===lang&&row.path===row.alternates?.[lang]&&languages.every(l=>{
    const path=row.alternates[l];

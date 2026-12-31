@@ -12,11 +12,11 @@ export async function delivery(req,env,store){
  const snap=await store.read("studio-active");
  if(!snap)return deny();
  const entries=[],paths=new Set();
- const pick=(key,d)=>d.source?
+ const pick=(key,d)=>d.source&&!d.published?.domain?
   (key==="876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c"&&d.candidate&&String(d.candidate.revision)===env.CHAPTER_REVISION?d.candidate:null):d.published;
  for(const [key,d] of Object.entries(snap.value.docs)){
    const live=pick(key,d);
-   const ownerReleased=env.OWNER_RELEASES==="yes"&&!d.source&&live?.domain===true;
+   const ownerReleased=env.OWNER_RELEASES==="yes"&&live?.domain===true;
    if((!ownerReleased&&!approved.has(key))||!live?.visible||!live.rich||!["scope","notes","lights"].includes(live.section))continue;
    if(!langs.every(l=>live.versions[l]?.ref&&live.pages[l]?.rich&&live.pages[l].source===live.versions[l].ref))continue;
    if(live.cover&&d.revoked?.includes(live.cover))return deny(503);
@@ -30,7 +30,7 @@ export async function delivery(req,env,store){
      paths.add(path);
      alternates[l]=path;
    }
-   const row={ownerReleased,id:key,historical:!!d.source,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",card:live.cards?.[lang]?root+"/card":null,cover:live.cover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
+   const row={ownerReleased,id:key,historical:!!d.source,lang,path:alternates[lang],alternates,section:live.section,revision:live.revision,title:v.title,slug:v.slug,page:root+"/page",card:live.cards?.[lang]?root+"/card":null,cover:live.cover||live.sourceCover?root+"/cover":null,media:v.media||[],video:!!v.coverVideo};
    entries.push({...row,visuals:v.visuals,byline:v.author,publishedAt:live.publishedAt,subtitle:v.subtitle,summary:v.summary,
      rubricId:v.rubricId,workId:v.workId,category:v.category,collection:v.collection,coverVideoUrl:v.coverVideoUrl,poster:v.poster});
  }
@@ -44,7 +44,15 @@ export async function delivery(req,env,store){
  if(!row||String(row.revision)!==rev||!kind)return deny();
  const live=pick(id,snap.value.docs[id]);
  const key=kind==="page"?live.pages[lang].ref:kind==="card"?live.cards?.[lang]:live.cover;
+ if(kind==="cover"&&!key&&live.sourceCover){
+   if(!await stable())return deny(503);
+   return new Response(null,{status:302,headers:{...headers,location:live.sourceCover}});
+ }
  if(!key)return deny();
+ if(kind==="card"&&live.sourceCover){
+   const check=await fetch(live.sourceCover,{method:"HEAD",redirect:"manual"});
+   if(!check.ok||!check.headers.get("content-type")?.startsWith("image/"))return deny();
+ }
  const value=(await store.read(key))?.value;
  if(!value||!await stable())return deny(503);
  if(kind==="page")return Response.json({...row,html:value.html,author:value.author},{headers});

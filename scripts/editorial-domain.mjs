@@ -5,7 +5,7 @@ export default {async fetch(req,env){
  const u=new URL(req.url);
  if(env.OWNER_RELEASES!=="yes"||env.DOMAIN_APPROVED!=="yes"||env.PUBLICATIONS_ENABLED!=="yes"||
     u.origin!=="https://patrickroziel.com"||req.method!=="GET"||req.headers.has("rsc"))return gateway.fetch(req,env);
- if(selected(u.pathname)&&u.search==="?v2=1"){
+ if(selected(u.pathname)&&["?v2=1","?v2=2"].includes(u.search)){
    const r=await site.fetch(new Request(u.origin+u.pathname),env);
    if(r.ok)try{
      const updated=await adapt(u.pathname,r.clone());

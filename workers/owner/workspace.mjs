@@ -1,3 +1,4 @@
+import {originals} from "../../scripts/source-paths.mjs";
 import {routes} from "../../scripts/seo-approved.mjs";
 import {extra} from "../../scripts/reserved-pages.mjs";
 const reservedPaths=new Set([...routes,...extra]);
@@ -34,13 +35,22 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
  const approved=d=>!!d?.versions.fr && d.approvedFr===d.versions.fr.ref;
  const missing=d=>langs.slice(1).filter(l=>!approved(d)||d.versions[l]?.sourceFr!==d.approvedFr);
  const status=d=>({frenchApproved:approved(d),translationsRequired:missing(d)});
+ async function originalCover(key,d){
+   if(!d?.source||d.cover||!d.rich)return null;
+   const src=await source.read(key,"fr");
+   if(src.hash!==d.source.hash||src.revision!==d.source.revision)fail("source_changed",409);
+   if(!src.meta.bookCoverUrl)return null;
+   const u=new URL(src.meta.bookCoverUrl);
+   if(!((u.origin==="https://patrickroziel.com"&&/^\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(u.pathname))||(u.origin==="https://media.patrickroziel.com"&&u.pathname.startsWith("/patrick-roziel/")))||u.username||u.password||u.search||u.hash)fail("source_cover",409);
+   return u.href;
+ }
  const current=()=>store.read("studio-active");
  const fresh=async()=>{const r=await current();return {docs:r?.value.docs||{},etag:r?.etag||null}};
  async function stage(name,value){const k="studio-"+name+"-"+opaque();await store.write(k,value,null);return k}
  async function change(input,original=null,creationId,rich,translation,personal=false){
    const {docs,etag}=await fresh();
    const releasing=input.action==="release";
-   const action=releasing?"publish":input.action,create=!input.id&&input.revision===0&&action==="save";
+   const action=releasing?"publish":input.action,create=(!input.id||!!original)&&input.revision===0&&action==="save";
    const key=original?.id??creationId??(create?crypto.randomUUID():input.id);
    if(create&&docs[key])fail("conflict",409);
    if(typeof key!=="string"||!uuid.test(key)||(!create&&!docs[key]))no();
@@ -78,11 +88,21 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
    else if(action==="approveFr"&&input.lang==="fr"&&old.versions.fr)doc.approvedFr=old.versions.fr.ref;
    else if(action==="publish"){
      if(releasing){
-       if(!personal||!domainEnabled||!cardsEnabled||!old.rich||old.source||!["notes","scope","lights"].includes(old.section))fail("forbidden",403);
+       if(!personal||!domainEnabled||!cardsEnabled||!old.rich||!["notes","scope","lights"].includes(old.section))fail("forbidden",403);
+       if(old.source){
+         const src=await source.read(key,"fr");
+         if(src.hash!==old.source.hash||src.revision!==old.source.revision||originals[key]?.section!==old.section)fail("source_changed",409);
+         if(!doc.cover&&src.meta.bookCoverUrl){
+           const u=new URL(src.meta.bookCoverUrl);
+           if(!((u.origin==="https://patrickroziel.com"&&u.pathname.startsWith("/api/editorial/assets/"))||(u.origin==="https://media.patrickroziel.com"&&u.pathname.startsWith("/patrick-roziel/")))||u.username||u.password||u.search||u.hash)fail("source_cover",409);
+           doc.sourceCover=u.href;
+         }
+       }
        for(const l of langs){
          const slug=old.versions[l]?.slug;
          const path=(l==="en"?"":"/"+l)+"/"+old.section+"/"+slug;
-         if(!slug||slug.startsWith("v2-test-")||reservedPaths.has(path))fail("reserved_path",409);
+         const frozen=old.source&&originals[key][l];
+         if(!slug||slug.startsWith("v2-test-")||(frozen?slug!==frozen:reservedPaths.has(path)))fail("reserved_path",409);
          for(const [other,d] of Object.entries(docs)){
            const prev=d.domainPaths?.[l];
            if(prev&&(other===key?prev!==path:prev===path))fail("path_conflict",409);
@@ -90,7 +110,7 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
          doc.domainPaths={...doc.domainPaths,[l]:path};
        }
      }else if(old.published?.domain)fail("public_revision",409);
-     if(old.source)fail("rich_preview_required",409);
+     if(old.source&&!releasing)fail("rich_preview_required",409);
      if(!approved(old)||missing(old).length)fail("translations_required",409);
    }
 
@@ -100,7 +120,7 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
       // Only compare the current working edition. Never reuse a withdrawn snapshot.
       const prior=old.versions[input.lang];
       let template;
-      if(old.source){
+      if(old.source&&!rich){
         const src=await source.read(key,"fr");
         if(src.hash!==old.source.hash||src.revision!==old.source.revision)fail("source_changed",409);
         // Keep each historical edition's own note keys, anchors and markup.
@@ -171,9 +191,20 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
    if(action==="publish"){
      delete doc.cards;
      if(cardsEnabled&&doc.rich){
+       if(releasing&&input.ref_fr){
+         doc.cards={};
+         for(const l of langs){
+           const ref=input["ref_"+l];
+           if(!/^studio-card-[a-zA-Z0-9_-]{43}$/.test(ref))fail("card_reference_"+l,409);
+           const ticket=(await store.read("studio-ticket-"+ref.slice(12)))?.value;
+           if(!ticket||ticket.id!==key||ticket.revision!==old.revision||ticket.lang!==l||ticket.expires<Date.now()||ticket.session!==sha256(sessionKey))fail("card_expired_"+l,409);
+           doc.cards[l]=ref;
+         }
+       }else{
        const checked=await Promise.all(langs.map(l=>validateCard(input["card_"+l])));
        doc.cards={};
        for(const [i,l] of langs.entries())doc.cards[l]=await stage("card",checked[i]);
+       }
      }
      const pages={},loaded={};
      const french=doc.rich?(await store.read(doc.versions.fr.ref))?.value:null;
@@ -213,7 +244,7 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
      }
      doc.publishedAt=old.publishedAt||new Date().toISOString();
      doc.published=snapshotOf(doc);
-     if(releasing)doc.published.domain=true;
+     if(releasing){doc.published.domain=true;if(!doc.cover&&doc.sourceCover)doc.published.sourceCover=doc.sourceCover}
    }
    if(old.revision)doc.previous=await stage("revision",old);
    // Older readers must never expose an unapproved working version.
@@ -364,7 +395,21 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
        return go("/studio?id="+key);
      }
      const personal=domainEnabled&&url.searchParams.get("domain")==="1"&&url.searchParams.get("revision")===input.revision;
+     const split=req.headers.get("x-release")==="2";
+     if(input.action==="stageCard"){
+       if(!split||!personal||!cardsEnabled||!d?.rich||!approved(d)||missing(d).length||String(d.revision)!==input.revision||!langs.includes(input.locale))fail("card_conflict",409);
+       const image=await validateCard(input.image);
+       const ref=await stage("card",image);
+       await store.write("studio-ticket-"+ref.slice(12),{id:key,revision:d.revision,lang:input.locale,session:sha256(sessionKey),expires:Date.now()+900000},null);
+       return Response.json({ok:true,ref},{headers:head});
+     }
+     if(split&&(!personal||input.action!=="release"||!input.ref_fr))fail("request_invalid",400);
      const result=await change({...input,id:key,revision:Number(input.revision),lang:language},null,undefined,null,null,personal);
+     if(split){
+       const saved=(await current())?.value.docs[key];
+       if(!saved?.published?.domain||saved.published.revision!==result.revision)fail("readback_failed",409);
+       return Response.json({ok:true,revision:result.revision,paths:saved.domainPaths},{headers:head});
+     }
      return go("/studio?id="+result.id+"&lang="+language);
    }
    if(!key&&!edit){
@@ -373,12 +418,12 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
      return html("<p>Publications de test approuvées</p>"+(snapshot?.value.index||[]).map(x=>'<p><a href="/preview/'+x.id+'">'+esc(x.titles.fr)+'</a></p>').join(""));
    }
    if(edit&&cardsEnabled&&url.searchParams.has("cards")){
-     const chapter=key===chapterId&&d?.source?.section==="notes"&&!!d.cover;
-     if((!chapter&&(!d?.rich||d.source))||missing(d).length||!uuid.test(key))no();
+     const chapter=!d?.rich&&key===chapterId&&d?.source?.section==="notes"&&!!d.cover;
+     if((!chapter&&(!d?.rich||(d.source&&url.searchParams.get("domain")!=="1")))||missing(d).length||!uuid.test(key))no();
      if(url.searchParams.has("revision")&&url.searchParams.get("revision")!==String(d.revision))fail("conflict",409);
      const subtitles={};
      if(chapter)for(const l of langs){const original=await source.draft(key,l);if(!original.templateOnly)subtitles[l]=original.edition.subtitle}
-     return studioCards(d,key,csrf,store,html,esc,chapter,subtitles,domainEnabled&&url.searchParams.get("domain")==="1"&&url.searchParams.has("revision"));
+     return studioCards({...d,cover:d.cover||await originalCover(key,d)},key,csrf,store,html,esc,chapter,subtitles,domainEnabled&&url.searchParams.get("domain")==="1"&&url.searchParams.has("revision"));
    }
    const v=d?.versions[language];
    const page=!edit&&v&&d.pages?.[language];
@@ -396,6 +441,14 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
    }
    if(!edit&&!entry)no();
    if(d&&url.searchParams.has("cover")&&!isPost){
+     if(!d.cover&&edit&&d.source&&d.rich){
+       const link=await originalCover(key,d);
+       if(!link)no();
+       const photo=await fetch(link,{redirect:"manual"});
+       const mime=photo.headers.get("content-type")?.split(";")[0];
+       if(!photo.ok||!["image/jpeg","image/png","image/webp","image/avif"].includes(mime))fail("source_cover_unavailable",409);
+       return new Response(photo.body,{headers:{...head,"content-type":mime}});
+     }
      if(!d.cover)no();
      const image=(await store.read(d.cover)).value;
      if((await current())?.etag!==snapshot.etag)no();
@@ -407,10 +460,10 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
    if(edit){
      const menu='<a href="/studio?library=1">Sources Notes et Scope</a>'+Object.entries(docs).map(([id,row])=>'<p><a href="?id='+id+'">'+esc(row.versions.fr?.title||Object.values(row.versions)[0]?.title||id)+'</a></p>').join("");
      const rev='<input type="hidden" name="revision" value="'+(d?.revision||0)+'">';
-     const chapterActions=key===chapterId&&d?.source&&cardsEnabled?
+     const chapterActions=!d?.rich&&key===chapterId&&d?.source&&cardsEnabled?
        ((d.cover&&!missing(d).length?'<a href="?id='+key+'&amp;cards=1&amp;revision='+d.revision+'">Préparer les quatre cartes du chapitre en privé</a>':"")+
         (d.candidate?form(rev+button("unstageChapter","Retirer la candidature privée")):"")):"";
-     const domainAction=domainEnabled&&cardsEnabled&&d?.rich&&!d.source&&approved(d)&&!missing(d).length?'<p><a href="?id='+key+'&amp;cards=1&amp;domain=1&amp;revision='+d.revision+'">Préparer la publication sur patrickroziel.com</a></p>':"";
+     const domainAction=domainEnabled&&cardsEnabled&&d?.rich&&approved(d)&&!missing(d).length?'<p><a href="?id='+key+'&amp;cards=1&amp;domain=1&amp;revision='+d.revision+'">Préparer la publication sur patrickroziel.com</a></p>':"";
      const actions=domainAction+chapterActions+((d?.source||d?.rich)&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Aperçu de la version publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw",live(d).domain?"Retirer de patrickroziel.com":"Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
        (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!live(d)?.domain&&!d.source&&!missing(d).length?cardsEnabled&&d.rich?'<a href="?id='+key+'&amp;cards=1">Préparer les cartes et publier en test</a>':form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");

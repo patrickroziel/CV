@@ -7,7 +7,7 @@ function useFeed(React,seed,section){
    if(!["fr","en","es","pl"].includes(lang))return;
    const ctrl=new AbortController();
    const load=async()=>{
-     const links=new Map(),posts=[],ids=new Set(seed.map(p=>p.id));
+     const links=new Map(),posts=[],ids=new Set(),existing=new Map(seed.map(p=>[p.id,p]));
      let generation;
      for(let i=0;i<7;i++){
        const r=await fetch("/api/publications/"+lang+"/feed/"+section+"/"+i,{signal:ctrl.signal,credentials:"omit",redirect:"error",cache:"no-store"});
@@ -46,10 +46,10 @@ function useFeed(React,seed,section){
          const universe=section==="notes"?"notes":"air";
          ids.add(id);
          links.set("/"+universe+"/"+id,path);
-         posts.push({id,universe,title:row.title,subtitle:row.subtitle,articleSubtitle:row.subtitle,
+         posts.push({...(existing.get(id)||{}),id,universe,title:row.title,subtitle:row.subtitle,articleSubtitle:row.subtitle,
            date:row.publishedAt.slice(0,10),category:row.category||(universe==="air"?"Parcours":"Essais"),
            rubricId:row.rubricId,workId:row.workId,collectionId:row.collection||null,visible:true,
-           order:-100000+posts.length,tags:[],fileKind:null,fileName:null,fileUrl:null,youtubeUrl:null,
+           order:-100000+posts.length,tags:existing.get(id)?.tags||[], 
            bookCoverUrl:cover||null,description:(row.summary||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")});
        }
        if(part.next===null){
@@ -65,7 +65,7 @@ function useFeed(React,seed,section){
    load().catch(()=>{});
    return ()=>ctrl.abort();
  },[section]);
- return React.useMemo(()=>rows?[...rows,...seed]:seed,[rows,seed]);
+ return React.useMemo(()=>rows?[...rows,...seed.filter(p=>!rows.some(r=>r.id===p.id))]:seed,[rows,seed]);
 }
 const replacements={
  "0njb3wn5_dfdu.js":["ea8b0f05d1ab6d16983af5940708b4e2573f733c88f3f9c6805ac225fc832466",
@@ -111,7 +111,7 @@ function reply(code){
 export function attach(r){
  const out=new HTMLRewriter().on("script[src]",{element(el){
    const path=el.getAttribute("src");
-   if(selected(path))el.setAttribute("src",path+"?v2=1");
+   if(selected(path))el.setAttribute("src",path+"?v2=2");
  }}).transform(r);
  for(const k of ["etag","last-modified","content-length"])out.headers.delete(k);
  out.headers.set("x-staged-feed","1");

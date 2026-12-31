@@ -24,7 +24,8 @@ function install(){
    }).catch(()=>null)]);
    if(controller.signal.aborted)return;
    try{
-     const results=rankSearch([...(base||[]),...(live||[])],query,filter);
+     const updated=new Set((live||[]).map(r=>r.href));
+     const results=rankSearch([...(base||[]).filter(r=>!updated.has(r.href)),...(live||[])],query,filter);
      self.postMessage({key,results,error:!base&&!live,partial:!live||!base||lang!==fallback});
    }catch{self.postMessage({key,error:true,partial:true,results:[]})}
  };

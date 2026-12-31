@@ -1,3 +1,4 @@
+import {originals} from "../../scripts/source-paths.mjs";
 import {Buffer} from "node:buffer";
 import {opaque,sha256} from "./crypto.mjs";
 import {EditorialError} from "./config.mjs";
@@ -134,10 +135,15 @@ export function v2Session({domainEnabled=false,store,fresh,live,approved,status,
      requireValue(/^[\w-]{43}$/.test(args.proposalId));
      const p=(await store.read("studio-intent-"+args.proposalId))?.value;
      if(!p||p.expires<=Date.now()||sha256(JSON.stringify(p))!==args.contentSha256)fail("invalid_proposal",409);
-     return change(p.input,null,p.creationId,p.rich,p.localized);
+     let original=null;
+     if(p.importHash){
+       original=await source.read(p.input.id,"fr");
+       if(original.hash!==p.importHash)fail("source_changed",409);
+     }
+     return change(p.input,original,p.creationId,p.rich,p.localized);
    }
    const {docs,etag}=await fresh();
-   const d=docs[args.id],pub=live(d),offset=args.offset??0;
+   let d=docs[args.id];const pub=live(d),offset=args.offset??0;
    if(name==="editorial_prepare_upload"){
      if(!d||d.revision!==args.revision)fail("conflict",409);
      requireValue(args.size<=1500000&&/^[a-f0-9]{64}$/.test(args.sha256));
@@ -200,24 +206,24 @@ export function v2Session({domainEnabled=false,store,fresh,live,approved,status,
        const src=await source.read(args.id,"fr");
        if(src.hash!==d.source.hash||src.revision!==d.source.revision)fail("source_changed",409);
        const working=await entry(d.versions.fr);
-       const {stats}=renderRich(src,{...working,cover:!!d.cover});
+       const {stats}=d.rich?renderEdition(working,"fr"):renderRich(src,{...working,cover:!!d.cover});
        const previews={fr:stats};
        for(const locale of locales.slice(1)){
          if(!d.versions[locale])continue;
          const localized=await (source.draft||source.read)(args.id,locale);
          if(localized.revision!==src.revision||(localized.templateOnly&&localized.hash!==src.hash))fail("source_changed",409);
          const edition=await entry(d.versions[locale]);
-         previews[locale]=renderRich(localized,{...edition,cover:!!d.cover}).stats;
+         previews[locale]=d.rich?renderEdition(edition,locale).stats:renderRich(localized,{...edition,cover:!!d.cover}).stats;
        }
        if((await fresh()).etag!==etag)fail("conflict",409);
        historical={sourceRevision:src.revision,language:"fr",stats,previews,
-         complete:!stats.unsupported&&!stats.unresolved,publicationLocked:true,
+         complete:!stats.unsupported&&!stats.unresolved,publicationLocked:!d.rich||!domainEnabled,
          fourReady:approved(d)&&!status(d).translationsRequired.length&&locales.every(l=>previews[l]&&!previews[l].unsupported&&!previews[l].unresolved)};
      }
      const studio=base+"/studio?id="+args.id;
-     const ready=!!(cardsEnabled&&d.rich&&!d.source&&approved(d)&&!status(d).translationsRequired.length);
+     const ready=!!(cardsEnabled&&d.rich&&approved(d)&&!status(d).translationsRequired.length);
      const privatePreviews=(d.source||d.rich)?Object.fromEntries(locales.filter(l=>d.versions[l]).map(l=>[l,studio+"&lang="+l+"&render=1&revision="+d.revision])):{};
-     return {privatePreviews,privateChapterRevision:d.candidate?.revision??null,reviewDomainCards:ready&&domainEnabled?studio+"&cards=1&domain=1&revision="+d.revision:null,reviewTestCards:((ready&&!pub?.domain)||(cardsEnabled&&args.id==="876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c"&&historical?.fourReady&&d.cover))?studio+"&cards=1&revision="+d.revision:null,
+     return {privatePreviews,privateChapterRevision:d.candidate?.revision??null,reviewDomainCards:ready&&domainEnabled?studio+"&cards=1&domain=1&revision="+d.revision:null,reviewTestCards:((ready&&!d.source&&!pub?.domain)||(cardsEnabled&&!d.rich&&args.id==="876e4e10-b8a7-4eaf-9d6c-3f9f0b20b36c"&&historical?.fourReady&&d.cover))?studio+"&cards=1&revision="+d.revision:null,
        id:args.id,revision:d.revision,...status(d),historical,publishedRevision:pub?.revision??null,
        hasDraftCover:!!d.cover,hasPublishedCover:!!pub?.cover,materialized:Object.keys(pub?.pages||{}),
        studio:base+"/studio?id="+args.id,preview:pub?base+"/preview/"+args.id:null,production:pub?.domain===true};
@@ -236,10 +242,16 @@ export function v2Session({domainEnabled=false,store,fresh,live,approved,status,
        body:e.body.slice(offset,offset+4096),offset,length:e.body.length,explanatoryNotes:e.explanatoryNotes||(src?.templateOnly?[]:src?.edition.explanatoryNotes)||[],inlineMedia:items};
    }
    if(name==="editorial_light_quote")args={revision:0,section:"lights",lang:"fr",changes:args};
-   if(args.id&&!d)fail("use_source_draft",409);
+   let importHash;
+   if(args.id&&!d){
+     if(name!=="editorial_prepare"||args.lang!=="fr"||args.revision!==0||!originals[args.id])fail("use_source_draft",409);
+     const src=await source.read(args.id,"fr");
+     importHash=src.hash;
+     d={revision:0,versions:{},source:{section:src.section,hash:src.hash,revision:src.revision}};
+   }
    if((d?.revision??0)!==args.revision)fail("conflict",409);
    if(["editorial_link_preview","editorial_import_url","editorial_remove_inline_media","editorial_update_media","editorial_set_video_poster","editorial_set_cover_video"].includes(name)){
-     if(!d?.rich||d.source)fail("source_metadata_locked",409);
+     if(!d?.rich)fail("prepare_master_first",409);
      const fr=await entry(d.versions.fr);
      let items=[...(fr.inlineMedia||[])],body=fr.body,changes={};
      if(name==="editorial_set_cover_video"){
@@ -275,7 +287,8 @@ export function v2Session({domainEnabled=false,store,fresh,live,approved,status,
      const next={...old,...args.changes};
      const section=d?.section??d?.source?.section??args.section??"notes";
      requireValue(!args.section||args.section===section,"section_conflict");
-     if(d?.source){
+     const master=d?.source&&(d.rich||locale==="fr"&&["body","inlineMedia","explanatoryNotes","subtitle"].some(k=>Object.hasOwn(args.changes,k)));
+     if(d?.source&&!master){
        const fields=["title","body"];
        if(locale!=="fr"){
          fields.push("subtitle","explanatoryNotes");
@@ -284,6 +297,23 @@ export function v2Session({domainEnabled=false,store,fresh,live,approved,status,
        requireValue(Object.keys(args.changes).every(k=>fields.includes(k)),"source_metadata_locked");
        requireValue(next.title?.trim()&&next.body?.trim());
      }else{
+       if(master){
+         const pin=originals[args.id];
+         requireValue(pin?.section===section,"unmapped_source");
+         if(!d.rich||!prior?.slug){
+           const src=await source.read(args.id,"fr");
+           requireValue(src.hash===d.source.hash&&src.revision===d.source.revision,"source_changed");
+           if(locale==="fr"){
+             next.title??=src.edition.title;next.body??=src.edition.description;
+             if(src.edition.subtitle)next.subtitle??=src.edition.subtitle;
+             next.explanatoryNotes??=src.edition.explanatoryNotes||[];
+             next.inlineMedia??=src.meta.inlineMedia||[];
+             if(typeof src.meta.category==="string")next.category??=src.meta.category;
+           }
+         }
+         const frozen=pin[locale]||d.domainPaths?.[locale]?.split("/").pop();
+         if(frozen){requireValue(!args.changes.slug||args.changes.slug===frozen,"immutable_path");next.slug=frozen}
+       }
        if(!next.slug&&next.title)next.slug=slugify(next.title)||"publication";
        if(next.rubricId||next.workId)requireValue(section==="scope","scope_only");
        if(section==="scope"&&locale==="fr"&&(next.rubricId||next.workId||next.collection)){
@@ -307,7 +337,7 @@ export function v2Session({domainEnabled=false,store,fresh,live,approved,status,
      input={action:"save",id:args.id,revision:args.revision,lang:locale,title:next.title,body:next.body};
    }
    const creationId=args.id?undefined:crypto.randomUUID();
-   const p={input,rich,localized,creationId,expires:Date.now()+1800000};
+   const p={input,rich,localized,creationId,...(importHash?{importHash}:{}),expires:Date.now()+1800000};
    const proposalId=opaque();
    await store.write("studio-intent-"+proposalId,p,null);
    return {id:args.id||creationId,proposalId,contentSha256:sha256(JSON.stringify(p)),expires:p.expires,action:input.action,lang:input.lang,title:input.title,draftOnly:true};

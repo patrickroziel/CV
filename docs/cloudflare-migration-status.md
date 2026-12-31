@@ -1,3 +1,21 @@
+## 31 décembre 2026 • Publication en deux étapes et révisions MASTER
+
+Versions actives owner ad2f6eea-3f81-4d0a-96b9-330f2d37c9fb et continuity e684b58d-35ed-4544-9868-bd280c4dabd5. Versions antérieures à l’intervention 8624e252-d61e-4a5d-8edc-fd3d002c9f5d et 5f6793ef-3025-41e8-9174-6aa626529c08. Pour revenir en arrière avant toute publication, suspendre les confirmations, rétablir les deux versions sans effacer R2. Après une publication, conserver les versions compatibles avec ses URL.
+
+### Essai c04003e8-bbe1-414d-954c-1ffe9d857c54
+
+Le script réellement lu dans R2 confondait les erreurs réseau, HTTP et de redirection. Aucun objet studio-card ni studio-page au premier relevé. La cause HTTP initiale reste indéterminée faute de journal. Avec les quatre JPEG limités à 390000 octets chacun, le plafond de 1700000 octets ne suffit pas à expliquer l’échec. La révision 8 a accepté en simulation distante les cartes de substitution et le rendu des quatre éditions. Aucun texte changé.
+
+release-client.mjs intercepte le formulaire avant le gestionnaire compilé. Quatre requêtes de préparation indépendantes, tickets privés liés à la session, à la langue, à la révision et à l’UUID pendant 15 minutes. Un POST final réduit, contrôle d'origine et CSRF, sauvegarde, écriture conditionnelle, relecture puis réponse JSON. Affichage de l'étape, du code HTTP, de l'erreur disponible et du CF-Ray en cas de réponse négative. Ne jamais retenter automatiquement sur erreur réseau.
+
+Sur le Worker réel, essai avec écritures R2 chiffrées sous préfixe isolé studio-check, même révision lue mais cartes de substitution, quatre tickets, quatre cartes, quatre pages, sauvegarde, pointeur isolé relu à 9 et HTTP 200. Le contrôle temporaire a été retiré. Ceci ne valide pas le navigateur ni la publication officielle. Au contrôle du domaine, index V2 vide, chapitre 2 original HTTP 200, accès direct à une révision non publiée HTTP 404. Après confirmation personnelle, contrôler les quatre adresses, couvertures, cartes, fils, recherche et sitemap.
+
+### Révisions historiques
+
+Le verrou source_metadata_locked et la comparaison stricte du balisage empêchaient un remplacement structurel. Pour une source Notes ou Scope sans brouillon, editorial_prepare avec UUID, révision 0 et MASTER FR complet. Sinon utiliser la révision courante. Fournir body, title, subtitle, explanatoryNotes et inlineMedia complets, tableau vide pour retirer les éléments. Ne pas fournir de slug de remplacement. Conserver les ancres NOTE et MEDIA correspondant aux tableaux. Commit privé, approbation FR personnelle, EN, PL et ES alignées puis editorial_verify et reviewDomainCards. Le studio ne reçoit aucune autorisation de publier par le seul commit.
+
+source-paths.mjs extrait du registre public intégré à /fr/notes, 101 UUID, 213 chemins existants distincts vérifiés dans la liste gelée. Ne jamais déduire une correspondance à partir du titre. L'original reste disponible jusqu'à la confirmation et redevient la référence au retrait de la révision. Conserver les imports du studio en modules plats avec source-paths.mjs. Test master.test.mjs avec CARD_TEST_DIR, sept sections synthétiques, 26 notes, deux références YouTube et quatre éditions, vérification des pages et retrait en mémoire. Aucun MASTER réel appliqué. La gestion des interactions historiques n’a pas été modifiée.
+
 ## 31 décembre 2026 • Publication personnelle des nouveaux articles
 
 Cloudflare actif à 100 % sur patrickroziel-owner 8624e252-d61e-4a5d-8edc-fd3d002c9f5d et patrickroziel-continuity 5f6793ef-3025-41e8-9174-6aa626529c08. Aucun contenu publié pendant l’opération. Aucun DNS changé. Les corrections historiques du chapitre 2 restent privées et distinctes.

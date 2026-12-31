@@ -1,3 +1,4 @@
+import {code} from "./release-client.mjs";
 import {script} from "./cards.mjs";
 import {delivery} from "./delivery.mjs";
 import {v2Tools} from "./v2.mjs";
@@ -56,6 +57,7 @@ async function handle(req,env){
  if(path==="/guard")return guard(req,{admin,base,sessionKey,html,go,esc,bucket:env.GUARD_TEST});
  const studioKey=k=>{if(typeof k!=="string"||!/^studio-[a-zA-Z0-9_-]+$/.test(k))throw Error("scope");return k};
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
+ if(get&&path==="/release-client.js"&&await admin())return new Response(code,{headers:{...head,"content-type":"application/javascript"}});
  if(get&&path==="/studio-cards.js"&&env.STUDIO_CARDS==="1"&&await admin())return script(env.AUTH);
  const studio=workspace({domainEnabled:env.OWNER_RELEASES==="yes",cardsEnabled:env.STUDIO_CARDS==="1",source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
@@ -164,7 +166,7 @@ export default {
    try{result=await handle(r,e)}
    catch(err){result=err instanceof EditorialError?json({error:err.code},err.status):json({error:"unavailable"},503)}
    const path=new URL(r.url).pathname;
-   if(result.status>=400&&r.method!=="HEAD"&&
+   if(!r.headers.has("x-release")&&result.status>=400&&r.method!=="HEAD"&&
       ((r.headers.get("accept")||"").includes("text/html")||["/","/setup","/login","/logout"].includes(path))&&
       !EDITORIAL_MCP_PATHS.includes(path)&&!path.startsWith("/.well-known/")&&
       (!path.startsWith("/api/editorial/oauth/")||path.endsWith("/authorize"))){
