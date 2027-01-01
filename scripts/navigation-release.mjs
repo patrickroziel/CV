@@ -1,4 +1,5 @@
 // Production candidate. Keep the approved SEO allowlist and vault in the request path.
+import {withPublicationLayout} from "./edition-links.mjs";
 import site from "./seo-continuity.mjs";
 const chunk=/^\/_next\/static\/chunks\/(?:turbopack-)?[a-zA-Z0-9_-]{12,64}\.(js|css)$/;
 const route=/^\/(?:fr\/)?(?:notes|scope|lights|work)$/;
@@ -12,7 +13,7 @@ function navigate(){
 const inline="<script>("+navigate.toString()+")();</script>";
 export default {async fetch(req,env){
  const u=new URL(req.url);
- const r=await site.fetch(req,env);
+ const r=withPublicationLayout(req,await site.fetch(req,env));
  if(r.status!==200||u.search||req.headers.has("range"))return r;
  const type=r.headers.get("content-type")||"";
  const m=u.pathname.match(chunk);

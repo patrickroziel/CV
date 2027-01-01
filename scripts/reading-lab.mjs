@@ -1,4 +1,4 @@
-import {preferEditions} from "./edition-links.mjs";
+import {withPublicationLayout} from "./edition-links.mjs";
 import {preview,actions} from "./reader-preview.mjs";
 const host="patrickroziel-reading-lab.patrickroziel.workers.dev",origin="https://patrickroziel.com";
 const css=`@media(max-width: 900px) and (hover:none) {
@@ -19,5 +19,6 @@ export default {async fetch(req,env){
  if(h.has("location")){const loc=new URL(h.get("location"),target);if(loc.origin===origin)h.set("location",u.origin+loc.pathname+loc.search+loc.hash);}
  if(req.method==="HEAD"||r.status!==200||!/^text\/html\b/i.test(h.get("content-type")||""))return new Response(req.method==="HEAD"?null:r.body,{status:r.status,headers:h});
  h.delete("content-length");h.delete("etag");h.delete("content-encoding");h.set("cache-control","private, no-store");h.set("x-mobile-composition-test","1");
- return new HTMLRewriter().on("head",{element(e){if(/^\/(?:fr\/|pl\/|es\/)?(?:notes|scope|lights)\/[a-z0-9-]+$/.test(u.pathname))e.append("<script>("+preferEditions.toString()+")({})</script>",{html:true});e.append("<style>"+css+"</style>",{html:true})}}).transform(new Response(r.body,{status:200,headers:h}));
+ const styled=new HTMLRewriter().on("head",{element(e){e.append("<style>"+css+"</style>",{html:true})}}).transform(new Response(r.body,{status:200,headers:h}));
+ return withPublicationLayout(req,styled);
 }};

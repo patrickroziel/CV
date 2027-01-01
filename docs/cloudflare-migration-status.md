@@ -1,3 +1,11 @@
+## 2027-01-01 — Disposition commune en production
+
+patrickroziel-continuity 4acde1bf-2d78-4f22-b4c0-8cbf587d807c. Retour par redéploiement à 100 % de d0c4a03a-103c-42e8-8fd1-d4e4a775c8f3. Entrée editorial-domain.mjs, mêmes liaisons et DNS. Modules du lecteur issus de reading-lab ce45e587-5e76-4171-b0be-43e664972cf5. Ne pas importer les styles du laboratoire ou son API reader-test.
+
+edition-links.mjs est commun au lecteur V2 (original-reader + reader-seed + publication-reader) et aux pages historiques via navigation-release. Garder la catégorie et les éditions publiées sur une ligne, la date en fin de contenu et les actions flottantes indépendantes. Les listes et pages sans publication conservent leur structure. Pas de modification des enregistrements ni du processus de validation. 
+
+Tests locaux edition-links.test.mjs sur 213 chemins historiques et publication-query.test.mjs. WebKit préproduction puis production, 7 pages × 4 largeurs, quatre éditions de l'essai, un chapitre, un ancien essai, un article Scope. Alignement, largeur et date conformes sur ces exemples, commandes flottantes présentes après défilement. Accueils FR des quatre univers, sitemap, lien avec utm et couverture révision 9 en HTTP 200. Pas de validation exhaustive sur appareils physiques ou publication Lights distante. React 418 persiste sur les trois pages historiques testées. Écritures de réactions publiques toujours indisponibles, aucune connexion au stockage de réactions de test.
+
 ## 2027-01-01 — Catégorie et langues sur une ligne
 
 Préproduction patrickroziel-reading-lab 2b71321c-6c0c-4796-854d-b67b47df99b1, retour 3e9226c2-be64-48a0-946a-bb840004b471. Rendu initial et placement après montage, date après le texte avant les commentaires. Aucun changement de données ou de gestionnaires d’interaction. Production inchangée.

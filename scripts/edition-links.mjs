@@ -1,5 +1,6 @@
 // Serialized into both frozen Next documents and the live reader.
 export function preferEditions(paths){
+ if(window.__publicationLayout===location.pathname)return;
  const names={fr:"Français",en:"English",pl:"Polski",es:"Español"};
  const page=location.pathname;
  const links=new Map();
@@ -9,9 +10,14 @@ export function preferEditions(paths){
    if([location.origin,"https://patrickroziel.com"].includes(u.origin)&&/^\/(?:fr\/|pl\/|es\/)?(?:notes|scope|lights)\/[a-z0-9-]+$/.test(u.pathname))links.set(code,u.pathname);
  }
  for(const [code,url] of Object.entries(paths))add(code,url);
+ if(!Object.keys(paths).length&&!document.querySelector("main article h1.entry-title,main ol > li[id] span.normal-case.tracking-normal")){
+   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>preferEditions(paths),{once:true});
+   return;
+ }
  if(!links.size)for(const a of document.querySelectorAll('link[rel="alternate"][hreflang]'))add(a.hreflang,a.href);
  const current=[...links].find(([,url])=>url===page)?.[0];
  if(!current)return;
+ window.__publicationLayout=page;
  const requested=new URL(location.href).searchParams.get("lang")?.split("-")[0];
  if(requested&&links.has(requested)&&requested!==current){location.replace(links.get(requested)+location.hash);return}
  // The existing translator skips descendants of data-no-translate.
@@ -123,4 +129,19 @@ export function preferEditions(paths){
    if(!links.has(code))return;
    event.preventDefault();event.stopImmediatePropagation();location.assign(links.get(code));
  },true);
+}
+
+// Apply only to individual public documents. Listings and category pages keep
+// their own navigation. The same client is embedded by the live V2 renderer.
+export function withPublicationLayout(req,response){
+ const url=new URL(req.url);
+ if(req.method!=="GET"||req.headers.has("rsc")||req.headers.has("range")||
+    response.status!==200||response.headers.has("x-publication-layout")||
+    !/^text\/html\b/i.test(response.headers.get("content-type")||"")||
+    !/^\/(?:fr\/|pl\/|es\/)?(?:notes|scope|lights)\/[a-z0-9-]+$/.test(url.pathname))return response;
+ const script="<script>("+preferEditions.toString()+")({})</script>";
+ const out=new HTMLRewriter().on("head",{element(e){e.append(script,{html:true})}}).transform(response);
+ for(const key of ["etag","content-length","last-modified"])out.headers.delete(key);
+ out.headers.set("x-publication-layout","category-editions-v1");
+ return out;
 }
