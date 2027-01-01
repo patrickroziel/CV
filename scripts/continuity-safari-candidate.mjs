@@ -57,6 +57,6 @@ export default {async fetch(req,env){
    }
    for(const [k,v] of Object.entries(shared))if(!staticFile||k!=="Cache-Control")h.set(k,v);
    const response=new Response(req.method==="HEAD"?null:r.body,{status:r.status,headers:h});
-   return req.method==="GET"?restoreMediaResponse(response,url.origin):response;
+   return req.method==="GET"?restoreMediaResponse(response):response;
  }catch{return stop(503)}
 }};
