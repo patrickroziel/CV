@@ -1,3 +1,4 @@
+import {restoreMediaResponse} from "./media-hydration.mjs";
 // Dedicated read-only entry point. No R2 binding, no origin fallback, no write API.
 const preview="patrickroziel-continuity.patrickroziel.workers.dev";
 const sandbox="https://patrickroziel-dynamic-sandbox.patrickroziel.workers.dev";
@@ -55,6 +56,7 @@ export default {async fetch(req,env){
      else if(dest.origin!=="https://media.patrickroziel.com")return stop(404);
    }
    for(const [k,v] of Object.entries(shared))if(!staticFile||k!=="Cache-Control")h.set(k,v);
-   return new Response(req.method==="HEAD"?null:r.body,{status:r.status,headers:h});
+   const response=new Response(req.method==="HEAD"?null:r.body,{status:r.status,headers:h});
+   return req.method==="GET"?restoreMediaResponse(response):response;
  }catch{return stop(503)}
 }};
