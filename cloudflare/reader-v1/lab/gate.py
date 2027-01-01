@@ -11,7 +11,9 @@ for key,(digest,_) in catalog.items():
  assert hashlib.sha256((files/key).read_bytes()).hexdigest()==digest,key
 failures=[]
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--no-sandbox'])
+ engine=os.environ.get('READER_BROWSER','chromium')
+ assert engine in ['chromium','webkit'],engine
+ b=(pw.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--no-sandbox']) if engine=='chromium' else pw.webkit.launch())
  for width in map(int,os.getenv('WIDTHS','375 768 1280').split()):
   for url,k in routes.items():
    if len(k)!=3:continue
