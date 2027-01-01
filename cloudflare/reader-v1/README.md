@@ -21,3 +21,21 @@ Dans un répertoire privé vide, avec D pointant sur ce dossier et SOURCE sur le
 Le générateur refuse les correspondances ambiguës et une sortie existante. Les contrôles dépendent des chemins, du format Flight et des révisions de ces témoins. Le navigateur bloque les appels externes et rejoue les ressources locales. Les mesures de visibilité, de dimensions et de débordement complètent les captures. Les témoins historiques sont rejoués sans réécriture. La simulation de Scandal réinjecte la publication dans original-reader au sein du HTML public. Elle ne simule pas une transaction R2.
 
 Avant toute diffusion, comparer à nouveau les Workers actifs, sauvegarder R2, tester les deux candidats ensemble en préproduction distante, les appels sociaux sur données isolées, les cartes, le mode sans JS, les variantes Safari et les éditions historiques modifiées. Brancher la vérification visuelle au déploiement. Aucun déploiement automatique dans ce dossier.
+
+## Préproduction isolée · 1er janvier 2027
+
+[Accès au lecteur](https://patrickroziel-lecteur-v1.patrickroziel.workers.dev/). Le Worker de démonstration a une seule liaison R2 privée dédiée. Il sert une copie de 11 éditions publiques, sans accès aux services de production. Les likes et commentaires ne circulent pas entre les deux environnements. Toutes les destinations du site ne sont pas incluses. Le code de publication V2 actif reste inchangé.
+
+Les fichiers lab/catalog.json et lab/routes.json décrivent 63 ressources avec leur empreinte SHA-256 et leur type MIME. Les pages historiques conservent leurs données Flight. Lors d’un changement de domaine, recalculer la longueur UTF-8 des segments T et conserver les références internes par UUID sous forme de chemins relatifs. Les composants Servant reconnaissent leurs identifiants natifs spécifiques. Aucun diagramme n’est fabriqué pour une publication sans données correspondantes.
+
+La commande suivante remplace la génération directe pour le candidat. SOURCE contient les deux sauvegardes des Workers et les témoins locaux décrits plus haut. VERIFIED contient les ressources téléchargées en suivant lab/routes.json, nommées d’après ses valeurs. La commande refuse de produire le répertoire final en cas d'échec. Elle ne modifie aucun Worker.
+
+    CHROME=/chemin/absolu/chromium python gate-build.py "$SOURCE" "$VERIFIED" candidate
+
+Contrôles effectués sur 375, 768 et 1280 pixels. Les 24 scénarios de projection et les 33 scénarios de lecture ont réussi. Un fichier Scandal français volontairement altéré a été rejeté. Les quatre drapeaux ont été testés sur le domaine de préproduction. WebKitGTK 2.54 a été testé à 375 pixels. Vérification Safari physique et partage natif encore nécessaires. Le rendu historique signale une divergence React 418 récupérable sur certaines pages. Aucun contrôle obligatoire des autres chemins de déploiement n’est installé sur GitHub ou Cloudflare.
+
+## Récupération privée
+
+Inventaire initial de 4 725 objets, 1 828 730 164 octets. Indices 0 médias (2 885 objets, six pages), 1 cache (78 objets, une page), 2 contenu (1 762 objets, quatre pages). Le stockage de sauvegarde est privé et distinct du laboratoire. Le rapprochement final des clés, tailles, ETag et métadonnées HTTP et personnalisées a réussi. Une copie de contrôle par espace a été relue avec vérification SHA-256. La récupération complète de l’application n’a pas été exécutée.
+
+Utiliser restore.mjs dans un traitement privé, avec un espace de destination vide par indice. Lire les pages manifest/indice/page depuis zéro, parcourir rows et appeler restoreObject pour chaque position. Comparer les inventaires et contrôler les références applicatives avant tout raccordement. Les dates initiales figurent dans les manifestes, les versions internes R2 des objets restaurés seront nouvelles. Les clés de chiffrement applicatives doivent rester disponibles séparément. Ne jamais connecter le coffre au lecteur public.

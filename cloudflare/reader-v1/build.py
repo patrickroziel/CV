@@ -45,3 +45,9 @@ patch('owner/workspace',
          const fragment={title:esc(data.title),html:result.html'''))
 patch('owner/index',('instructions:"','instructions:"Notes, Scope et Livre : titres H2 sémantiques, H3 secondaires. Le lecteur v1 applique automatiquement la présentation. Préserver les repères, cartes, notes et médias existants. Vérifier FR EN PL ES, URL localisées, métadonnées et cartes avant publication. '))
 patch('owner/v2',('caption:string(1000),body:string(8000)','caption:string(1000),title:string(1000),format:{type:"string",enum:["rich"]},body:string(8000)'))
+# Keep only the public reader's known card classes in the display copy.
+patch('owner/rich',
+ ('function markup(raw,markers,refsOnly=false)', 'function markup(raw,markers,refsOnly=false,layout=false)'),
+ ('markup(working?.body??edition.description,true,true)','markup(working?.body??edition.description,true,true,useModel)'),
+ ('parts.push("<"+name+">");','''const klass=layout&&["blockquote","span"].includes(name)?(attr(token,"class")||"").split(/\\s+/).filter(c=>/^(?:ghost-link-card|rich-link-card(?:-(?:copy|eyebrow|host|category|title|desc|action))?)$/.test(c)).join(" "):"";
+     parts.push("<"+name+(klass?' class="'+klass+'"':"")+">");'''))

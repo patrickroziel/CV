@@ -31,3 +31,8 @@ for(const file of [fs.readFileSync('urls','utf8').split('\n')[1].split('/').pop(
  fs.writeFileSync(file+'.after',html.slice(0,start)+out+html.slice(html.indexOf('</body>',start)));
  console.log(lang,row.title);
 }
+const sample=renderRich({lang:'fr',edition:{description:'<blockquote class="rich-link-card unknown" onclick="bad()"><a href="https://patrickroziel.com/fr/notes/example"><span class="rich-link-card-title">Test</span></a></blockquote>'}});
+const card=sample.readerFields().readerBody;
+assert.ok(card.includes('class="rich-link-card"')&&card.includes('class="rich-link-card-title"'));
+assert.ok(!/onclick|unknown/.test(card));
+assert.ok(!sample.readerFields(false).readerBody.includes('rich-link-card'));
