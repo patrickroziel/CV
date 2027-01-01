@@ -11,3 +11,44 @@ jobs:
       - run: node cloudflare/reader-v1/contract.mjs
       - run: python -m compileall -q cloudflare/reader-v1
       - run: node --check cloudflare/reader-v1/lab/index.mjs
+  visual-reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.57.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Fetch and verify isolated reader fixtures
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, urllib.request, os
+          root = pathlib.Path('cloudflare/reader-v1/lab')
+          routes = json.loads((root/'routes.json').read_text())
+          catalog = json.loads((root/'catalog.json').read_text())
+          target = pathlib.Path(os.environ['RUNNER_TEMP'])/'reader-fixtures'
+          target.mkdir()
+          host = 'https://patrickroziel-lecteur-v1.patrickroziel.workers.dev'
+          for key, (digest, mime) in catalog.items():
+              path = next(p for p, k in routes.items() if k == key)
+              assert path.startswith('/') and not path.startswith('//')
+              request = urllib.request.Request(host+path, headers={'User-Agent':'HistoricalReaderCI/1.0','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  assert response.geturl().startswith(host+'/')
+                  data = response.read()
+              assert hashlib.sha256(data).hexdigest() == digest, key
+              (target/key).write_bytes(data)
+          PY
+      - name: Chromium reader checks
+        run: python cloudflare/reader-v1/lab/gate.py "$RUNNER_TEMP/reader-fixtures"
+      - name: Historical pixel parity
+        run: |
+          export CHROME="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python cloudflare/reader-v1/lab/parity.py "$RUNNER_TEMP/reader-fixtures"
+      - name: WebKit mobile and tablet reader checks
+        env:
+          READER_BROWSER: webkit
+          WIDTHS: '375 768'
+        run: python cloudflare/reader-v1/lab/gate.py "$RUNNER_TEMP/reader-fixtures"
