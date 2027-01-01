@@ -1,3 +1,13 @@
+## 2027-01-01 — Consentement OAuth Editorial V2
+
+Worker patrickroziel-owner ba09460c-d4fc-4518-b609-63aecc3c4a1b. Retour possible à 362eb407-e859-4dc0-aa5c-3c5933f7c2d6. Aucun changement de DNS, du lecteur public ou des publications.
+
+Le 401 de découverte annonçait uniquement editorial:read sandbox:draft sur les deux ressources malgré les métadonnées V2 complètes. WWW-Authenticate utilise désormais les droits de la ressource. V2 demande également editorial:publish. V1 reste inchangé. Les actions protégées refusées pour portée insuffisante renvoient le défi MCP dans _meta. La page de consentement précise les droits réellement demandés et editorial_identity affiche ceux délivrés.
+
+Contrôles en ligne après déploiement, en-têtes et métadonnées concordants V1 et V2. Les deux autorisations existantes conservent leurs deux droits. En environnement isolé, studio.test.mjs vérifie la découverte, le consentement, les droits du jeton, l'identité, le refus d'une extension par renouvellement et la révocation. approval.test.mjs réussi. Les décisions personnelles par UUID et révision restent obligatoires.
+
+Prochaine étape personnelle, renouveler uniquement Editorial V2 CF test en contrôlant editorial:publish à l'écran. Puis contrôler editorial_identity sur cette connexion. Aucun nouveau jeton personnel à trois droits vérifié au moment de ce déploiement. Si le client envoie encore une demande réduite, ne pas élargir les droits côté serveur.
+
 ## 2027-01-01 — Editorial V2 depuis la conversation
 
 Worker propriétaire 362eb407-e859-4dc0-aa5c-3c5933f7c2d6, précédent 2e86d263-7833-49ef-977e-54139f1f17c7. Lecteur 45c6a399-3b2b-4f7c-8316-b87f4d9c4a83, précédent 4acde1bf-2d78-4f22-b4c0-8cbf587d807c. Pour revenir en arrière, restaurer les versions précédentes sans toucher au stockage, en vérifiant d'abord les nouvelles références de médias. Aucun changement de DNS. Les clés existantes ont été conservées.

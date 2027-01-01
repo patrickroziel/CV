@@ -71,7 +71,10 @@ async function handle(req,env){
      if(!post)return json({},405);
      const auth=req.headers.get("authorization")||"";
      const principal=auth.startsWith("Bearer ")?await oauth.authenticate(auth.slice(7),base+endpoint).catch(()=>null):null;
-     if(!principal?.scopes.includes("editorial:read"))return json({error:"invalid_token"},401,{"www-authenticate":'Bearer resource_metadata="'+base+'/.well-known/oauth-protected-resource'+endpoint+'", scope="editorial:read sandbox:draft"'});
+     // Use exactly the scopes declared for this resource, never the global list.
+     const requested=protectedResourceMetadata(base+endpoint).scopes_supported.join(" ");
+     const challenge='Bearer resource_metadata="'+base+'/.well-known/oauth-protected-resource'+endpoint+'", scope="'+requested+'"';
+     if(!principal?.scopes.includes("editorial:read"))return json({error:"invalid_token"},401,{"www-authenticate":challenge});
      if(Number(req.headers.get("content-length")||Infinity)>700000)return need();
      const m=await req.json();
      const ok=result=>json({jsonrpc:"2.0",id:m.id,result});
@@ -81,6 +84,12 @@ async function handle(req,env){
      const catalog=(endpoint.includes("/v2/")?[...tools,...v2Tools]:tools).filter(t=>t.annotations.readOnlyHint||principal.scopes.includes("sandbox:draft"));
      if(m.method==="tools/list")return ok({tools:catalog});
      if(m.method==="tools/call"&&endpoint.includes("/v2/")&&v2Tools.some(t=>t.name===m.params?.name)){
+       const tool=v2Tools.find(t=>t.name===m.params.name);
+       if(tool.securitySchemes.some(s=>s.scopes.includes("editorial:publish"))&&!principal.scopes.includes("editorial:publish")){
+         // An existing grant cannot be upgraded by refresh or by a tool call.
+         return ok({isError:true,content:[{type:"text",text:"owner_consent_required"}],
+           _meta:{"mcp/www_authenticate":[challenge+', error="insufficient_scope"']}});
+       }
        try{
          const result=await studio.v2(m.params.name,m.params.arguments||{},principal.scopes,principal);
          return ok({content:[{type:"text",text:JSON.stringify(result)}]});
@@ -94,7 +103,7 @@ async function handle(req,env){
      }
      if(m.method==="tools/call"&&m.params?.name==="editorial_identity"){
        await store.write("verified-"+opaque(),{endpoint,at:Date.now()},null);
-       return ok({content:[{type:"text",text:"Propriétaire GitHub vérifié. "+(principal.scopes.includes("editorial:publish")?"Publication sur confirmation explicite. ":"Aucun droit de publication. ")+endpoint}]});
+       return ok({content:[{type:"text",text:"Propriétaire GitHub vérifié. "+(principal.scopes.includes("editorial:publish")?"Publication sur confirmation explicite. ":"Aucun droit de publication. ")+endpoint+" · Droits accordés : "+principal.scopes.join(" ")}]});
      }
      return json({jsonrpc:"2.0",id:m.id,error:{code:-32601,message:"Unavailable"}});
    }
@@ -149,7 +158,13 @@ async function handle(req,env){
    const data=await oauth.pending(id);
    if(!await admin())return go("/login?request="+encodeURIComponent(id));
    const csrf=await oauth.issueConsent(id);
-   return html('<p>Autoriser ChatGPT à vérifier votre identité et lire les essais de '+esc(data.value.resource)+' ? Droits demandés : '+esc(data.value.scopes.join(', '))+'. sandbox:draft permet de modifier les brouillons privés. '+(data.value.scopes.includes("editorial:publish")?"Vous autorisez aussi la validation du français et la publication réelle sur patrickroziel.com par Editorial V2 après confirmation explicite pour chaque révision.":"Aucune publication directe.")+'</p><form method="post"><input type="hidden" name="request" value="'+esc(id)+'"><input type="hidden" name="csrf" value="'+esc(csrf)+'"><button>Autoriser ces accès</button></form>',cookie("csrf",sha256(id+":"+csrf)));
+   const publish=data.value.scopes.includes("editorial:publish");
+   const rights=publish
+     ?"<p>Editorial V2 pourra valider la version française et publier sur patrickroziel.com. Ces deux actions nécessitent chacune votre confirmation personnelle pour la publication et la révision concernées.</p>"
+     :"<p>Cette demande ne permet ni la validation française ni la publication depuis ChatGPT.</p>";
+   return html('<p>Autoriser ChatGPT à accéder à '+esc(data.value.resource)+' ?</p><p>Droits demandés : '+esc(data.value.scopes.join(', '))+'</p>'+
+     (data.value.scopes.includes("sandbox:draft")?"<p>Modification des brouillons privés autorisée.</p>":"")+rights+
+     '<form method="post"><input type="hidden" name="request" value="'+esc(id)+'"><input type="hidden" name="csrf" value="'+esc(csrf)+'"><button>'+(publish?"Autoriser la validation et la publication sur confirmation":"Autoriser ces accès")+'</button></form>',cookie("csrf",sha256(id+":"+csrf)));
  }
  if(!post||Number(req.headers.get("content-length")||Infinity)>16384)return need();
  if(action==="register")return json(await oauth.register(await req.json()),201);

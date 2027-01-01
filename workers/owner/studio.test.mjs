@@ -80,12 +80,15 @@ async function authorize(path,scope){
  const query=new URLSearchParams({resource,redirect_uri,client_id,scope,code_challenge:Buffer.from(sha256(code_verifier),"hex").toString("base64url"),code_challenge_method:"S256",state:"fixture",response_type:"code"});
  const request=await hit(oauth+"authorize?"+query,200,owner);
  const body=await request.text();
+ assert.ok(body.includes(scope.split(" ").join(", ")));
+ assert.equal(body.includes("Autoriser la validation et la publication sur confirmation"),scope.includes("editorial:publish"));
  const accepted=await hit(oauth+"authorize",303,owner+"; "+request.headers.get("set-cookie").split(";")[0],{request:field(body,"request"),csrf:field(body,"csrf")});
  const code=new URL(accepted.headers.get("location")).searchParams.get("code");
  const args={client_id,redirect_uri,code_verifier,resource,code,grant_type:"authorization_code"};
  const token=await(await hit(oauth+"token",200,"",args)).json();
  await hit(oauth+"token",400,"",args);
- return {client_id,token:token.access_token};
+ assert.equal(token.scope,scope);
+ return {client_id,token:token.access_token,...(token.refresh_token?{refresh:token.refresh_token}:{})};
 }
 const v1="/api/editorial/mcp",v2="/api/editorial/v2/mcp";
 const one=await authorize(v1,"editorial:read sandbox:draft"),two=await authorize(v2,"editorial:read");
@@ -242,11 +245,35 @@ assert.equal((await json(v1,call("editorial_commit",{proposalId:secretDraft.prop
 await hit("/preview/"+secretDraft.id,404);
 console.log("MCP catalog V2 37, V2 read-only 16, V1 10. Scope and endpoint checks OK");
 Object.assign(mode,{OWNER_RELEASES:"yes",STUDIO_CARDS:"1"});
-const ownerGrant=await authorize(v2,"editorial:read sandbox:draft editorial:publish");
+async function discover(endpoint){
+ const r=await worker.fetch(new Request(base+endpoint,{method:"POST",body:"{}"}),{AUTH,...mode});
+ assert.equal(r.status,401);
+ const header=r.headers.get("www-authenticate");
+ const metadata=JSON.parse(await get("/.well-known/oauth-protected-resource"+endpoint));
+ assert.ok(header.includes('resource_metadata="'+base+'/.well-known/oauth-protected-resource'+endpoint+'"'));
+ const scope=header.match(/scope="([^"]+)"/)[1];
+ assert.equal(scope,metadata.scopes_supported.join(" "));
+ return scope;
+}
+const requested=await discover(v2);
+assert.equal(requested,"editorial:read sandbox:draft editorial:publish");
+assert.equal(await discover(v1),"editorial:read sandbox:draft");
+const ownerGrant=await authorize(v2,requested);
+const who=await api("editorial_identity",{},ownerGrant.token);
+assert.ok(who.content[0].text.includes(requested));
+const oldGrant=await authorize(v2,"editorial:read sandbox:draft offline_access");
+const refresh={resource:base+v2,client_id:oldGrant.client_id,grant_type:"refresh_token",refresh_token:oldGrant.refresh};
+const upgrade=await hit(oauth+"token",400,"",{...refresh,scope:requested+" offline_access"});
+assert.equal((await upgrade.json()).error,"invalid_scope");
+const renewed=await hit(oauth+"token",200,"",refresh);
+assert.equal((await renewed.json()).scope,"editorial:read sandbox:draft offline_access");
+console.log("Discovery -> consent -> issued scope -> authenticated identity:",requested);
 const createdV2=await commit(secretDraft);
 const cmd={action:"approveFr",id:createdV2.id,revision:createdV2.revision};
 const deny=await api("editorial_request_decision",cmd);
 assert.equal(deny.content[0].text,"owner_consent_required");
+assert.ok(deny._meta["mcp/www_authenticate"][0].includes('scope="'+requested+'"'));
+assert.ok(deny._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
 const ticketResult=await api("editorial_request_decision",cmd,ownerGrant.token);
 const {ticket,confirmation}=JSON.parse(ticketResult.content[0].text);
 const ok=await api("editorial_confirm_decision",{...cmd,ticket,confirmation},ownerGrant.token);
