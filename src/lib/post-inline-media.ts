@@ -1,5 +1,5 @@
 import type { InlinePostMedia } from "@/lib/types";
-import { normalizeFeaturedEmbed } from "@/lib/featured-embed";
+import { normalizeFeaturedEmbed, protectedEditorialAssetPath } from "@/lib/featured-embed";
 import type { MediaItem, MediaItemType } from "@/lib/types";
 import { isR2Url } from "@/lib/blob-upload";
 
@@ -22,7 +22,8 @@ export function normalizeInlineCarouselItems(value: unknown): MediaItem[] {
     if (type === "image" || type === "youtube" || type === "x") {
       url = normalizeFeaturedEmbed(item)?.url ?? null;
     } else if (type === "file" && typeof item.url === "string") {
-      try {
+      url=protectedEditorialAssetPath(item.url);
+      if(!url)try {
         const parsed = new URL(item.url);
         const host = parsed.hostname.toLowerCase();
         if (parsed.protocol === "https:" && !parsed.username && !parsed.password &&
