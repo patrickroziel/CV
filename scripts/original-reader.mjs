@@ -1,37 +1,13 @@
+import {preferEditions} from "./edition-links.mjs";
 import {seed} from "./reader-seed.mjs";
 import {originals} from "./source-paths.mjs";
 // Flight data must never interpret publication text as model references.
 const literal=obj=>JSON.parse(JSON.stringify(obj,(_,v)=>typeof v==="string"&&v.startsWith("$")?"$"+v:v));
-function start(stream,editions){
+function start(stream){
  document.documentElement.id="__next_error__"; // Next's createRoot path for non-hydrated HTML
  (globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push({"otherChunks":["static/chunks/26dv2ky7agios.js","static/chunks/0wt4bx7eya5il.js","static/chunks/23e6jep2anmtk.js"],"runtimeModuleIds":[94553]});;
  self.__next_f=[[0],[1,stream]];
- // Reuse the chapter switch layout, including the fourth approved edition.
- const chapter=new MutationObserver(()=>{
-   const menu=document.querySelector(".chapter-language-switch");
-   if(!menu||!document.querySelector(".translation-trigger"))return;
-   chapter.disconnect();
-   const template=menu.querySelector("a:not([aria-current])")?.cloneNode(false);
-   if(!template)return;
-   if(!menu.querySelector('[hreflang="es"]')){
-     const es=template.cloneNode(false);es.hreflang=es.lang="es";es.title="Español";es.setAttribute("aria-label",es.title);es.textContent="ES";menu.append(es);
-   }
-   menu.setAttribute("aria-label","Français / English / Polski / Español");
-   const active=menu.querySelector("[aria-current]")?.className;
-   for(const a of menu.querySelectorAll("a[hreflang]")){
-     if(!editions[a.hreflang])continue;
-     a.href=editions[a.hreflang];
-     if(a.pathname===location.pathname){a.setAttribute("aria-current","page");if(active)a.className=active}
-     else{a.removeAttribute("aria-current");a.className=template.className}
-   }
- });
- chapter.observe(document,{subtree:true,childList:true});
  document.addEventListener("click",event=>{
-   const item=event.target.closest?.('.translation-menu [role="menuitem"]');
-   if(item){
-     const choice=Object.entries({"🇫🇷":"fr","🇺🇸":"en","🇵🇱":"pl","🇪🇸":"es"}).find(([flag])=>item.textContent.includes(flag));
-     if(choice){event.preventDefault();event.stopImmediatePropagation();location.assign(editions[choice[1]]);return}
-   }
    const a=event.target.closest?.("a[href]");
    if(!a||event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||a.target||a.hasAttribute("download")||a.origin!==location.origin||a.pathname===location.pathname)return;
    event.preventDefault();event.stopImmediatePropagation();location.assign(a.href);
@@ -81,5 +57,5 @@ export function original(row,body,nonce){
  for(const [code,path] of Object.entries(row.alternates))d["14"].push(["$","link",code,{rel:"alternate",hrefLang:code,href:"https://patrickroziel.com"+path}]);
  const flight="7:X\n"+Object.entries(d).sort(([a],[b])=>parseInt(a,16)-parseInt(b,16)).map(([k,v])=>k+":"+(k==="7"||typeof v==="string"&&v.startsWith("I[")?v:JSON.stringify(v))+"\n").join("");
  const scripts=seed.scripts.flatMap(src=>src===seed.rows["23"]?files:["24","25","26","27"].some(k=>src===seed.rows[k])?[]:[src]);
- return '<script nonce="'+nonce+'">('+start.toString()+')('+JSON.stringify(flight).replaceAll("<","\\u003c")+','+JSON.stringify(row.alternates)+')</script>'+scripts.map(src=>'<script async src="'+src+'"></script>').join("");
+ return '<script nonce="'+nonce+'">('+preferEditions.toString()+')('+JSON.stringify(row.alternates).replaceAll("<","\\u003c")+');('+start.toString()+')('+JSON.stringify(flight).replaceAll("<","\\u003c")+')</script>'+scripts.map(src=>'<script async src="'+src+'"></script>').join("");
 }

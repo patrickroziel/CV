@@ -1,3 +1,11 @@
+## 2027-01-01 — Sélection des éditions en préproduction
+
+Worker patrickroziel-reading-lab 3e9226c2-be64-48a0-946a-bb840004b471. Retour possible à c8c02014-cfc5-4d05-ba62-db3a438bba94. Production inchangée. Inclure edition-links.mjs dans les modules du lecteur. Réutiliser également le branchement HTMLRewriter de reading-lab pour les pages historiques lors de la promotion, sans reprendre les styles de diagnostic.
+
+Les boutons HTML étaient remplacés au montage React. Le lecteur rétablit les liens depuis alternates et, pour les pages figées, les liens hreflang publiés après montage. Le sélecteur redirige vers ces URL et le traducteur respecte data-no-translate. Les langues absentes restent gérées par le sélecteur existant. Vérifier la détection du montage React lors de toute nouvelle compilation du lecteur figé.
+
+WebKit mobile 390 px distant, essai révision 9, FR → ES via le menu puis PL → EN → FR via les liens, HTTP 200 sans appel de traduction observé. Après ajustement du montage historique, nouveau contrôle ES et liens Notes, Scope et chapitre 1. Erreur React 418 texte également observée sur la production historique Notes et erreurs de préchargement RSC en préproduction. Lights et iPhone physique à vérifier. Aucune écriture éditoriale.
+
 ## 1er janvier 2027 • Composants historiques en préproduction
 
 patrickroziel-reading-lab c8c02014-cfc5-4d05-ba62-db3a438bba94 (avant travaux d9fa0c3f-bcbe-4a72-b2da-abe7d651a12e). Entrée reading-lab.mjs, PUBLIC vers continuity et OWNER vers owner. Studio 2e86d263-7833-49ef-977e-54139f1f17c7 (précédent 1aa79f8a-be84-4c95-a1c9-88f29cad053f). Domaine principal inchangé. Pas de nouvelle publication. Vérifier visuellement avant activation.
