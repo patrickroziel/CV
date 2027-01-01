@@ -79,6 +79,7 @@ env.NODE_OPTIONS=((env.NODE_OPTIONS||"")+" --require="+process.cwd()+"/scripts/n
 execFileSync("node",["--import","tsx","scripts/check-modular.ts",".shadow/public.json",".shadow/files.json"],{env,stdio:"inherit"});
 execFileSync("node",["--import","tsx","scripts/check-lifecycle.ts"],{env,stdio:"inherit"});
 execFileSync("npm",["run","test:editorial"],{env,stdio:"inherit"});
+execFileSync("node",["--test","scripts/media-hydration.test.mjs"],{env,stdio:"inherit"});
 if(config.vars.MEDIA_STAGE==="vault")execFileSync("node",["scripts/verify-vault.mjs"],{env,stdio:"inherit"});
 const {entries,objects}=JSON.parse(await readFile(".shadow/files.json","utf8"));
 const all=new Map(objects);
@@ -159,7 +160,7 @@ try {
       if(variant)assert.ok(html.includes('lang="es"'),"Missing Spanish variant");
       const name=out+(variant?"/_edition/es"+path.split("?")[0]:path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
-      await writeFile(name,html.replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
+      await writeFile(name,html.replaceAll("https://patrickroziel.com/api/editorial/assets/","/sandbox-media00000000000/api/editorial/assets/").replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
     }
   }
   await Promise.all([render(),render()]);
