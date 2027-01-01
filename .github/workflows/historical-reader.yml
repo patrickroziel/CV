@@ -12,7 +12,7 @@ jobs:
       - run: python -m compileall -q cloudflare/reader-v1
       - run: node --check cloudflare/reader-v1/lab/index.mjs
   visual-reader:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
