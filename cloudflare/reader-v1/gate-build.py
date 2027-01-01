@@ -10,7 +10,9 @@ with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
  stage=Path(tmp)/'stage'
  run(sys.executable,root/'build.py',src,stage)
  for path in stage.glob('*/*.mjs'):run('node','--check',path)
+ run("node",root/"contract.mjs")
  run('node',root/'replay.mjs',stage,cwd=src)
  run(sys.executable,root/'check.py',cwd=src)
  run(sys.executable,root/'lab/gate.py',controls)
+ run(sys.executable,root/"lab/parity.py",controls)
  stage.rename(output)

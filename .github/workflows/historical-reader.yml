@@ -1,0 +1,13 @@
+name: Historical reader
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c cloudflare/reader-v1/historical.sha256
+      - run: node cloudflare/reader-v1/contract.mjs
+      - run: python -m compileall -q cloudflare/reader-v1
+      - run: node --check cloudflare/reader-v1/lab/index.mjs

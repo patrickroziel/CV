@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     p.goto(host+url,timeout=14000)
     p.wait_for_timeout(450)
     count=lambda s:p.locator(s).count()
-    n=[7,5,4,10][int(k[0])]
+    n=[7,5,4,10,6,5][int(k[0])]
     h='article h2.air-part-title[data-section-number]'
     assert count(h)==count('.article-section-nav a')==n
     assert count('.entry-subtitle')==1

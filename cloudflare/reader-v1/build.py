@@ -51,3 +51,10 @@ patch('owner/rich',
  ('markup(working?.body??edition.description,true,true)','markup(working?.body??edition.description,true,true,useModel)'),
  ('parts.push("<"+name+">");','''const klass=layout&&["blockquote","span"].includes(name)?(attr(token,"class")||"").split(/\\s+/).filter(c=>/^(?:ghost-link-card|rich-link-card(?:-(?:copy|eyebrow|host|category|title|desc|action))?)$/.test(c)).join(" "):"";
      parts.push("<"+name+(klass?' class="'+klass+'"':"")+">");'''))
+patch('owner/workspace',
+ ('import {renderRich}', 'import {semantic} from "./model.mjs";\nimport {renderRich}'),
+ ('const result=renderEdition(data,language);','''const articleModel=["scope","notes"].includes(doc.section);
+         const result=renderEdition(articleModel?{...data,body:semantic(data.body)}:data,language);'''),
+ ('structure(data.body)!==structure(french.body)','structure(semantic(data.body))!==structure(semantic(french.body))'),
+ ('(data.body.match(/<h2','(semantic(data.body).match(/<h2'))
+patch('owner/index',('Notes, Scope et Livre : titres H2 sémantiques, H3 secondaires.', 'Pour toute création, modification et traduction depuis ChatGPT, réutiliser exclusivement les composants et styles historiques de Scope (AirArticle), Notes (EntryReader) et Livre (BookReader). Ne jamais exiger une nouvelle validation graphique. Convertir les intertitres explicites en H2 et les subdivisions en H3, y compris depuis Markdown ou texte brut. Respecter les paragraphes sans inventer de titres, de numéros, de styles ni de média.'))
