@@ -159,7 +159,7 @@ try {
       if(variant)assert.ok(html.includes('lang="es"'),"Missing Spanish variant");
       const name=out+(variant?"/_edition/es"+path.split("?")[0]:path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
-      await writeFile(name,html.replaceAll("https://patrickroziel.com/api/editorial/assets/","/sandbox-media00000000000/api/editorial/assets/").replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
+      await writeFile(name,html.replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
     }
   }
   await Promise.all([render(),render()]);
