@@ -2,10 +2,18 @@ import type { FeaturedEmbed } from "@/lib/types";
 import { vimeoCanonical } from "@/lib/utils";
 import { isR2Url } from "@/lib/blob-upload";
 
+/** Relative paths emitted by the frozen Cloudflare snapshot are already guarded by the vault. */
+export function protectedEditorialAssetPath(value: string): string | null {
+  const match=value.match(/^\/(?:sandbox-media00000000000\/)?api\/editorial\/assets\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/([\w.-]{1,160})$/);
+  return match && match[1]!=="." && match[1]!==".." ? value : null;
+}
+
 function posterOf(raw: unknown) {
   if (!raw || typeof raw !== "object" || !("posterUrl" in raw)) return undefined;
   const value = (raw as { posterUrl?: unknown }).posterUrl;
   if (typeof value !== "string" || value.length > 2048) return undefined;
+  const protectedPath=protectedEditorialAssetPath(value.trim());
+  if(protectedPath && /\.(?:jpe?g|png|webp|avif)$/i.test(protectedPath))return protectedPath;
   try {
     const poster = new URL(value.trim());
     if (poster.protocol !== "https:" || poster.username || poster.password) return undefined;
@@ -22,6 +30,15 @@ export function normalizeFeaturedEmbed(raw: unknown): FeaturedEmbed | null {
   const item = raw as Partial<FeaturedEmbed>;
   if (typeof item.url !== "string" || item.url.length > 2048) return null;
   const url = item.url.trim();
+  const protectedPath=protectedEditorialAssetPath(url);
+  if(protectedPath){
+    if(item.type==="image")return {type:"image",url:protectedPath};
+    if(item.type==="video" && /\.(?:mp4|webm|ogg|mov)$/i.test(protectedPath)){
+      const posterUrl=posterOf(item);
+      return {type:"video",url:protectedPath,...(posterUrl?{posterUrl}:{})};
+    }
+    return null;
+  }
   try {
     const u = new URL(url);
     if (u.protocol !== "https:") return null;
