@@ -11,7 +11,7 @@ export default {async fetch(req,env){
  const target=new URL(u.pathname+u.search,"https://patrickroziel.com");
  if(target.origin!=="https://patrickroziel.com")return new Response(null,{status:404});
  let response=await env.PRODUCTION.fetch(new Request(target,{method:req.method,headers:h,redirect:"manual"}));
- if(req.method==="GET")response=await restoreMediaResponse(response);
+ if(req.method==="GET")response=await restoreMediaResponse(response,u.origin);
  const headers=new Headers(response.headers);
  headers.set("X-Robots-Tag","noindex, nofollow");
  headers.set("Cache-Control","private, no-store");
