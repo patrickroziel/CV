@@ -1,3 +1,9 @@
+## 2027-01-01 — Catégorie et langues sur une ligne
+
+Préproduction patrickroziel-reading-lab 2b71321c-6c0c-4796-854d-b67b47df99b1, retour 3e9226c2-be64-48a0-946a-bb840004b471. Rendu initial et placement après montage, date après le texte avant les commentaires. Aucun changement de données ou de gestionnaires d’interaction. Production inchangée.
+
+WebKit distant, 320, 390, 768 et 1440 px sur Qui est le robot maintenant ?, chapitre 1 et Licencié pour faute grave. 12 vérifications réussies de disposition et de largeur. Lights vérifié uniquement sur structure locale de citation. Avertissement de réhydratation React 418 toujours observable sur les pages historiques. Pas de test physique iPhone de cette disposition.
+
 ## 2027-01-01 — Sélection des éditions en préproduction
 
 Worker patrickroziel-reading-lab 3e9226c2-be64-48a0-946a-bb840004b471. Retour possible à c8c02014-cfc5-4d05-ba62-db3a438bba94. Production inchangée. Inclure edition-links.mjs dans les modules du lecteur. Réutiliser également le branchement HTMLRewriter de reading-lab pour les pages historiques lors de la promotion, sans reprendre les styles de diagnostic.

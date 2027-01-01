@@ -21,6 +21,63 @@ export function preferEditions(paths){
  };
  protect();
  let timer=0, retries=0;
+ function arrange(menu){
+   const article=document.querySelector("main article[data-section-tone]");
+   const title=article?.querySelector("h1.entry-title");
+   const light=document.querySelector("main ol > li[id] span.normal-case.tracking-normal");
+   const chapter=title?.closest(".chapter-title-row");
+   const meta=(chapter||title)?.previousElementSibling;
+   const scope=article?.querySelector('[id^="air-body-"] nav[aria-label="Scope"]');
+   const comments=article?.querySelector('[id^="post-comments-"]');
+   let row;
+   function footer(source,text,anchor){
+     const date=document.createElement(source.matches("time")?"time":"p");
+     date.dataset.publicationDate="";
+     date.className=source.matches("time")?source.parentElement.className:source.className;
+     if(source.dateTime)date.dateTime=source.dateTime;
+     date.textContent=text;
+     date.style.cssText="display:block;text-align:right;margin-top:1rem;font-size:11px";
+     anchor.before(date);
+   }
+   if(scope?.firstElementChild){
+     row=document.createElement("div");
+     scope.before(row);
+     row.append(scope.firstElementChild);
+     if(!scope.childElementCount)scope.style.display="none";
+     const date=comments?.nextElementSibling;
+     if(date?.matches("p.text-right")&&/^\d{4}-\d{2}-\d{2}$/.test(date.textContent.trim())){
+       footer(date,date.textContent,comments);
+       date.hidden=true;
+     }
+   }else if(light&&page.includes("/lights/")){
+     row=light.parentElement;
+     const actions=row.nextElementSibling;
+     if(!actions)return;
+     const end=actions.matches("p,.rich-html,blockquote,div:has(> p.font-serif)")?actions.nextElementSibling:actions;
+     if(!end)return;
+     footer(light,light.textContent,end);
+     light.hidden=true;
+   }else if(meta&&comments){
+     const time=meta.querySelector(":scope > time");
+     const parts=meta.matches("p")?meta.textContent.match(/^(.+?)\s*·\s*([^·]+)$/):null;
+     const category=time?meta.firstElementChild?.textContent:parts?.[1];
+     if(!category)return;
+     row=document.createElement("div");
+     row.className=meta.className;
+     const label=document.createElement("span");
+     label.textContent=category;
+     row.append(label);
+     meta.before(row);
+     meta.style.display="none";
+     footer(time||meta,time?.textContent||parts[2],chapter?comments.parentElement:comments);
+     if(!chapter)title.style.marginTop="0.5rem";
+   }else return;
+   row.dataset.editionRow="";
+   row.style.cssText="display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:6px;min-width:0";
+   row.firstElementChild.style.cssText="min-width:0;overflow-wrap:anywhere";
+   menu.style.cssText="display:inline-flex;flex:none;white-space:nowrap;margin:0;letter-spacing:normal";
+   row.append(menu);
+ }
  function sync(){
    if(location.pathname!==page){observer.disconnect();root.removeAttribute("data-no-translate");return}
    protect();
@@ -53,6 +110,7 @@ export function preferEditions(paths){
      if(l===current)a.setAttribute("aria-current","page");
      return a;
    }));
+   arrange(menu);
  }
  const observer=new MutationObserver(sync);
  observer.observe(document,{subtree:true,childList:true});
