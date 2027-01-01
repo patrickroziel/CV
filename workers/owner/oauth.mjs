@@ -41,7 +41,7 @@ export function protectedResourceMetadata(resource = resourceUrl()) {
         authorization_servers: [
             editorialBase()
         ],
-        scopes_supported: SCOPES.filter((s)=>s !== "offline_access"),
+        scopes_supported: SCOPES.filter((s)=>s !== "offline_access" && (s!=="editorial:publish"||resource.endsWith("/v2/mcp"))),
         bearer_methods_supported: [
             "header"
         ]
@@ -102,6 +102,7 @@ export class EditorialOAuth {
         const resource = params.get("resource") ?? "";
         if (!isEditorialResource(resource)) throw new EditorialError("invalid_target", "Ressource OAuth incorrecte.");
         const requested = scopes(params.get("scope") ?? "");
+        if(requested.includes("editorial:publish")&&(!resource.endsWith("/v2/mcp")||!requested.includes("sandbox:draft")||!requested.includes("editorial:read")))throw new EditorialError("invalid_scope","Editorial V2 requis.");
         if (!requested.length || requested.some((s)=>!SCOPES.includes(s))) throw new EditorialError("invalid_scope", "Périmètre éditorial invalide.");
         const state = params.get("state") ?? "";
         if (!state || state.length > 2048) throw new EditorialError("invalid_request", "État OAuth requis.");
@@ -291,6 +292,7 @@ export class EditorialOAuth {
         return {
             subject: grant.subject,
             clientId: grant.clientId,
+            grantId: access.grantId,
             scopes: grant.scopes
         };
     }
@@ -309,3 +311,4 @@ export class EditorialOAuth {
         }, grant.etag);
     }
 }
+

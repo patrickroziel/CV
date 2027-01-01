@@ -37,7 +37,7 @@ function useFeed(React,seed,section){
            };
            if(row.section==="lights")add("quote","quote",null,row.summary||row.title);
            if(cover)add("cover","image",cover,row.title);
-           const local=url=>typeof url==="string"&&url.startsWith("https://media.patrickroziel.com/patrick-roziel/")&&new URL(url).pathname.startsWith("/patrick-roziel/");
+           const local=url=>typeof url==="string"&&(/^https:\/\/patrickroziel\.com\/api\/publications\/fr\/[a-f0-9-]{36}\/asset\/[\w-]{43}$/.test(url)||url.startsWith("https://media.patrickroziel.com/patrick-roziel/")&&new URL(url).pathname.startsWith("/patrick-roziel/"));
            if(local(row.coverVideoUrl))add("motion","video",row.coverVideoUrl,row.title);
            for(const m of row.visuals||[])if(local(m.url)&&["image","video"].includes(m.kind)&&/^[\w-]+$/.test(m.id))
              add("media-"+m.id,m.kind,m.url,m.caption||row.title);

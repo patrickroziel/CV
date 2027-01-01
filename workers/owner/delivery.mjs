@@ -5,6 +5,16 @@ const deny=(status=404)=>new Response(null,{status,headers});
 export async function delivery(req,env,store){
  const u=new URL(req.url);
  if(u.origin!=="https://publication.internal"||req.method!=="GET"||u.search||(!env.DOMAIN_PUBLICATIONS&&env.OWNER_RELEASES!=="yes"))return deny();
+ const media=u.pathname.match(/^\/api\/publications\/fr\/([a-f0-9-]{36})\/asset\/([\w-]{43})$/);
+ if(media){
+   if(env.OWNER_RELEASES!=="yes")return deny();
+   const snap=await store.read("studio-active");
+   const pub=snap?.value.docs[media[1]]?.published;
+   if(!pub?.visible||!pub.domain||!pub.rich||!langs.every(l=>pub.pages[l]?.source===pub.versions[l]?.ref&&pub.versions[l]?.assets?.includes(media[2])))return deny();
+   const file=(await store.read("studio-asset-"+media[2]))?.value;
+   if(file?.id!==media[1]||!["image/jpeg","image/png","video/mp4"].includes(file.mime)||snap.etag!==(await store.read("studio-active"))?.etag)return deny();
+   return new Response(Uint8Array.from(atob(file.data),c=>c.charCodeAt(0)),{headers:{...headers,"content-type":file.mime}});
+ }
  const match=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/(index|[a-f0-9-]{36})(?:\/(\d+)\/(page|cover|card))?$/);
  if(!match)return deny();
  const [,lang,id,rev,kind]=match;

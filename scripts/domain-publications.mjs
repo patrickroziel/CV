@@ -50,6 +50,11 @@ export default {async fetch(req,env){
      const xml=extendSitemap(await base.text(),entries,approvedRows(env,entries));
      return new Response(xml,{headers:base.headers});
    }
+   if(env.OWNER_RELEASES==="yes"&&/^\/api\/publications\/fr\/[a-f0-9-]{36}\/asset\/[\w-]{43}$/.test(u.pathname)){
+     const file=await read(u.pathname);
+     if(!file.ok||!["image/jpeg","image/png","video/mp4"].includes(file.headers.get("content-type")))return stop(file.status===404?404:503);
+     return new Response(req.method==="HEAD"?null:file.body,{headers:file.headers});
+   }
    const lang=document?(document[1]||"en"):u.pathname.split("/")[3];
    const search=/^\/api\/publications\/(fr|en|pl|es)\/search$/.test(u.pathname);
    const feed=u.pathname.match(/^\/api\/publications\/(fr|en|pl|es)\/feed\/(notes|scope|lights)\/(0|[1-9]\d{0,3})$/);

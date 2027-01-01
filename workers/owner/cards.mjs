@@ -10,6 +10,9 @@ export async function script(bucket){
  }});
 }
 export async function studioCards(d,id,csrf,store,html,esc,chapter=false,subtitles={},domain=false){
+ return renderStudio(await cardInput(d,id,store,chapter,subtitles),d,csrf,html,esc,chapter,domain);
+}
+export async function cardInput(d,id,store,chapter=false,subtitles={}){
  const data={id,cover:!!d.cover};
  for(const lang of ["fr","en","pl","es"]){
    const e=(await store.read(d.versions[lang].ref)).value;
@@ -18,6 +21,9 @@ export async function studioCards(d,id,csrf,store,html,esc,chapter=false,subtitl
      label:d.section==="scope"?"Scope":d.section==="lights"?"Lights":"Notes",path:"/"+section+"/"+id};
    if(lang==="fr"&&section==="notes"&&e.category==="Livre")data.fr.kind="book";
  }
+ return data;
+}
+function renderStudio(data,d,csrf,html,esc,chapter,domain){
  return html('<p id="status">Préparation des quatre cartes…</p><textarea hidden id="editions">'+esc(JSON.stringify(data))+'</textarea>'+
    '<form id="cards" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="action" value="'+(chapter?"stageChapter":domain?"release":"publish")+'"><input type="hidden" name="revision" value="'+d.revision+'"><button disabled>'+(chapter?"Préparer la révision privée du chapitre":domain?"Publier les quatre éditions sur patrickroziel.com":"Publier les quatre éditions en test")+'</button></form>'+
    (domain?'<script src="/release-client.js"></script>':"")+'<script src="/studio-cards.js" integrity="'+sri+'"></script>',{"content-security-policy":"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});

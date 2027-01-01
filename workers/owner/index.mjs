@@ -17,7 +17,8 @@ const head={"cache-control":"private, no-store","referrer-policy":"no-referrer",
 const json=(data,status=200,h={})=>Response.json(data,{status,headers:{...head,...h}});
 const cookie=(key,value,age=600)=>({"set-cookie":"__Host-"+key+"="+value+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+age});
 const go=(location,h={})=>new Response(null,{status:303,headers:{...head,location,...h}});
-const html=(text,h={})=>new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patrick Roziel • Édition Cloudflare</title><h1>Édition Cloudflare</h1>'+text,{headers:{...head,"content-type":"text/html; charset=utf-8","referrer-policy":"strict-origin",...h}});
+const style="body{color:#e6f4f7;background:#031014;font:16px/1.5 system-ui;max-width:60rem;margin:auto;padding:1rem}a,summary,h1{color:#9df4fc}summary{cursor:pointer}details,fieldset,textarea,input,button,select{box-sizing:border-box;max-width:100%;margin:.4rem 0;border-radius:1rem;border:1px solid #ffffff36;color:inherit;background:#102633;padding:.7rem}button{cursor:pointer}textarea,img{max-width:100%}textarea{width:100%}p{overflow-wrap:anywhere}";
+const html=(text,h={})=>{const nonce=crypto.randomUUID();return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patrick Roziel • Édition Cloudflare</title><style nonce="'+nonce+'">'+style+'</style><h1>Édition Cloudflare</h1>'+text,{headers:{...head,"content-type":"text/html; charset=utf-8","referrer-policy":"strict-origin",...h,"content-security-policy":(h["content-security-policy"]||head["content-security-policy"])+"; style-src 'nonce-"+nonce+"'"}})};
 const esc=s=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const ghHeaders={Accept:"application/json","User-Agent":"patrickroziel-owner"};
 async function gh(url,opts){
@@ -50,7 +51,7 @@ async function handle(req,env){
  }};
  const read=name=>req.headers.get("cookie")?.split(/;\s*/).find(x=>x.startsWith("__Host-"+name+"="))?.split("=")[1]||"";
  if(internal&&path.startsWith("/reader-test/"))return readerActions(req,store);
- if(internal)return delivery(req,env,{read:k=>{if(!/^studio-(?:active|(?:page|cover|card)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error();return store.read(k)}});
+ if(internal)return delivery(req,env,{read:k=>{if(!/^studio-(?:active|(?:page|cover|card|asset)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error();return store.read(k)}});
  const setup=new GitHubOwnerSetup(store,base,(url,opts)=>fetch(url,{...opts,redirect:"manual",cache:undefined}));
  const oauth=new EditorialOAuth(store);
  const need=()=>json({error:"access_denied"},403);
@@ -61,7 +62,7 @@ async function handle(req,env){
  const studioStore={read:k=>store.read(studioKey(k)),write:(k,v,e)=>store.write(studioKey(k),v,e)};
  if(get&&path==="/release-client.js"&&await admin())return new Response(code,{headers:{...head,"content-type":"application/javascript"}});
  if(get&&path==="/studio-cards.js"&&env.STUDIO_CARDS==="1"&&await admin())return script(env.AUTH);
- const studio=workspace({domainEnabled:env.OWNER_RELEASES==="yes",cardsEnabled:env.STUDIO_CARDS==="1",source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
+ const studio=workspace({bundle:async()=>await (await env.AUTH.get("patrick-roziel/share/20261231/studio-995f973bc092.gz.b64"))?.text(),domainEnabled:env.OWNER_RELEASES==="yes",cardsEnabled:env.STUDIO_CARDS==="1",source:library(env.AUTH),store:studioStore,esc,html,go,head,base,admin,sessionKey,read,cookie});
  if(path==="/studio"||path==="/preview"||/^\/preview\/[a-f0-9-]{36}$/.test(path))return studio.route(req,url);
  if(get&&path==="/.well-known/oauth-authorization-server")return json(authorizationMetadata());
  for(const endpoint of EDITORIAL_MCP_PATHS){
@@ -74,14 +75,14 @@ async function handle(req,env){
      if(Number(req.headers.get("content-length")||Infinity)>700000)return need();
      const m=await req.json();
      const ok=result=>json({jsonrpc:"2.0",id:m.id,result});
-     if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 sandbox":"Editorial sandbox",version:"2.0.0"}});
+     if(m.method==="initialize")return ok({protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:endpoint.includes("/v2/")?"Editorial V2 Cloudflare":"Editorial sandbox",version:"2.0.0"}});
      if(m.method==="notifications/initialized")return new Response(null,{status:202,headers:head});
      if(m.method==="ping")return ok({});
      const catalog=(endpoint.includes("/v2/")?[...tools,...v2Tools]:tools).filter(t=>t.annotations.readOnlyHint||principal.scopes.includes("sandbox:draft"));
      if(m.method==="tools/list")return ok({tools:catalog});
      if(m.method==="tools/call"&&endpoint.includes("/v2/")&&v2Tools.some(t=>t.name===m.params?.name)){
        try{
-         const result=await studio.v2(m.params.name,m.params.arguments||{},principal.scopes);
+         const result=await studio.v2(m.params.name,m.params.arguments||{},principal.scopes,principal);
          return ok({content:[{type:"text",text:JSON.stringify(result)}]});
        }catch(e){return ok({isError:true,content:[{type:"text",text:e instanceof EditorialError?e.code:"unavailable"}]})}
      }
@@ -93,7 +94,7 @@ async function handle(req,env){
      }
      if(m.method==="tools/call"&&m.params?.name==="editorial_identity"){
        await store.write("verified-"+opaque(),{endpoint,at:Date.now()},null);
-       return ok({content:[{type:"text",text:"Propriétaire GitHub vérifié. Accès de test sans publication. "+endpoint}]});
+       return ok({content:[{type:"text",text:"Propriétaire GitHub vérifié. "+(principal.scopes.includes("editorial:publish")?"Publication sur confirmation explicite. ":"Aucun droit de publication. ")+endpoint}]});
      }
      return json({jsonrpc:"2.0",id:m.id,error:{code:-32601,message:"Unavailable"}});
    }
@@ -148,7 +149,7 @@ async function handle(req,env){
    const data=await oauth.pending(id);
    if(!await admin())return go("/login?request="+encodeURIComponent(id));
    const csrf=await oauth.issueConsent(id);
-   return html('<p>Autoriser ChatGPT à vérifier votre identité et lire les essais de '+esc(data.value.resource)+' ? Droits demandés : '+esc(data.value.scopes.join(', '))+'. sandbox:draft permet de créer et modifier les brouillons de test. Aucune publication directe ni écriture de production.</p><form method="post"><input type="hidden" name="request" value="'+esc(id)+'"><input type="hidden" name="csrf" value="'+esc(csrf)+'"><button>Autoriser ces accès</button></form>',cookie("csrf",sha256(id+":"+csrf)));
+   return html('<p>Autoriser ChatGPT à vérifier votre identité et lire les essais de '+esc(data.value.resource)+' ? Droits demandés : '+esc(data.value.scopes.join(', '))+'. sandbox:draft permet de modifier les brouillons privés. '+(data.value.scopes.includes("editorial:publish")?"Vous autorisez aussi la validation du français et la publication réelle sur patrickroziel.com par Editorial V2 après confirmation explicite pour chaque révision.":"Aucune publication directe.")+'</p><form method="post"><input type="hidden" name="request" value="'+esc(id)+'"><input type="hidden" name="csrf" value="'+esc(csrf)+'"><button>Autoriser ces accès</button></form>',cookie("csrf",sha256(id+":"+csrf)));
  }
  if(!post||Number(req.headers.get("content-length")||Infinity)>16384)return need();
  if(action==="register")return json(await oauth.register(await req.json()),201);

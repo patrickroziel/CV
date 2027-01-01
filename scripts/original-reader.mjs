@@ -3,7 +3,26 @@ import {seed} from "./reader-seed.mjs";
 import {originals} from "./source-paths.mjs";
 // Flight data must never interpret publication text as model references.
 const literal=obj=>JSON.parse(JSON.stringify(obj,(_,v)=>typeof v==="string"&&v.startsWith("$")?"$"+v:v));
-function start(stream){
+function start(stream,embedded){
+ if(embedded.length){
+   // The historical rich-text component strips raw frames. Mount only the
+   // allowlisted player next to its existing link and keep a usable fallback.
+   const mount=()=>{
+     for(const a of document.querySelectorAll("main article a[href]")){
+       const m=embedded.find(x=>x.url===a.href);
+       if(!m||a.dataset.player)continue;
+       a.dataset.player="true";
+       const frame=document.createElement("iframe");
+       frame.src=m.embed;frame.title=m.caption||m.type;frame.loading="lazy";
+       frame.allowFullscreen=true;frame.referrerPolicy="no-referrer";
+       frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
+       frame.style.cssText="display:block;width:100%;border:0;aspect-ratio:"+(m.type==="instagram"?"4/5":"16/9");
+       a.before(frame);
+     }
+   };
+   new MutationObserver(mount).observe(document,{subtree:true,childList:true});
+ }
+
  document.documentElement.id="__next_error__"; // Next's createRoot path for non-hydrated HTML
  (globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push({"otherChunks":["static/chunks/26dv2ky7agios.js","static/chunks/0wt4bx7eya5il.js","static/chunks/23e6jep2anmtk.js"],"runtimeModuleIds":[94553]});;
  self.__next_f=[[0],[1,stream]];
@@ -28,10 +47,31 @@ export function original(row,body,nonce){
  context.initialLocale=data.ui.locale=lang==="fr"?"fr":"en";
  const fields=t=>({fr:t,en:t,[lang]:t});
  const prior=data.socialPosts.find(x=>x.id===row.id);
+ const embedded=(row.readerMedia||[]).filter(m=>/^https:\/\/(?:www\.instagram\.com\/(?:reel|p|tv)\/[\w-]+\/embed\/|player\.vimeo\.com\/video\/[0-9]+\?dnt=1)$/.test(m.embed));
+ // The pinned Next component recognizes only 8–80 character marker IDs.
+ // Only rewrite the display copy and never mutate the stored edition.
+ let display=row.readerBody??body;
+ const media=[],used=new Set((row.readerMedia||[]).map(m=>m.id));
+ const escape=s=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+ for(const m of row.readerMedia||[]){
+   const marker="[[MEDIA:"+m.id+"]]";
+   if(embedded.includes(m)){
+     display=display.replaceAll(marker,()=>'<a href="'+escape(m.url)+'" target="_blank" rel="noopener noreferrer">'+escape(m.caption||m.type)+'</a>');
+     continue;
+   }
+   let id=m.id;
+   if(id.length<8||id.length>80){
+     let i=media.length;
+     do{id="display_media_"+i++}while(used.has(id));
+     used.add(id);
+     display=display.replaceAll(marker,"[[MEDIA:"+id+"]]");
+   }
+   media.push({...m,id});
+ }
  const post=literal({...prior,id:row.id,visible:true,universe:scope?"air":"notes",title:fields(row.title),subtitle:fields(row.subtitle||""),
-   category:row.category||prior?.category||(scope?"Parcours":"Essais"),description:fields(row.readerBody??body),date:prior?.date||row.publishedAt.slice(0,10),nativeEnglish:true,
+   category:row.category||prior?.category||(scope?"Parcours":"Essais"),description:fields(display),date:prior?.date||row.publishedAt.slice(0,10),nativeEnglish:true,
    rubricId:row.rubricId,workId:row.workId,collectionId:row.collection,bookCoverUrl:scope&&row.cover?"https://patrickroziel.com"+row.cover:row.cover,coverVideoUrl:row.coverVideoUrl||null,
-   tags:[],inlineMedia:row.readerMedia||[],explanatoryNotes:{fr:row.readerNotes||[],en:row.readerNotes||[],[lang]:row.readerNotes||[]}});
+   tags:[],inlineMedia:media,explanatoryNotes:{fr:row.readerNotes||[],en:row.readerNotes||[],[lang]:row.readerNotes||[]}});
  const main=d.b[3];
  if(!lights)data.socialPosts=[post,...data.socialPosts.filter(p=>p.id!==row.id)];
  else{
@@ -57,5 +97,5 @@ export function original(row,body,nonce){
  for(const [code,path] of Object.entries(row.alternates))d["14"].push(["$","link",code,{rel:"alternate",hrefLang:code,href:"https://patrickroziel.com"+path}]);
  const flight="7:X\n"+Object.entries(d).sort(([a],[b])=>parseInt(a,16)-parseInt(b,16)).map(([k,v])=>k+":"+(k==="7"||typeof v==="string"&&v.startsWith("I[")?v:JSON.stringify(v))+"\n").join("");
  const scripts=seed.scripts.flatMap(src=>src===seed.rows["23"]?files:["24","25","26","27"].some(k=>src===seed.rows[k])?[]:[src]);
- return '<script nonce="'+nonce+'">('+preferEditions.toString()+')('+JSON.stringify(row.alternates).replaceAll("<","\\u003c")+');('+start.toString()+')('+JSON.stringify(flight).replaceAll("<","\\u003c")+')</script>'+scripts.map(src=>'<script async src="'+src+'"></script>').join("");
+ return '<script nonce="'+nonce+'">('+preferEditions.toString()+')('+JSON.stringify(row.alternates).replaceAll("<","\\u003c")+');('+start.toString()+')('+JSON.stringify(flight).replaceAll("<","\\u003c")+','+JSON.stringify(embedded).replaceAll("<","\\u003c")+')</script>'+scripts.map(src=>'<script async src="'+src+'"></script>').join("");
 }

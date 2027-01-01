@@ -3,6 +3,7 @@ import {seal,sha256} from "./crypto.mjs";
 import {randomBytes} from "node:crypto";
 import assert from "node:assert/strict";
 process.env.EDITORIAL_CRYPTO_KEY=randomBytes(32).toString("base64");
+const mode={};
 const objects=new Map();
 const AUTH={get:k=>objects.get(k),put(k,v,{onlyIf:c}){
  if(c.etagMatches?objects.get(k)?.etag!==c.etagMatches:objects.has(k))return null;
@@ -14,7 +15,7 @@ AUTH.put(key,JSON.stringify(seal({id:307225840,expires:Date.now()+60000},key)),{
 const base="https://patrickroziel-owner.patrickroziel.workers.dev",owner="__Host-owner=test";
 async function hit(path,status,cookie="",data){
  const body=data?new URLSearchParams(data):undefined;
- const r=await worker.fetch(new Request(base+path,{method:data?"POST":"GET",headers:{cookie,origin:base,...(data?{"content-length":String(body.toString().length)}:{})},body}),{AUTH});
+ const r=await worker.fetch(new Request(base+path,{method:data?"POST":"GET",headers:{cookie,origin:base,...(data?{"content-length":String(body.toString().length)}:{})},body}),{AUTH,...mode});
  assert.equal(r.status,status,path);
  return r;
 }
@@ -69,7 +70,7 @@ AUTH.put(config,JSON.stringify(seal({clientId:"fixture"},config)),{onlyIf:{}});
 const oauth="/api/editorial/oauth/",redirect_uri="https://chatgpt.com/connector_platform_oauth_redirect";
 async function json(path,data,bearer,status=200){
  const payload=JSON.stringify(data);
- const r=await worker.fetch(new Request(base+path,{method:"POST",headers:{"content-type":"application/json","content-length":String(Buffer.byteLength(payload)),authorization:"Bearer "+bearer},body:payload}),{AUTH});
+ const r=await worker.fetch(new Request(base+path,{method:"POST",headers:{"content-type":"application/json","content-length":String(Buffer.byteLength(payload)),authorization:"Bearer "+bearer},body:payload}),{AUTH,...mode});
  assert.equal(r.status,status,path);
  return r.json();
 }
@@ -230,13 +231,26 @@ await assert.rejects(request("editorial_complete_upload",{assetId}));
 assert.equal((await request("editorial_verify",{id:post.id})).hasDraftCover,true);
 await hit(reader+"?cover=1",404);
 console.log("MCP V2 media, poster, links, private upload and replay rejection OK");
-assert.equal(catalog.length,30);
-assert.equal(new Set(catalog.map(t=>t.name)).size,30);
+assert.equal(catalog.length,37);
+assert.equal(new Set(catalog.map(t=>t.name)).size,37);
 assert.equal((await json(v1,toolList,oldClient.token)).result.tools.length,10);
-assert.equal((await json(v2,toolList,two.token)).result.tools.length,13);
+assert.equal((await json(v2,toolList,two.token)).result.tools.length,16);
 assert.equal((await api("editorial_prepare",{lang:"fr",revision:0,changes:edition("fr")},two.token)).isError,true);
 const secretDraft=await request("editorial_prepare",{revision:0,lang:"fr",section:"scope",changes:edition("fr")});
 assert.equal((await api("editorial_commit",{proposalId:secretDraft.proposalId,contentSha256:secretDraft.contentSha256},two.token)).isError,true);
 assert.equal((await json(v1,call("editorial_commit",{proposalId:secretDraft.proposalId,contentSha256:secretDraft.contentSha256}),oldClient.token)).error.code,-32601);
 await hit("/preview/"+secretDraft.id,404);
-console.log("MCP catalog V2 30, V2 read-only 13, V1 10. Scope and endpoint checks OK");
+console.log("MCP catalog V2 37, V2 read-only 16, V1 10. Scope and endpoint checks OK");
+Object.assign(mode,{OWNER_RELEASES:"yes",STUDIO_CARDS:"1"});
+const ownerGrant=await authorize(v2,"editorial:read sandbox:draft editorial:publish");
+const createdV2=await commit(secretDraft);
+const cmd={action:"approveFr",id:createdV2.id,revision:createdV2.revision};
+const deny=await api("editorial_request_decision",cmd);
+assert.equal(deny.content[0].text,"owner_consent_required");
+const ticketResult=await api("editorial_request_decision",cmd,ownerGrant.token);
+const {ticket,confirmation}=JSON.parse(ticketResult.content[0].text);
+const ok=await api("editorial_confirm_decision",{...cmd,ticket,confirmation},ownerGrant.token);
+assert.equal(JSON.parse(ok.content[0].text).frenchApproved,true);
+await hit(oauth+"revoke",200,"",ownerGrant);
+await json(v2,call("editorial_resume",{id:cmd.id}),ownerGrant.token,401);
+console.log("New V2 OAuth grant, old grant denied, confirmation, revocation OK");

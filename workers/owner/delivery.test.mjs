@@ -85,8 +85,8 @@ for(const l of ["en","pl","es","fr"]){
    assert.deepEqual(Buffer.from(await r.arrayBuffer()),readFileSync(cardDir+"/card"+["fr","en","pl","es"].indexOf(l)+".jpg"));
  }
  assert.ok(html.includes('rel="canonical" href="https://patrickroziel.com'+page.path+'"'));
- assert.equal((html.match(/rel="alternate"/g)||[]).length,4);
- assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
+ assert.equal((html.split("</head>")[0].match(/rel="alternate"/g)||[]).length,4);
+ assert.equal((html.split("<body")[1].split("<script")[0].match(/aria-current="page"/g)||[]).length,1);
  assert.ok(html.includes('class="chapter-title-row"')&&html.includes('lang="'+l+'" aria-label='));
  assert.ok(html.includes("Section "+l)&&html.includes(row.cover));
  assert.equal((await (await get(page.path,"HEAD")).text()),"");

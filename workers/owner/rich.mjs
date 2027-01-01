@@ -4,12 +4,25 @@ const text=s=>String(s??"").replace(/&(?!(?:amp|lt|gt|quot|apos|nbsp|#\d{1,7}|#x
 const attr=(s,k)=>s.match(new RegExp("\\s"+k+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')","i"))?.slice(1).find(x=>x!=null);
 const localized=(s,lang)=>typeof s==="string"?s:s?.[lang]??"";
 const site="https://patrickroziel.com";
+export function embedUrl(m){
+ if(!["instagram","vimeo"].includes(m.type))return "";
+ try{
+   const u=new URL(m.url);
+   if(u.protocol!=="https:"||u.port||u.username||u.password)return "";
+   const ig=u.pathname.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]{1,60})\/?$/);
+   const v=u.pathname.match(/^\/(?:video\/)?([0-9]{1,15})\/?$/);
+   if(m.type==="instagram"&&["instagram.com","www.instagram.com"].includes(u.hostname)&&ig)return "https://www.instagram.com/"+ig[1]+"/"+ig[2]+"/embed/";
+   if(m.type==="vimeo"&&["vimeo.com","www.vimeo.com","player.vimeo.com"].includes(u.hostname)&&v)return "https://player.vimeo.com/video/"+v[1]+"?dnt=1";
+ }catch{}
+ return "";
+}
 function target(value,image=false){
  if(typeof value!=="string"||!value||/[\x00-\x1f\\]/.test(value))return "";
  try{
    const u=new URL(value.replaceAll("&amp;","&"),site);
    if(u.protocol!=="https:"||u.username||u.password||u.port)return "";
    if(image){
+     if(u.origin===site&&!u.search&&!u.hash&&/^\/api\/publications\/fr\/[a-f0-9-]{36}\/asset\/[\w-]{43}$/.test(u.pathname))return u.href;
      // Frozen pages used an alias. Resolve only the exact path on the site.
    // Keep the same protected HTTP endpoint, never translate into an R2 key.
    if(u.origin===site&&!u.search&&!u.hash&&/^\/sandbox-media00000000000\/api\/editorial\/assets\/[a-f0-9-]{36}\/[\w.-]{1,160}$/.test(u.pathname))
@@ -38,6 +51,8 @@ export function renderRich(src,working){
    return '<img loading="lazy" referrerpolicy="no-referrer" src="'+href+'" alt="'+text(alt)+'">';
  };
  function visual(m,caption){
+   const embed=embedUrl(m);
+   if(embed)return '<figure><iframe loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen title="'+text(caption||m.type)+'" src="'+embed+'"></iframe><figcaption>'+link(m.url,caption||m.type)+'</figcaption></figure>';
    if(m.type==="image")return image(m.url,caption);
    if(m.type==="video"){
      const src=target(m.url,true),poster=target(m.posterUrl,true);
@@ -97,7 +112,7 @@ export function renderRich(src,working){
      return {id,body:markup(n.body,false),...(target(n.sourceUrl)?{sourceUrl:n.sourceUrl}:{})};
    });
    const readerMedia=[...media.values()].map(m=>({
-     id:m.id,type:m.type,caption:localized(m.caption,lang),
+     id:m.id,type:m.type,...(embedUrl(m)?{embed:embedUrl(m)}:{}),caption:localized(m.caption,lang),
      ...(m.type==="text"?{body:markup(localized(m.body,lang),false)}:{}),
      ...(target(m.url)?{url:m.url}:{}),...(target(m.posterUrl,true)?{posterUrl:m.posterUrl}:{})
    }));
