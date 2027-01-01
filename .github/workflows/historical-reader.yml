@@ -52,3 +52,5 @@ jobs:
           READER_BROWSER: webkit
           WIDTHS: '375 768'
         run: python cloudflare/reader-v1/lab/gate.py "$RUNNER_TEMP/reader-fixtures"
+      - name: Check public reader in all reference languages
+        run: python cloudflare/reader-v1/lab/public.py
