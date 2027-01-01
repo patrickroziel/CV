@@ -1,4 +1,3 @@
-import {restoreMediaUrls,SNAPSHOT_ORIGIN} from "./media-hydration.mjs";
 import {mkdir,readFile,writeFile,cp} from "node:fs/promises";
 import {spawn,execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -160,7 +159,7 @@ try {
       if(variant)assert.ok(html.includes('lang="es"'),"Missing Spanish variant");
       const name=out+(variant?"/_edition/es"+path.split("?")[0]:path==="/" ? "/index":path)+".html";
       await mkdir(dirname(name),{recursive:true});
-      await writeFile(name,restoreMediaUrls(html,SNAPSHOT_ORIGIN).replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
+      await writeFile(name,html.replace("<head>",'<head><script src="/sandbox-nav.js"></script>'));
     }
   }
   await Promise.all([render(),render()]);
