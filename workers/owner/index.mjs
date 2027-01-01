@@ -1,3 +1,4 @@
+import {readerActions} from "./reader-actions.mjs";
 import {code} from "./release-client.mjs";
 import {script} from "./cards.mjs";
 import {delivery} from "./delivery.mjs";
@@ -48,6 +49,7 @@ async function handle(req,env){
    if(!saved)throw new EditorialError("conflict","Recommencer",409);
  }};
  const read=name=>req.headers.get("cookie")?.split(/;\s*/).find(x=>x.startsWith("__Host-"+name+"="))?.split("=")[1]||"";
+ if(internal&&path.startsWith("/reader-test/"))return readerActions(req,store);
  if(internal)return delivery(req,env,{read:k=>{if(!/^studio-(?:active|(?:page|cover|card)-[a-zA-Z0-9_-]{43})$/.test(k))throw Error();return store.read(k)}});
  const setup=new GitHubOwnerSetup(store,base,(url,opts)=>fetch(url,{...opts,redirect:"manual",cache:undefined}));
  const oauth=new EditorialOAuth(store);

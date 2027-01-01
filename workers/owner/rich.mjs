@@ -61,11 +61,11 @@ export function renderRich(src,working){
    if(m.type==="text")return "<blockquote>"+text(caption)+"<br>"+markup(localized(m.body,lang),false)+"</blockquote>";
    return visual(m,caption);
  }
- function markup(raw,markers){
+ function markup(raw,markers,refsOnly=false){
    const parts=[];
    for(const token of String(raw??"").split(/(<[^<>]{1,4096}>|\[\[(?:NOTE|MEDIA):[\w-]{1,150}\]\])/g)){
      const ref=markers&&token.match(/^\[\[(NOTE|MEDIA):([\w-]+)\]\]$/);
-     if(ref){parts.push(marker(ref[1],ref[2]));continue}
+     if(ref){parts.push(refsOnly?token:marker(ref[1],ref[2]));continue}
      const tag=token.match(/^<(\/?)([a-z][a-z0-9]*)(?:\s[^<>]*)?\/?>(?![\s\S])/i);
      if(!tag){parts.push(text(token));continue}
      const name=tag[2].toLowerCase();
@@ -89,5 +89,19 @@ export function renderRich(src,working){
    return '<li id="note-'+n+'">'+markup(note.body,false)+(note.sourceUrl?" "+link(note.sourceUrl,"Source"):"")+"</li>";
  }).join("");
  const html="<article>"+cover+"<h2>"+text(working?.title??edition.title)+"</h2><p>"+text(working?.subtitle??(src.templateOnly?"":edition.subtitle))+"</p>"+body+(footnotes?"<ol>"+footnotes+"</ol>":"")+"</article>";
- return {html,stats};
+ // Retain the checked markers for the original public React components.
+ function readerFields(){
+   const readerBody=markup(working?.body??edition.description,true,true);
+   const readerNotes=[...seen.keys()].map(id=>{
+     const n=notes.get(id);
+     return {id,body:markup(n.body,false),...(target(n.sourceUrl)?{sourceUrl:n.sourceUrl}:{})};
+   });
+   const readerMedia=[...media.values()].map(m=>({
+     id:m.id,type:m.type,caption:localized(m.caption,lang),
+     ...(m.type==="text"?{body:markup(localized(m.body,lang),false)}:{}),
+     ...(target(m.url)?{url:m.url}:{}),...(target(m.posterUrl,true)?{posterUrl:m.posterUrl}:{})
+   }));
+   return {readerBody,readerNotes,readerMedia};
+ }
+ return {html,stats,readerFields};
 }

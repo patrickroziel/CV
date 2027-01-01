@@ -55,7 +55,7 @@ export async function delivery(req,env,store){
  }
  const value=(await store.read(key))?.value;
  if(!value||!await stable())return deny(503);
- if(kind==="page")return Response.json({...row,html:value.html,author:value.author},{headers});
+ if(kind==="page")return Response.json({...row,html:value.html,author:value.author,...(row.ownerReleased&&value.readerBody?{readerBody:value.readerBody,readerNotes:value.readerNotes,readerMedia:value.readerMedia}:{})},{headers});
  if(!["image/jpeg","image/png"].includes(value.mime))return deny();
  return new Response(Uint8Array.from(atob(value.data),c=>c.charCodeAt(0)),{headers:{...headers,"content-type":value.mime}});
 }

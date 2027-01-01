@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {readerActions} from "./reader-actions.mjs";
+const id=crypto.randomUUID(),origin="https://publication.internal/reader-test/";
+const map=new Map([["studio-active",{etag:"1",value:{docs:{[id]:{published:{domain:true}}}}}]]);
+const store={read:k=>structuredClone(map.get(k)),write(k,v,etag){
+ assert.equal(k,"studio-reactions-reader-"+id);assert.equal(etag,map.get(k)?.etag??null);
+ map.set(k,{etag:crypto.randomUUID(),value:v});
+}};
+const request=(path,visitor="",data)=>readerActions(new Request(origin+path,{method:data?"POST":"GET",headers:{"x-reader-visitor":visitor,"content-type":"application/json"},body:JSON.stringify(data)}),store);
+const start=async()=>(await request("likes?ids="+id)).headers.get("set-cookie").split(";")[0].split("=")[1];
+const a=await start(),b=await start();
+assert.notEqual(a,b);
+assert.equal((await request(id+"/likes","",{liked:true})).status,403);
+assert.equal((await (await request(id+"/likes",a,{liked:true})).json()).count,1);
+assert.deepEqual((await (await request("likes?ids="+id,b)).json()).posts[id],{available:true,liked:false,count:1});
+assert.ok((await (await request(id+"/comments",b,{name:"B",body:"test"})).json()).pending);
+assert.deepEqual((await (await request(id+"/comments",a)).json()).comments,[]);
+map.get("studio-reactions-reader-"+id).value.comments[0].state="approved";
+assert.equal((await (await request(id+"/comments",a)).json()).comments[0].body,"test");
+map.get("studio-active").value.docs[id].published=null;
+assert.equal((await request(id+"/comments",a)).status,404);

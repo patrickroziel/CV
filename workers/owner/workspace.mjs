@@ -218,7 +218,7 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
          validateEdition(data,language==="fr"?null:french);
          const result=renderEdition(data,language);
          if(result.stats.unsupported||result.stats.unresolved)fail("render_incomplete",409);
-         const fragment={title:esc(data.title),html:result.html,slug:data.slug,author:esc(data.author??"")};
+         const fragment={title:esc(data.title),html:result.html,...(releasing?result.readerFields():{}),slug:data.slug,author:esc(data.author??"")};
          pages[language]={source:version.ref,rich:true,ref:await stage("page",fragment)};
          continue;
        }
@@ -382,7 +382,8 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
    const d=edit?docs[key]:live(docs[key]);
    if(edit&&!isPost&&key&&url.searchParams.has("render")&&url.searchParams.has("revision")&&url.searchParams.get("revision")!==String(d.revision))fail("conflict",409);
    if(!edit&&key&&!d?.visible)no();
-   const interactions="studio-reactions-"+key;
+   const readerTest=edit&&url.searchParams.get("readerTest")==="1";
+   const interactions=(readerTest?"studio-reactions-reader-":"studio-reactions-")+key;
    const list=key?await store.read(interactions):null;
    const state=list?.value||{likes:[],comments:[]};
    if(edit&&isPost){
@@ -392,7 +393,7 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
        if(!comment||!["approved","rejected"].includes(input.decision)||input.version!==list.etag)fail("conflict",409);
        comment.state=input.decision;
        await store.write(interactions,state,list.etag);
-       return go("/studio?id="+key);
+       return go("/studio?id="+key+(readerTest?"&readerTest=1":""));
      }
      const personal=domainEnabled&&url.searchParams.get("domain")==="1"&&url.searchParams.get("revision")===input.revision;
      const split=req.headers.get("x-release")==="2";
@@ -474,7 +475,7 @@ export function workspace({domainEnabled=false,cardsEnabled=false,source,store,e
      const actions=domainAction+chapterActions+((d?.source||d?.rich)&&entry?'<a href="?id='+key+'&amp;lang='+language+'&amp;render=1">Aperçu privé de la copie</a>':"")+(live(d)?'<p><a href="/preview/'+key+'">Aperçu de la version publiée</a> · révision '+live(d).revision+' · version de travail '+d.revision+'</p>'+form(rev+button("withdraw",live(d).domain?"Retirer de patrickroziel.com":"Retirer la publication de test"))+(live(d).cover?form(rev+button("revokeCover","Révoquer la couverture publiée")):""):"")+
        form(rev+'<p><input required name="title" maxlength="200" placeholder="Titre" value="'+esc(entry?.title||"")+'"></p><textarea required name="body" rows="16" maxlength="150000">'+esc(entry?.body||"")+'</textarea>'+button("save","Enregistrer le brouillon"))+
        (d?form(rev+'<input required type="file" name="file" accept="image/png,image/jpeg">'+button("cover","Enregistrer la couverture"))+(d.previous?form(rev+button("restore","Restaurer la révision précédente en brouillon")):"")+(d.versions.fr&&!approved(d)&&language==="fr"?form(rev+button("approveFr","Valider personnellement la version française enregistrée avant traduction")):"")+(approved(d)&&missing(d).length?"<p>Traductions intégrales attendues après validation française — "+missing(d).join(", ")+"</p>":"")+(!live(d)?.domain&&!d.source&&!missing(d).length?cardsEnabled&&d.rich?'<a href="?id='+key+'&amp;cards=1">Préparer les cartes et publier en test</a>':form(rev+button("publish","Publier les éditions de test et la couverture sur Cloudflare")):""):"");
-     return output('<p>La publication sur patrickroziel.com demande une confirmation distincte. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouveau brouillon</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc(c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
+     return output('<p>La publication sur patrickroziel.com demande une confirmation distincte. Pas de données confidentielles. Utilisez des images sans métadonnées privées, la couverture est diffusée telle quelle.</p><a href="/studio">Nouveau brouillon</a>'+menu+links+image+actions+state.comments.map(c=>'<p>'+esc((c.name?c.name+" — ":"")+c.text)+' ('+c.state+')</p>'+form('<input type="hidden" name="action" value="moderate"><input type="hidden" name="version" value="'+esc(list.etag)+'"><input type="hidden" name="comment" value="'+c.id+'"><button name="decision" value="approved">Approuver</button><button name="decision" value="rejected">Refuser</button>')).join(""));
    }
    const visitor=(/^[\w-]{43}$/.test(read("visitor"))?read("visitor"):opaque());
    const hash=sha256(key+":"+visitor);
