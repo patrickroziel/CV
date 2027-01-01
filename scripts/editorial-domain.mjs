@@ -1,11 +1,12 @@
+import {restoreMediaResponse} from "./media-hydration.mjs";
 import gateway from "./domain-publications.mjs";
 import site from "./navigation-release.mjs";
 import {selected,adapt,attach} from "./frozen-feed.mjs";
-export default {async fetch(req,env){
+const original={async fetch(req,env){
  const u=new URL(req.url);
  if(env.OWNER_RELEASES!=="yes"||env.DOMAIN_APPROVED!=="yes"||env.PUBLICATIONS_ENABLED!=="yes"||
     u.origin!=="https://patrickroziel.com"||req.method!=="GET"||req.headers.has("rsc"))return gateway.fetch(req,env);
- if(selected(u.pathname)&&["?v2=1","?v2=2"].includes(u.search)){
+ if(selected(u.pathname)&&["?v2=1","?v2=2","?v2=3"].includes(u.search)){
    const r=await site.fetch(new Request(u.origin+u.pathname),env);
    if(r.ok)try{
      const updated=await adapt(u.pathname,r.clone());
@@ -31,3 +32,6 @@ export default {async fetch(req,env){
  }catch{}
  return site.fetch(req,env);
 }};
+
+export default {async fetch(req,env){const response=await original.fetch(req,env);return req.method==="GET"&&!req.headers.has("rsc")?restoreMediaResponse(response):response;}};
+

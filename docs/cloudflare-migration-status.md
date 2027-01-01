@@ -1,3 +1,11 @@
+## 2027-01-01 — Décision conversationnelle et couverture Scope
+
+Owner 23b7b56e-f012-45e0-89b2-a02dae7b7a0d, précédent ba09460c-d4fc-4518-b609-63aecc3c4a1b. Continuity ae440a35-2536-43d6-9a27-9dde0685f22d, précédent d310f0ad-8762-4560-91c1-816507a96ff2. Conserver media-hydration repris du Worker actif. Le flux v2=3 renvoie une couverture absolue HTTPS pour le composant historique. JPEG Scandal 1024 × 759 et script distant vérifiés, rendu visuel à confirmer.
+
+Editorial V2 CF test a les trois droits. Une demande explicite de publier le français présenté couvre approbation et diffusion tant que la même empreinte française et le même UUID sont conservés. Comparer frenchSha256 avant chaque décision. Chaque transition reste liée à la révision, au propriétaire et au consentement. Les confirmations du client restent possibles. La version précédente du catalogue peut garder des descriptions obsolètes. Les traductions et la préparation des cartes restent à orchestrer par ChatGPT, sans tâche autonome.
+
+Chapitre 2 r5, 26 notes, 2 médias, demande privée approveFr préparée avec les deux empreintes et non confirmée. Ne pas réutiliser un ticket expiré. Chapitre 1 r3, corps identique à la source sur 64922 caractères, corrections à identifier. Ariana Grande et Scandal publiés r9. Photo Cleo Wade à retrouver avant insertion, sans vidéo. Aucun changement de contenu ni essai de publication réelle. Tests studio et approval réussis.
+
 ## 2027-01-01 — Consentement OAuth Editorial V2
 
 Worker patrickroziel-owner ba09460c-d4fc-4518-b609-63aecc3c4a1b. Retour possible à 362eb407-e859-4dc0-aa5c-3c5933f7c2d6. Aucun changement de DNS, du lecteur public ou des publications.

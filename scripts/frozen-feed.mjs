@@ -50,7 +50,7 @@ function useFeed(React,seed,section){
            date:row.publishedAt.slice(0,10),category:row.category||(universe==="air"?"Parcours":"Essais"),
            rubricId:row.rubricId,workId:row.workId,collectionId:row.collection||null,visible:true,
            order:-100000+posts.length,tags:existing.get(id)?.tags||[], 
-           bookCoverUrl:cover||null,description:(row.summary||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")});
+           bookCoverUrl:cover?"https://patrickroziel.com"+cover:null,description:(row.summary||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")});
        }
        if(part.next===null){
          if(!ctrl.signal.aborted){
@@ -111,7 +111,7 @@ function reply(code){
 export function attach(r){
  const out=new HTMLRewriter().on("script[src]",{element(el){
    const path=el.getAttribute("src");
-   if(selected(path))el.setAttribute("src",path+"?v2=2");
+   if(selected(path))el.setAttribute("src",path+"?v2=3");
  }}).transform(r);
  for(const k of ["etag","last-modified","content-length"])out.headers.delete(k);
  out.headers.set("x-staged-feed","1");
